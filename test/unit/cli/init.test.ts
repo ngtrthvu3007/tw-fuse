@@ -23,7 +23,7 @@ test('init sets everything up: config, install, generated files, the CSS entry, 
   assert.equal(await init(p.dir, p.ctx, { library: 'antd', primary: 'indigo' }), 0)
   assert.match(p.files.get(CONFIG)!, /library: 'antd'/)
   assert.match(p.files.get(CONFIG)!, /primary: 'indigo'/)
-  assert.match(p.text(), /npm install antd@\^6 @ant-design\/cssinjs@\^2 tw-fuse@\^0\.1\.0/)
+  assert.match(p.text(), /npm install antd@\^6 @ant-design\/cssinjs@\^2 tw-fuse@\^0\.2\.0/)
   assert.deepEqual(p.runs, [])
   assert.ok(p.files.has('/app/tw-fuse/theme.ts'))
   assert.equal(p.files.get(CSS_ENTRY), '@import "../tw-fuse/tw-fuse.css";\n\nbody { margin: 0 }\n')

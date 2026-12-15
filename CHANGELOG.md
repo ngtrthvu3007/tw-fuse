@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-15)
 
 - antd in dark mode: text on surfaces that stay dark (dark Menu, Tooltip, Avatar, Layout trigger, Image and Upload
   masks, Spin) is white again; Badge, Dropdown danger items and danger buttons use danger's foreground.

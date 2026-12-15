@@ -21,7 +21,7 @@ tw-fuse is not on npm yet: install it from a [GitHub release](https://github.com
 then run `init`.
 
 ```bash
-npm i -D https://github.com/ngtrthvu3007/tw-fuse/releases/download/v0.1.0/tw-fuse-0.1.0.tgz
+npm i -D https://github.com/ngtrthvu3007/tw-fuse/releases/download/v0.2.0/tw-fuse-0.2.0.tgz
 npx tw-fuse init
 ```
 
