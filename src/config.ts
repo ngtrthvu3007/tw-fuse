@@ -13,4 +13,6 @@ export interface Config {
   layers?: string[]
   outDir?: string
   ssr?: false | 'next'
+  /** the mode before the user picks one; 'light' keeps a light-only app light on a dark OS */
+  defaultMode?: 'system' | 'light' | 'dark'
 }

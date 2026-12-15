@@ -98,22 +98,25 @@
   --color-success-hover: var(--fuse-success-hover);
   --color-success-active: var(--fuse-success-active);
   --color-success-subtle: var(--fuse-success-subtle);
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bedbff;
-  --color-primary-300: #8ec5ff;
-  --color-primary-400: #51a2ff;
-  --color-primary-500: #2b7fff;
-  --color-primary-600: #155dfc;
-  --color-primary-700: #1447e6;
-  --color-primary-800: #193cb8;
-  --color-primary-900: #1c398e;
-  --color-primary-950: #162456;
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bedbff;
+  --color-brand-300: #8ec5ff;
+  --color-brand-400: #51a2ff;
+  --color-brand-500: #2b7fff;
+  --color-brand-600: #155dfc;
+  --color-brand-700: #1447e6;
+  --color-brand-800: #193cb8;
+  --color-brand-900: #1c398e;
+  --color-brand-950: #162456;
   --radius-sm: var(--fuse-radius-sm);
   --radius-md: var(--fuse-radius-md);
   --radius-lg: var(--fuse-radius-lg);
   --spacing: 0.25rem;
   --font-sans: var(--fuse-font-sans);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.645, 0.045, 0.355, 1);
 }
 
-@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
+@custom-variant dark (&:where(:root[data-mode=dark], :root[data-mode=dark] *));
+/* tw-fuse ecf965408e3d */

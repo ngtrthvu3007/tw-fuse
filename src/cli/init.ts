@@ -20,6 +20,23 @@ const ROOT_FILES = [
   'pages/_app.tsx',
 ]
 
+// Rules a starter template leaves in the CSS entry that win over tw-fuse's; named, never deleted
+const CSS_CONFLICTS: [rule: string, found: RegExp, why: string][] = [
+  ['--color-background', /--color-background\s*:/, "replaces tw-fuse's bg-background"],
+  ['--color-foreground', /--color-foreground\s*:/, "replaces tw-fuse's text-foreground"],
+  ['--font-sans', /--font-sans\s*:/, "replaces the theme's font"],
+  [
+    '@media (prefers-color-scheme: dark)',
+    /@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)/,
+    "follows the OS, not tw-fuse's mode switch",
+  ],
+  [
+    'body',
+    /\bbody\s*\{[^}]*\b(?:background|color|font-family|font)\s*:/,
+    'sets the page colours or font after tw-fuse',
+  ],
+]
+
 type Flags = { library?: string; primary?: string; css?: string }
 type Choice = { library: string; primary: string; cssEntry: string }
 
@@ -191,15 +208,31 @@ function rewireCssEntry(dir: string, ctx: Context, cssEntry: string, write: bool
   }
 }
 
-function printProviderStep(dir: string, ctx: Context) {
+function warnCssConflicts(dir: string, ctx: Context, cssEntry: string) {
+  const text = ctx.fs.read(cssEntry) ?? ''
+  for (const [rule, found, why] of CSS_CONFLICTS.filter(([, pattern]) => pattern.test(text))) {
+    ctx.io.log(`! ${shown(dir, cssEntry)}: ${rule} ${why}: remove it`)
+  }
+}
+
+function printProviderStep(dir: string, ctx: Context, next: boolean) {
   const outDir = resolve(dir, DEFAULT_OUT_DIR)
   const root = ROOT_FILES.find(file => ctx.fs.exists(join(dir, file)))
   const from = root
     ? relativeImport(join(dir, root), join(outDir, 'provider'))
     : `<path to>/${shown(dir, outDir)}/provider`
   ctx.io.log(`Last step: wrap your app root${root ? ` in ${root}` : ''} once`)
-  ctx.io.log(`  import { FuseProvider } from '${from}'`)
-  ctx.io.log('  <FuseProvider><App /></FuseProvider>')
+  if (!next) {
+    ctx.io.log(`  import { FuseProvider } from '${from}'`)
+    ctx.io.log('  <FuseProvider><App /></FuseProvider>')
+    return
+  }
+
+  // the mode script sets the mode attributes on <html> before React hydrates
+  ctx.io.log(`  import { FuseProvider, ModeScript } from '${from}'`)
+  ctx.io.log('  <html suppressHydrationWarning>')
+  ctx.io.log('    <head><ModeScript /></head>')
+  ctx.io.log('    <body><FuseProvider>{children}</FuseProvider></body>')
 }
 
 // After the config is written nothing stops init: what is left is printed for the user
@@ -218,7 +251,8 @@ async function writeAndGenerate(dir: string, ctx: Context, project: Project, cho
   }
 
   rewireCssEntry(dir, ctx, choice.cssEntry, generated === 0)
-  printProviderStep(dir, ctx)
+  warnCssConflicts(dir, ctx, choice.cssEntry)
+  printProviderStep(dir, ctx, next)
 
   return generated === 0 ? installed : generated
 }

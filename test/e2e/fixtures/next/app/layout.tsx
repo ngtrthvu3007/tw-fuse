@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
-import { ModeScript } from 'tw-fuse/next'
-import { FuseProvider } from '../tw-fuse/provider'
+import { FuseProvider, ModeScript } from '../tw-fuse/provider'
 import './app.css'
 
 export default function RootLayout({ children }: { children: ReactNode }) {

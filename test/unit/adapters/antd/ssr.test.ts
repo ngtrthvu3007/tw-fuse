@@ -13,18 +13,48 @@ const tailwind = parseTailwindTheme(
   readFileSync(new URL('../../../fixtures/tailwind-theme.css', import.meta.url), 'utf8'),
 )
 const { tokens } = readTokens({ theme: {}, tailwind })
+const theme = translateAntd(tokens!)
+const css = await antdSsrCss(theme, root)
+const between = (text: string, start: string, end: string) =>
+  text.slice(text.indexOf(start), end ? text.indexOf(end) : undefined)
+const lightGlobals = between(css, ':root {', ':root[data-mode=dark] {')
+const darkGlobals = between(css, ':root[data-mode=dark] {', "/* antd's component variables")
+const components = between(css, "/* antd's component variables", '')
 
-test('prebuilt antd token variables: full set in light, the differences in dark', async () => {
-  assert.ok(tokens)
-  const css = await antdSsrCss(translateAntd(tokens), root)
-  const light = css.slice(css.indexOf(':root {'), css.indexOf(':root[data-mode=dark]'))
-  const dark = css.slice(css.indexOf(':root[data-mode=dark]'))
-  assert.match(light, /--ant-color-primary: #155dfc;/)
-  assert.match(light, /--ant-border-radius: 6px;/) // a number with a unit
-  assert.match(light, /--ant-z-index-popup-base: 1400;/) // unitless
-  assert.match(dark, /--ant-color-primary: #51a2ff;/)
-  assert.doesNotMatch(dark, /--ant-border-radius:/) // the same in both modes, so only in :root
-  assert.ok((light.match(/--ant-/g) ?? []).length > 300)
+test('prebuilt antd token variables: light in :root, the differences in dark', () => {
+  assert.match(lightGlobals, /--ant-color-primary: #155dfc;/)
+  assert.match(lightGlobals, /--ant-border-radius: 6px;/) // a number with a unit
+  assert.match(darkGlobals, /--ant-color-primary: #51a2ff;/)
+  assert.doesNotMatch(darkGlobals, /--ant-border-radius:/) // the same in both modes, so only in :root
+  assert.match(
+    css,
+    new RegExp(`antd ${createRequire(import.meta.url)('antd/package.json').version}:`),
+  )
+})
+
+test('only the variables antd reads are written', () => {
+  const count = (lightGlobals.match(/--ant-/g) ?? []).length
+  assert.ok(count > 150 && count < 350, `${count} variables`)
+  assert.doesNotMatch(lightGlobals, /--ant-color-primary-text-active:/) // a token no style reads
+})
+
+test('dark component variables, outside every layer, for the fixed css-var key', () => {
+  assert.ok(css.indexOf(components) > css.lastIndexOf('}\n}'), 'after the @layer block')
+  assert.match(
+    components,
+    /:root\[data-mode=dark\] \.fuse\.ant-segmented \{[^}]*--ant-segmented-track-bg: #1e2939;/,
+  )
+  assert.match(
+    components,
+    /:root\[data-mode=dark\] \.fuse\.ant-table-css-var \{[^}]*--ant-table-header-bg:/,
+  )
+  // the always-dark menu keeps white text in dark mode
+  assert.doesNotMatch(components, /\.ant-menu-css-var \{[^}]*--ant-menu-dark-item-color:/)
+})
+
+test('extensions reach the prebuilt CSS, with the same precedence as the provider', async () => {
+  const withLink = await antdSsrCss(theme, root, { token: { colorLink: '#ff00ff' } })
+  assert.match(withLink, /--ant-color-link: #ff00ff;/)
 })
 
 test("the unitless / ignore lists match antd's own", () => {

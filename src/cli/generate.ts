@@ -1,5 +1,7 @@
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import {
+  contrastFailures,
+  dtcgPath,
   emitCss,
   layerStatement,
   parseTailwindTheme,
@@ -10,7 +12,15 @@ import {
 } from '../core/index.ts'
 
 import { CONFIG_FILE, loadConfig } from './config.ts'
-import { emitProviderTsx, emitThemeTs, header, OUTPUT_FILES, readHeaderLibrary } from './emit.ts'
+import {
+  editedByHand,
+  emitProviderTsx,
+  emitThemeTs,
+  header,
+  OUTPUT_FILES,
+  readHeaderLibrary,
+  seal,
+} from './emit.ts'
 import { detectPackageManager, installCommands } from './install.ts'
 import type { Context, Io } from './context.ts'
 import { findInstalled, inRange, prerequisites, readProject, type Project } from './project.ts'
@@ -25,6 +35,7 @@ export const DEFAULT_OUT_DIR = 'tw-fuse'
 const WATCH_DEBOUNCE_MS = 100
 const ISSUE_PATH_WIDTH = 28
 const YES = /^(y|yes)?$/i
+const MIDDLE_STEP = '500'
 const COVERAGE_LABELS = [
   ['mapped', 'mapped '],
   ['derived', 'derived'],
@@ -33,6 +44,7 @@ const COVERAGE_LABELS = [
 
 type ThemeSources = { theme: ThemeInput; extensions: Record<string, unknown> }
 type Generation = ThemeSources & {
+  warnings: Issue[]
   dir: string
   ctx: Context
   project: Project
@@ -45,12 +57,22 @@ type Generation = ThemeSources & {
 const errorIssue = (path: string, message: string): Issue => ({ level: 'error', path, message })
 const hasError = (issues: Issue[]) => issues.some(issue => issue.level === 'error')
 
+const issueLine = (issue: Issue) => `${issue.path.padEnd(ISSUE_PATH_WIDTH)} ${issue.message}`
+
+function printWarnings(io: Io, issues: Issue[]) {
+  for (const issue of issues.filter(entry => entry.level === 'warning')) {
+    io.log(`! ${issueLine(issue)}`)
+  }
+}
+
 function report(io: Io, issues: Issue[]) {
   const errors = issues.filter(issue => issue.level === 'error')
   io.log(`✖ ${errors.length} error${errors.length === 1 ? '' : 's'}, nothing written`)
   for (const issue of errors) {
-    io.log(`  ${issue.path.padEnd(ISSUE_PATH_WIDTH)} ${issue.message}`)
+    io.log(`  ${issueLine(issue)}`)
   }
+
+  printWarnings(io, issues)
 }
 
 async function confirmInstall(io: Io, commands: string[]): Promise<boolean> {
@@ -137,8 +159,19 @@ function readThemeSources(dir: string, config: Config, ctx: Context, issues: Iss
   }
 }
 
-function prepare(dir: string, ctx: Context, project: Project, config: Config): Generation | null {
-  const issues: Issue[] = []
+// A token file's issues are named as the file writes them
+const inThemeFile = (config: Config, issues: Issue[]) =>
+  typeof config.theme === 'string'
+    ? issues.map(issue => ({ ...issue, path: `${config.theme}: ${dtcgPath(issue.path)}` }))
+    : issues
+
+function prepare(
+  dir: string,
+  ctx: Context,
+  project: Project,
+  { config, issues: configIssues }: { config: Config; issues: Issue[] },
+): Generation | null {
+  const issues: Issue[] = [...configIssues]
   const sources = readThemeSources(dir, config, ctx, issues)
 
   const adapter = ctx.adapters[config.library]
@@ -149,32 +182,39 @@ function prepare(dir: string, ctx: Context, project: Project, config: Config): G
   const layers = resolveLayers(config.layers, adapter.layer)
   issues.push(...layers.issues)
 
-  const read = readTokens({
-    theme: sources.theme,
-    tailwind: parseTailwindTheme(project.tailwind!.themeCss),
-    extensions: sources.extensions[config.library] as Record<string, unknown>,
-  })
+  const extensions = sources.extensions[config.library] as Record<string, unknown> | undefined
+  const tailwind = parseTailwindTheme(project.tailwind!.themeCss)
+  const read = readTokens({ theme: sources.theme, tailwind, extensions })
 
-  issues.push(...read.issues)
-  if (adapter.validate) {
-    issues.push(...adapter.validate(read.draft))
-  }
-
+  issues.push(...inThemeFile(config, read.issues), ...(adapter.validate?.(read.draft) ?? []))
   if (!read.tokens || hasError(issues)) {
     report(ctx.io, issues)
     return null
   }
 
-  return { ...sources, dir, ctx, project, config, adapter, tokens: read.tokens, layers }
+  issues.push(...(adapter.check?.(read.tokens, extensions) ?? []))
+
+  return {
+    ...sources,
+    warnings: issues,
+    dir,
+    ctx,
+    project,
+    config,
+    adapter,
+    tokens: read.tokens,
+    layers,
+  }
 }
 
-async function prebuildSsrCss({ adapter, config, tokens, dir, ctx }: Generation) {
+async function prebuildSsrCss({ adapter, config, tokens, dir, ctx, extensions }: Generation) {
   if (config.ssr !== 'next' || !adapter.ssrCss) {
     return ''
   }
 
   try {
-    return await adapter.ssrCss(adapter.translate(tokens), dir)
+    const own = extensions[config.library] as Record<string, unknown> | undefined
+    return await adapter.ssrCss(adapter.translate(tokens), dir, own)
   } catch (error) {
     const message =
       `cannot prebuild ${config.library}'s variables for server rendering: ` +
@@ -185,44 +225,112 @@ async function prebuildSsrCss({ adapter, config, tokens, dir, ctx }: Generation)
   }
 }
 
-// Writes the three files; returns the library the previous theme.ts was generated for
-function writeOutputs(generation: Generation, ssrCss: string): string | null {
-  const { dir, ctx, config, adapter, tokens, layers, extensions } = generation
+// The three files, sealed so a later generate can tell a hand edit
+function buildOutputs(generation: Generation, ssrCss: string): Map<string, string> {
+  const { dir, config, adapter, tokens, layers, extensions } = generation
   const outDir = resolve(dir, config.outDir ?? DEFAULT_OUT_DIR)
-  const themeFile = join(outDir, OUTPUT_FILES.theme)
-  const previousText = ctx.fs.read(themeFile)
+  const cssHeader = header(config.library, VERSION, 'block')
+  const library = { ...adapter.css, motion: adapter.motion, ssr: ssrCss }
+  const css = emitCss(tokens, layers.order, cssHeader, library)
+  const theme = emitThemeTs(
+    adapter,
+    tokens,
+    extensions[config.library],
+    VERSION,
+    layerStatement(layers.order),
+  )
+  const provider = emitProviderTsx(adapter, config.ssr ?? false, VERSION, config.defaultMode)
+
+  return new Map([
+    [join(outDir, OUTPUT_FILES.css), seal(css, 'block')],
+    [join(outDir, OUTPUT_FILES.theme), seal(theme, 'line')],
+    [join(outDir, OUTPUT_FILES.provider), seal(provider, 'line')],
+  ])
+}
+
+// Writes the files; returns the library the previous theme.ts was generated for
+function writeOutputs({ dir, ctx, config }: Generation, outputs: Map<string, string>) {
+  const previousText = ctx.fs.read(
+    join(resolve(dir, config.outDir ?? DEFAULT_OUT_DIR), OUTPUT_FILES.theme),
+  )
   const previous =
     previousText === null ? null : readHeaderLibrary(previousText, Object.keys(ctx.adapters))
 
-  const cssHeader = header(config.library, VERSION, 'block')
-  const css = emitCss(tokens, layers.order, cssHeader, { ...adapter.css, ssr: ssrCss })
-  const layerOrder = layerStatement(layers.order)
+  ctx.fs.mkdir(resolve(dir, config.outDir ?? DEFAULT_OUT_DIR))
+  for (const [path, text] of outputs) {
+    const old = ctx.fs.read(path)
+    if (old !== null && editedByHand(old)) {
+      ctx.io.log(
+        `! ${relative(dir, path)} was edited by hand: replaced (change ${CONFIG_FILE} instead)`,
+      )
+    }
 
-  ctx.fs.mkdir(outDir)
-  ctx.fs.write(join(outDir, OUTPUT_FILES.css), css)
-  ctx.fs.write(
-    themeFile,
-    emitThemeTs(adapter, tokens, extensions[config.library], VERSION, layerOrder),
-  )
-
-  const provider = emitProviderTsx(adapter, config.ssr ?? false, VERSION)
-  ctx.fs.write(join(outDir, OUTPUT_FILES.provider), provider)
+    ctx.fs.write(path, text)
+  }
 
   return previous
 }
 
-function reportTheme({ ctx, tokens, layers }: Generation) {
+// --check: what generate would write, against what is there; nothing is written
+function checkOutputs({ dir, ctx }: Generation, outputs: Map<string, string>): number {
+  const stale = [...outputs].filter(([path, text]) => ctx.fs.read(path) !== text)
+  for (const [path] of stale) {
+    ctx.io.log(`✖ ${relative(dir, path)} is out of date: run npx tw-fuse generate`)
+  }
+
+  if (!stale.length) {
+    ctx.io.log('✔ the generated files match the config')
+  }
+
+  return stale.length ? 1 : 0
+}
+
+// A user's own palette is their brand: say when its 500 was not readable enough to be the fill
+function stepNotes(tokens: ResolvedTokens): string[] {
+  return Object.keys(tokens.color.light.sets).flatMap(name => {
+    const palette = tokens.palette[name]
+    if (!tokens.ownPalettes.includes(palette)) {
+      return []
+    }
+
+    return (['light', 'dark'] as const)
+      .filter(mode => tokens.step[mode][name] !== MIDDLE_STEP)
+      .map(
+        mode =>
+          `${name} uses ${palette}-${tokens.step[mode][name]} in ${mode}: ${palette}-${MIDDLE_STEP} is under 4.5:1 ` +
+          `as text on the page or its tint, or with its foreground; ` +
+          `override.${mode}.${name}.DEFAULT = '${palette}.${MIDDLE_STEP}' forces it`,
+      )
+  })
+}
+
+function reportTheme({ ctx, tokens, layers, warnings }: Generation) {
   const colors = Object.keys(tokens.color.light.sets)
     .map(color => `${color} ${tokens.palette[color]}`)
     .join(' · ')
   ctx.io.log(`✔ theme    ${colors} · gray ${tokens.palette.gray}`)
   ctx.io.log(`           light  ${pickedSummary(tokens, 'light')}`)
   ctx.io.log(`           dark   ${pickedSummary(tokens, 'dark')}`)
-  ctx.io.log('           WCAG   text ≥ 4.5:1 and controls ≥ 3:1 in both modes')
+  const failures = contrastFailures(tokens)
+  if (failures.length) {
+    ctx.io.log('! WCAG     below the minimum after your overrides:')
+    for (const failure of failures) {
+      ctx.io.log(`             ${failure}`)
+    }
+  } else {
+    ctx.io.log('           WCAG   text ≥ 4.5:1 and controls ≥ 3:1 in both modes')
+  }
+
+  for (const note of stepNotes(tokens)) {
+    ctx.io.log(`  note: ${note}`)
+  }
+
   ctx.io.log(`✔ layers   ${layers.order.join(', ')}`)
   for (const note of layers.notes) {
     ctx.io.log(`  note: ${note}`)
   }
+
+  printWarnings(ctx.io, warnings)
 }
 
 function reportCoverage({ ctx, adapter }: Generation) {
@@ -266,7 +374,8 @@ function reportWritten(
   io.log('  your app root    <FuseProvider><App /></FuseProvider>')
 }
 
-function checkInstalled(generation: Generation, needed: Record<string, string>) {
+// Names the packages that are missing or out of range; true when one is missing
+function checkInstalled(generation: Generation, needed: Record<string, string>): boolean {
   const { dir, ctx, project } = generation
   const found = Object.entries(needed).map(([name, range]) => ({
     name,
@@ -289,8 +398,11 @@ function checkInstalled(generation: Generation, needed: Record<string, string>) 
       ctx.io.log(`! ${name} ${installed.version} is outside the supported range ${range}`)
     }
   }
+
+  return absent.length > 0
 }
 
+// Exit 1 while the library is not installed, so CI stops instead of building without it
 async function offerPackages(generation: Generation, previous: string | null): Promise<number> {
   const { ctx, project, config, adapter } = generation
   const nextPackages: Record<string, string> | undefined =
@@ -305,8 +417,7 @@ async function offerPackages(generation: Generation, previous: string | null): P
   )
 
   if (!leftover.length) {
-    checkInstalled(generation, needed)
-    return 0
+    return checkInstalled(generation, needed) ? 1 : 0
   }
 
   const title =
@@ -314,42 +425,48 @@ async function offerPackages(generation: Generation, previous: string | null): P
       ? `Library changed: ${previous} → ${config.library}`
       : `Packages of another library are still installed (${config.library} is in use):`
   const commands = installCommands(detectPackageManager(project.files), needed, leftover)
+  const code = await runInstall(ctx.io, title, commands)
+  if (code !== 0) {
+    return code
+  }
 
-  return runInstall(ctx.io, title, commands)
+  return checkInstalled(generation, needed) ? 1 : 0
+}
+
+// Everything generate reads, checked; null once the problems are printed
+async function load(dir: string, ctx: Context): Promise<Generation | null> {
+  const project = readProject(ctx.fs, dir)
+  const missing = prerequisites(project)
+  for (const problem of missing) {
+    ctx.io.log(`✖ ${problem}`)
+  }
+
+  const loaded = missing.length ? null : await loadConfig(dir, ctx)
+  if (loaded && !loaded.config) {
+    report(ctx.io, loaded.issues)
+  }
+
+  return loaded?.config ? prepare(dir, ctx, project, { ...loaded, config: loaded.config }) : null
 }
 
 export async function generate(
   dir: string,
   ctx: Context,
-  { afterInit = false }: { afterInit?: boolean } = {},
+  { afterInit = false, check = false }: { afterInit?: boolean; check?: boolean } = {},
 ): Promise<number> {
-  const project = readProject(ctx.fs, dir)
-  const missing = prerequisites(project)
-  if (missing.length) {
-    for (const problem of missing) {
-      ctx.io.log(`✖ ${problem}`)
-    }
-
+  const generation = await load(dir, ctx)
+  const ssrCss = generation && (await prebuildSsrCss(generation))
+  if (!generation || ssrCss === null) {
     return 1
   }
 
-  const loaded = await loadConfig(dir, ctx)
-  if (!loaded.config) {
-    report(ctx.io, loaded.issues)
-    return 1
+  const outputs = buildOutputs(generation, ssrCss)
+  if (check) {
+    printWarnings(ctx.io, generation.warnings)
+    return checkOutputs(generation, outputs)
   }
 
-  const generation = prepare(dir, ctx, project, loaded.config)
-  if (!generation) {
-    return 1
-  }
-
-  const ssrCss = await prebuildSsrCss(generation)
-  if (ssrCss === null) {
-    return 1
-  }
-
-  const previous = writeOutputs(generation, ssrCss)
+  const previous = writeOutputs(generation, outputs)
   reportTheme(generation)
   reportCoverage(generation)
   reportWritten(generation, previous, afterInit)

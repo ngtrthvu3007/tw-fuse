@@ -19,10 +19,14 @@ export interface Adapter<Theme = unknown> {
   css?: { import: string; bridge: string }
   /**
    * extra CSS a server-rendered page needs before hydration (antd: its token variables); build time
-   * only
+   * only. extensions: the config's extensions for this library, with the provider's precedence
    */
-  ssrCss?(theme: Theme, projectDir: string): Promise<string>
+  ssrCss?(theme: Theme, projectDir: string, extensions?: Record<string, unknown>): Promise<string>
   // runs on the draft even when the theme has other errors, so all errors come out together
   validate?(draft: DraftTokens): Issue[]
+  /** warnings on the finished theme and the config's extensions for this library */
+  check?(tokens: ResolvedTokens, extensions: Record<string, unknown> | undefined): Issue[]
   modeAttributes?: string[]
+  /** the library's colour transition, which Tailwind's transition utilities then follow */
+  motion?: { duration: string; easing: string }
 }

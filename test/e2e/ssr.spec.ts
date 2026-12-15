@@ -61,10 +61,17 @@ const snapshot = () => {
     }
   }
   const btn = document.querySelector('#btn-primary')
+  // every element of the page, so a component that renders light colours before hydration shows up
+  const colours = Array.from(document.querySelectorAll('main *')).map(element => {
+    const style = getComputedStyle(element)
+    const name = `${element.tagName.toLowerCase()}.${String(element.className).split(' ')[0]}`
+    return `${name} ${style.color} ${style.backgroundColor} ${style.borderTopColor}`
+  })
   return {
     order: seen,
     button: btn ? getComputedStyle(btn).backgroundColor : null,
     body: getComputedStyle(document.body).backgroundColor,
+    colours,
   }
 }
 
@@ -107,6 +114,8 @@ for (const c of CASES) {
     expect(after.button, 'button after hydration').toBe(rgb(t.primary.DEFAULT))
     expect(after.body, 'page after hydration').toBe(rgb(t.background))
     expect(new Set(log), 'data-mode never flips').toEqual(new Set([c.stored]))
+    const changed = after.colours.filter((line, index) => line !== before.colours[index])
+    expect(changed, 'colours that change at hydration').toEqual([])
     expect(problems).toEqual([])
   })
 }

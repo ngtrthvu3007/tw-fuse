@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { generate } from '../../../src/cli/index.ts'
 import { adapters } from '../../../src/adapters/index.ts'
-import { fakeContext } from '../../helpers/fake-context.ts'
+import { ALL_LIBRARIES, fakeContext } from '../../helpers/fake-context.ts'
 
 const dtcg = readFileSync(new URL('../../fixtures/design.dtcg.json', import.meta.url), 'utf8')
 const goldenDir = new URL('../../fixtures/golden/', import.meta.url)
@@ -22,6 +22,7 @@ for (const library of Object.keys(adapters)) {
       const project = fakeContext({
         config: { library, ...extra },
         files: { '/app/design.dtcg.json': dtcg },
+        packages: ALL_LIBRARIES,
       })
       assert.equal(await generate(project.dir, project.ctx), 0, project.text())
       const folder = new URL(`${library}-${name}/`, goldenDir)

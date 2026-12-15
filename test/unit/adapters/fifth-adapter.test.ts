@@ -9,7 +9,8 @@ test('a fifth adapter needs no change outside src/adapters: the registry is enou
   const fake = fakeContext({ config: { library: 'fifth' } })
   const { adapter, validated } = fakeAdapter()
   const ctx = { ...fake.ctx, adapters: { ...fake.ctx.adapters, fifth: adapter } }
-  assert.equal(await generate(fake.dir, ctx), 0)
+  // exit 1: fifth-ui is not installed, and generate names it
+  assert.equal(await generate(fake.dir, ctx), 1)
   const file = (name: string) => fake.files.get(join(fake.dir, 'tw-fuse', name))!
   assert.match(file('tw-fuse.css'), /^@layer theme, base, fifth, components, utilities;$/m)
   assert.match(file('theme.ts'), /\/\/ fifth-ui types marker/)

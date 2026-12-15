@@ -41,7 +41,8 @@ test("help lists the registry's libraries", async () => {
 })
 
 test('generate and generate --watch run in the current folder; Ctrl+C stops the watch', async () => {
-  const once = fakeContext({ dir: process.cwd(), config: { library: 'antd' } })
+  const antd = { antd: '6.0.0', '@ant-design/cssinjs': '2.0.0' }
+  const once = fakeContext({ dir: process.cwd(), config: { library: 'antd' }, packages: antd })
   assert.equal(await main(['generate'], once.ctx), 0)
   const watched = fakeContext({ dir: process.cwd(), config: { library: 'antd' } })
   const done = main(['generate', '--watch'], watched.ctx)
@@ -59,4 +60,15 @@ test('init runs in the current folder with the flags', async () => {
   assert.equal(await main(argv, fake.ctx), 0)
   assert.match(fake.text(), /library: 'mui' · primary: 'teal'/)
   assert.match(fake.files.get(css)!, /tw-fuse\.css/)
+})
+
+test('generate --check writes nothing and exits 1 until the files match', async () => {
+  const antd = { antd: '6.0.0', '@ant-design/cssinjs': '2.0.0' }
+  const fake = fakeContext({ dir: process.cwd(), config: { library: 'antd' }, packages: antd })
+  assert.equal(await main(['generate', '--check'], fake.ctx), 1)
+  assert.match(fake.text(), /tw-fuse\/theme\.ts is out of date: run npx tw-fuse generate/)
+  assert.equal(fake.files.get(`${process.cwd()}/tw-fuse/theme.ts`), undefined)
+  assert.equal(await main(['generate'], fake.ctx), 0)
+  assert.equal(await main(['generate', '--check'], fake.ctx), 0)
+  assert.match(fake.text(), /the generated files match the config/)
 })

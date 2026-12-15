@@ -50,13 +50,11 @@ function scaleVars(tokens: ResolvedTokens): string[] {
   ]
 }
 
-// Tailwind already ships its palettes; only a user's own 11-step scale needs classes
-function ownScaleVars(tokens: ResolvedTokens, colors: string[]): string[] {
-  const ownColors = colors.filter(color => tokens.palette[color] === color)
-  return ownColors.flatMap(color =>
-    STEPS.map(step => `${COLOR_PREFIX}${color}-${step}: ${tokens.palettes[color][step]};`),
+// Tailwind already ships its palettes; only the theme's own palettes need classes
+const ownScaleVars = (tokens: ResolvedTokens): string[] =>
+  tokens.ownPalettes.flatMap(name =>
+    STEPS.map(step => `${COLOR_PREFIX}${name}-${step}: ${tokens.palettes[name][step]};`),
   )
-}
 
 function themeVars(tokens: ResolvedTokens): string[] {
   const colors = Object.keys(tokens.color.light.sets)
@@ -67,18 +65,32 @@ function themeVars(tokens: ResolvedTokens): string[] {
   return [
     ...NEUTRAL_KEYS.map(neutralVar),
     ...colors.flatMap(color => SET_KEYS.map(key => setVar(color, key))),
-    ...ownScaleVars(tokens, colors),
+    ...ownScaleVars(tokens),
     ...RADIUS_KEYS.map(key => `--radius-${key}: var(${FUSE_PREFIX}radius-${key});`),
     `--spacing: ${tokens.spacing / PX_PER_REM}rem;`,
     `--font-sans: var(${FUSE_PREFIX}font-sans);`,
   ]
 }
 
+// Tailwind's transition-* utilities at the library's own speed, so a button and a div fade together
+const motionVars = (motion?: { duration: string; easing: string }) =>
+  motion
+    ? [
+        `--default-transition-duration: ${motion.duration};`,
+        `--default-transition-timing-function: ${motion.easing};`,
+      ]
+    : []
+
 export function emitCss(
   tokens: ResolvedTokens,
   order: string[],
   header: string,
-  library: { import?: string; bridge?: string; ssr?: string } = {},
+  library: {
+    import?: string
+    bridge?: string
+    ssr?: string
+    motion?: { duration: string; easing: string }
+  } = {},
 ): string {
   const rootVars = [...scaleVars(tokens), ...colorVars(tokens, 'light')]
   return `${header}
@@ -99,9 +111,9 @@ ${indent(colorVars(tokens, 'dark'), INDENT.rootRule)}
 /* Utilities: bg-background, text-foreground, bg-muted, text-muted-foreground, border-border, border-input, ring-ring,
    bg-primary, text-primary-foreground, hover:bg-primary-hover, bg-primary-subtle, text-danger, … */
 @theme inline {
-${indent(themeVars(tokens), INDENT.themeBlock)}
+${indent([...themeVars(tokens), ...motionVars(library.motion)], INDENT.themeBlock)}
 }
 
-@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
+@custom-variant dark (&:where(:root[data-mode=dark], :root[data-mode=dark] *));
 ${library.bridge ? `\n${library.bridge}` : ''}${library.ssr ?? ''}`
 }

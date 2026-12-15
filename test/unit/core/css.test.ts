@@ -81,7 +81,10 @@ test('base rules: default border colour, page background, dark variant', () => {
   const out = css()
   assert.ok(out.includes('border-color: var(--fuse-border);'))
   assert.ok(out.includes('body { background: var(--fuse-background);'))
-  assert.ok(out.includes('@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));'))
+  // only the root: the colour variables are not defined on a nested data-mode
+  assert.ok(
+    out.includes('@custom-variant dark (&:where(:root[data-mode=dark], :root[data-mode=dark] *));'),
+  )
 })
 
 test('an extra colour gets its five classes', () => {
@@ -90,4 +93,25 @@ test('an extra colour gets its five classes', () => {
       '--color-success-subtle: var(--fuse-success-subtle);',
     ),
   )
+})
+
+test('a named palette gets its steps as classes, whether or not a role uses it', () => {
+  const brand = Object.fromEntries(STEPS.map(s => [s, tailwind.palettes.violet[s]]))
+  const out = css({ palettes: { brand, accent: '#7c63ff' }, primary: 'brand' })
+  assert.ok(out.includes(`--color-brand-600: ${tailwind.palettes.violet['600']};`))
+  assert.ok(out.includes('--color-accent-500: #7c63ff;'))
+  assert.ok(!out.includes('--color-primary-600'))
+})
+
+test("the library's transition becomes Tailwind's default; none without one", () => {
+  const { tokens } = readTokens({ theme: {}, tailwind })
+  const motion = { duration: '200ms', easing: 'ease' }
+  const out = emitCss(tokens!, ['theme', 'base', 'antd', 'components', 'utilities'], HEADER, {
+    motion,
+  })
+  assert.match(
+    out,
+    /@theme inline \{[^}]*--default-transition-duration: 200ms;\n  --default-transition-timing-function: ease;\n\}/,
+  )
+  assert.doesNotMatch(css({}), /--default-transition/)
 })

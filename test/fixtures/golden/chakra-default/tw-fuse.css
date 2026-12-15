@@ -30,10 +30,10 @@
     --fuse-primary-hover: #1447e6;
     --fuse-primary-active: #193cb8;
     --fuse-primary-subtle: #eff6ff;
-    --fuse-danger: #e7000b;
+    --fuse-danger: #c10007;
     --fuse-danger-foreground: #ffffff;
-    --fuse-danger-hover: #c10007;
-    --fuse-danger-active: #9f0712;
+    --fuse-danger-hover: #9f0712;
+    --fuse-danger-active: #82181a;
     --fuse-danger-subtle: #fef2f2;
   }
   :root[data-mode=dark] {
@@ -88,6 +88,9 @@
   --radius-lg: var(--fuse-radius-lg);
   --spacing: 0.25rem;
   --font-sans: var(--fuse-font-sans);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: ease;
 }
 
-@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
+@custom-variant dark (&:where(:root[data-mode=dark], :root[data-mode=dark] *));
+/* tw-fuse 15a432c40447 */

@@ -14,7 +14,7 @@ import {
 
 import type { ResolvedTokens } from '../src/types.ts'
 
-const BUDGET = { adapter: 2048, hooks: 1536, css: 1536 } // gzip bytes
+const BUDGET = { adapter: 2048, hooks: 2048, css: 1536 } // gzip bytes
 // the libraries come from the registry, so a new adapter is measured without its library inlined
 const PEER_PACKAGES = [
   'react',

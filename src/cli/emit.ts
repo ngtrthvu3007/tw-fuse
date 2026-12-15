@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { hookTokens } from '../core/index.ts'
 import type { Adapter } from '../adapters/index.ts'
 import type { ResolvedTokens } from '../types.ts'
@@ -18,6 +19,21 @@ export function header(library: string, version: string, style: 'line' | 'block'
   ]
 
   return lines.map(line => (style === 'line' ? `// ${line}` : `/* ${line} */`)).join('\n')
+}
+
+const SEAL = /\n(?:\/\/|\/\*) tw-fuse ([0-9a-f]+)(?: \*\/)?\n$/
+const SEAL_LENGTH = 12
+const digest = (text: string) =>
+  createHash('sha256').update(text).digest('hex').slice(0, SEAL_LENGTH)
+
+/** Ends a generated file with a hash of its content, so a later generate can tell a hand edit. */
+export const seal = (text: string, style: 'line' | 'block') =>
+  `${text}${style === 'line' ? `// tw-fuse ${digest(text)}` : `/* tw-fuse ${digest(text)} */`}\n`
+
+/** A sealed file whose content no longer matches its hash; files from before the seal pass. */
+export function editedByHand(text: string): boolean {
+  const match = SEAL.exec(text)
+  return match !== null && digest(text.slice(0, match.index + 1)) !== match[1]
 }
 
 export function readHeaderLibrary(content: string, libraries: string[]): string | null {
@@ -59,13 +75,49 @@ declare module 'tw-fuse/react' {
 `
 }
 
-export function emitProviderTsx(adapter: Adapter, ssr: false | 'next', version: string): string {
+// The config's defaultMode, set before the first render; with Next.js, the mode script bound to it
+function modeLines(ssr: false | 'next', defaultMode: string) {
+  const custom = defaultMode !== 'system'
+  const imports = [
+    custom ? "import { setDefaultMode } from 'tw-fuse/react'" : '',
+    ssr === 'next' ? "import { ModeScript as BaseModeScript } from 'tw-fuse/next'" : '',
+  ]
+  const prop = custom ? ` defaultMode="${defaultMode}"` : ''
+  const body = [
+    custom
+      ? `\n// defaultMode in tw-fuse.config.ts: the mode until the user picks one\nsetDefaultMode('${defaultMode}')\n`
+      : '',
+    ssr === 'next'
+      ? `\n// In <head> of the root layout, with suppressHydrationWarning on <html>
+export function ModeScript({ nonce }: { nonce?: string }) {
+  return <BaseModeScript${prop} nonce={nonce} />
+}
+`
+      : '',
+  ]
+
+  return {
+    imports: imports
+      .filter(Boolean)
+      .map(line => `${line}\n`)
+      .join(''),
+    body: body.join(''),
+  }
+}
+
+export function emitProviderTsx(
+  adapter: Adapter,
+  ssr: false | 'next',
+  version: string,
+  defaultMode = 'system',
+): string {
   const entry = ssr === 'next' ? adapter.runtimeEntry.next : adapter.runtimeEntry.default
+  const mode = modeLines(ssr, defaultMode)
   return `${header(adapter.name, version, 'line')}
 ${ssr === 'next' ? "'use client'\n" : ''}import type { ReactNode } from 'react'
 import { FuseProvider as LibraryProvider, type FuseOptions } from '${entry}'
-import { extensions, layers, theme, tokens } from './theme'
-
+${mode.imports}import { extensions, layers, theme, tokens } from './theme'
+${mode.body}
 export function FuseProvider({ options, children }: { options?: FuseOptions; children: ReactNode }) {
   return (
     <LibraryProvider theme={theme} extensions={extensions} tokens={tokens} layers={layers} options={options}>

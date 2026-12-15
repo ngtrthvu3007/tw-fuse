@@ -5,70 +5,174 @@ import type { ThemeConfig } from 'antd'
 // What antd's provider gets
 export const theme = {
   "light": {
-    "borderRadius": 8,
-    "borderRadiusSM": 4,
-    "borderRadiusLG": 12,
-    "lineWidthFocus": 2,
-    "fontFamily": "Inter, \"Helvetica Neue\", sans-serif",
-    "zIndexPopupBase": 1400,
-    "colorPrimaryBg": "#eff6ff",
-    "colorPrimaryBgHover": "#dbeafe",
-    "colorPrimaryBorder": "#155dfc",
-    "colorPrimaryBorderHover": "#8ec5ff",
-    "colorPrimaryHover": "#1447e6",
-    "colorPrimary": "#155dfc",
-    "colorPrimaryActive": "#193cb8",
-    "colorPrimaryTextHover": "#1447e6",
-    "colorPrimaryText": "#155dfc",
-    "colorPrimaryTextActive": "#193cb8",
-    "colorError": "#c70036",
-    "colorTextLightSolid": "#ffffff",
-    "colorBgLayout": "#f9fafb",
-    "colorBgContainer": "#ffffff",
-    "colorBgElevated": "#ffffff",
-    "colorText": "#101828",
-    "colorTextSecondary": "#4a5565",
-    "colorBorder": "#6a7282",
-    "colorBorderSecondary": "#e5e7eb",
-    "colorSplit": "#e5e7eb",
-    "colorBgContainerDisabled": "#f3f4f6",
-    "colorTextDisabled": "#99a1af",
-    "colorBorderDisabled": "#e5e7eb",
-    "colorSuccess": "#007a55"
+    "token": {
+      "borderRadius": 8,
+      "borderRadiusSM": 4,
+      "borderRadiusLG": 12,
+      "lineWidthFocus": 2,
+      "fontFamily": "Inter, \"Helvetica Neue\", sans-serif",
+      "zIndexPopupBase": 1400,
+      "colorPrimaryBg": "#eff6ff",
+      "colorPrimaryBgHover": "#dbeafe",
+      "colorPrimaryBorder": "#155dfc",
+      "colorPrimaryBorderHover": "#8ec5ff",
+      "colorPrimaryHover": "#1447e6",
+      "colorPrimary": "#155dfc",
+      "colorPrimaryActive": "#193cb8",
+      "colorPrimaryTextHover": "#1447e6",
+      "colorPrimaryText": "#155dfc",
+      "colorPrimaryTextActive": "#193cb8",
+      "colorBgLayout": "#f9fafb",
+      "colorBgContainer": "#ffffff",
+      "colorBgElevated": "#ffffff",
+      "colorText": "#101828",
+      "colorTextSecondary": "#4a5565",
+      "colorBorder": "#6a7282",
+      "colorBorderSecondary": "#e5e7eb",
+      "colorSplit": "#e5e7eb",
+      "colorBgContainerDisabled": "#f3f4f6",
+      "colorTextDisabled": "#99a1af",
+      "colorBorderDisabled": "#e5e7eb",
+      "colorError": "#c70036",
+      "colorErrorHover": "#a50036",
+      "colorErrorActive": "#8b0836",
+      "colorErrorBg": "#fff1f2",
+      "colorSuccess": "#007a55",
+      "colorSuccessHover": "#006045",
+      "colorSuccessActive": "#004f3b",
+      "colorSuccessBg": "#ecfdf5",
+      "colorLink": "#155dfc",
+      "colorLinkHover": "#1447e6",
+      "colorLinkActive": "#193cb8",
+      "colorTextPlaceholder": "#4a5565",
+      "colorTextDescription": "#4a5565",
+      "colorTextLightSolid": "#ffffff"
+    },
+    "components": {
+      "Tooltip": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Layout": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Menu": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Image": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Upload": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Spin": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "BackTop": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Badge": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Dropdown": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Avatar": {
+        "colorTextLightSolid": "#ffffff",
+        "colorTextPlaceholder": "#4a5565"
+      },
+      "Button": {
+        "dangerColor": "#ffffff"
+      },
+      "Segmented": {
+        "trackBg": "#f3f4f6"
+      }
+    }
   },
   "dark": {
-    "borderRadius": 8,
-    "borderRadiusSM": 4,
-    "borderRadiusLG": 12,
-    "lineWidthFocus": 2,
-    "fontFamily": "Inter, \"Helvetica Neue\", sans-serif",
-    "zIndexPopupBase": 1400,
-    "colorPrimaryBg": "#162456",
-    "colorPrimaryBgHover": "#1c398e",
-    "colorPrimaryBorder": "#51a2ff",
-    "colorPrimaryBorderHover": "#1447e6",
-    "colorPrimaryHover": "#8ec5ff",
-    "colorPrimary": "#51a2ff",
-    "colorPrimaryActive": "#bedbff",
-    "colorPrimaryTextHover": "#8ec5ff",
-    "colorPrimaryText": "#51a2ff",
-    "colorPrimaryTextActive": "#bedbff",
-    "colorError": "#ff637e",
-    "colorTextLightSolid": "#162456",
-    "colorBgLayout": "#030712",
-    "colorBgContainer": "#101828",
-    "colorBgElevated": "#101828",
-    "colorText": "#f9fafb",
-    "colorTextSecondary": "#d1d5dc",
-    "colorBorder": "#6a7282",
-    "colorBorderSecondary": "#1e2939",
-    "colorSplit": "#1e2939",
-    "colorBgContainerDisabled": "#1e2939",
-    "colorTextDisabled": "#4a5565",
-    "colorBorderDisabled": "#1e2939",
-    "colorSuccess": "#00bc7d"
+    "token": {
+      "borderRadius": 8,
+      "borderRadiusSM": 4,
+      "borderRadiusLG": 12,
+      "lineWidthFocus": 2,
+      "fontFamily": "Inter, \"Helvetica Neue\", sans-serif",
+      "zIndexPopupBase": 1400,
+      "colorPrimaryBg": "#162456",
+      "colorPrimaryBgHover": "#1c398e",
+      "colorPrimaryBorder": "#51a2ff",
+      "colorPrimaryBorderHover": "#1447e6",
+      "colorPrimaryHover": "#8ec5ff",
+      "colorPrimary": "#51a2ff",
+      "colorPrimaryActive": "#bedbff",
+      "colorPrimaryTextHover": "#8ec5ff",
+      "colorPrimaryText": "#51a2ff",
+      "colorPrimaryTextActive": "#bedbff",
+      "colorBgLayout": "#030712",
+      "colorBgContainer": "#101828",
+      "colorBgElevated": "#101828",
+      "colorText": "#f9fafb",
+      "colorTextSecondary": "#d1d5dc",
+      "colorBorder": "#6a7282",
+      "colorBorderSecondary": "#1e2939",
+      "colorSplit": "#1e2939",
+      "colorBgContainerDisabled": "#1e2939",
+      "colorTextDisabled": "#4a5565",
+      "colorBorderDisabled": "#1e2939",
+      "colorError": "#ff637e",
+      "colorErrorHover": "#ffa1ad",
+      "colorErrorActive": "#ffccd3",
+      "colorErrorBg": "#4d0218",
+      "colorSuccess": "#00bc7d",
+      "colorSuccessHover": "#00d492",
+      "colorSuccessActive": "#5ee9b5",
+      "colorSuccessBg": "#002c22",
+      "colorLink": "#51a2ff",
+      "colorLinkHover": "#8ec5ff",
+      "colorLinkActive": "#bedbff",
+      "colorTextPlaceholder": "#d1d5dc",
+      "colorTextDescription": "#d1d5dc",
+      "colorTextLightSolid": "#162456"
+    },
+    "components": {
+      "Tooltip": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Layout": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Menu": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Image": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Upload": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Spin": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "BackTop": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Badge": {
+        "colorTextLightSolid": "#4d0218"
+      },
+      "Dropdown": {
+        "colorTextLightSolid": "#4d0218"
+      },
+      "Avatar": {
+        "colorTextLightSolid": "#ffffff",
+        "colorTextPlaceholder": "#4a5565"
+      },
+      "Button": {
+        "dangerColor": "#4d0218"
+      },
+      "Segmented": {
+        "trackBg": "#1e2939"
+      }
+    }
   }
-} satisfies Record<'light' | 'dark', NonNullable<ThemeConfig['token']>>
+} satisfies Record<'light' | 'dark', { token: NonNullable<ThemeConfig['token']>; components: NonNullable<ThemeConfig['components']> }>
 
 // extensions.antd from tw-fuse.config.ts, checked by your own tsc
 export const extensions = {} satisfies ThemeConfig
@@ -193,3 +297,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
+// tw-fuse 722536bb3131

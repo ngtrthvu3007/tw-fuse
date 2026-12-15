@@ -7,16 +7,24 @@ import { fileURLToPath } from 'node:url'
 import { generate, watch, type Io } from '../../../src/cli/index.ts'
 import { runInstall } from '../../../src/cli/generate.ts'
 import { fakeAdapter } from '../../helpers/fake-adapter.ts'
-import { fakeContext, type FakeOptions } from '../../helpers/fake-context.ts'
+import { ALL_LIBRARIES, fakeContext, type FakeOptions } from '../../helpers/fake-context.ts'
 
 const dtcg = readFileSync(new URL('../../fixtures/design.dtcg.json', import.meta.url), 'utf8')
 // antd's SSR variables load the real antd: the project sits at the package root, where antd is a dev dependency
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url)).replace(/\/$/, '')
 
+// every library installed unless a test says otherwise: generate exits 1 while one is missing
+const installed = ALL_LIBRARIES
+
 type Project = ReturnType<typeof fakeContext>
 const project = (opts: FakeOptions & { nested?: boolean; inRepo?: boolean } = {}): Project => {
   const root = opts.inRepo ? repoRoot : (opts.root ?? '/app')
-  return fakeContext({ ...opts, root, dir: opts.nested ? join(root, 'apps', 'web') : root })
+  return fakeContext({
+    packages: installed,
+    ...opts,
+    root,
+    dir: opts.nested ? join(root, 'apps', 'web') : root,
+  })
 }
 
 /** a fresh recording Io on the project's files */
@@ -223,16 +231,16 @@ test('a declined switch is offered again: the old library is found in package.js
   assert.equal(again.runs[0], 'npm uninstall antd @ant-design/cssinjs')
 })
 
-test("with ssr 'next', the missing-library command also names the Next.js companions", async () => {
-  const p = project({ config: { library: 'mui', ssr: 'next' } })
+test("with ssr 'next', the missing-library command also names the Next.js companions, and exits 1", async () => {
+  const p = project({ config: { library: 'mui', ssr: 'next' }, packages: {} })
   const r = session(p)
-  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.equal(await generate(p.dir, r.ctx), 1)
   assert.match(r.text(), /@mui\/material-nextjs@\^9/)
   assert.match(r.text(), /@emotion\/cache@\^11/)
 })
 
 test('a library outside the supported range is warned about', async () => {
-  const p = project({ config: { library: 'antd' }, packages: { antd: '5.21.0' } })
+  const p = project({ config: { library: 'antd' }, packages: { ...installed, antd: '5.21.0' } })
   const r = session(p)
   assert.equal(await generate(p.dir, r.ctx), 0)
   assert.match(r.text(), /antd 5\.21\.0 .*\^6/)
@@ -431,4 +439,74 @@ test('with no outDir the files go to tw-fuse/ at the project root, and outDir mo
   p.setConfig({ library: 'antd', outDir: 'app/theme' })
   assert.equal(await generate(p.dir, session(p).ctx), 0)
   assert.ok(p.files.has(join(p.dir, 'app', 'theme', 'provider.tsx')))
+})
+
+test('unknown keys in the config and the theme are warnings with the closest name', async () => {
+  const p = project({ config: { library: 'antd', layerz: [], theme: { primry: 'indigo' } } })
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.match(r.text(), /! layerz +unknown key, ignored \(did you mean 'layers'\?\)/)
+  assert.match(r.text(), /! theme\.primry +unknown key, ignored \(did you mean 'primary'\?\)/)
+})
+
+test("a theme file's issues are named as the file writes them", async () => {
+  const file = JSON.stringify({
+    color: { brand: { 50: { $value: '#eef' } }, primary: { $value: '{color.brand}' } },
+  })
+  const p = project({
+    config: { library: 'antd', theme: 'design.json' },
+    files: { '/app/design.json': file },
+  })
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 1)
+  assert.match(r.text(), /design\.json: color\.brand\.100 +missing step 100/)
+})
+
+test('an override below WCAG replaces the WCAG line with the failing pairs', async () => {
+  const p = project({
+    config: { library: 'antd', theme: { override: { light: { foreground: '#eeeeee' } } } },
+  })
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.doesNotMatch(r.text(), /WCAG +text ≥ 4\.5:1/)
+  assert.match(r.text(), /light foreground #eeeeee on background #f9fafb: 1\.\d+:1 < 4\.5:1/)
+})
+
+test("an own palette's fill that is not its 500 is noted with the override that forces it", async () => {
+  const p = project({
+    config: { library: 'antd', theme: { palettes: { brand: '#7c63ff' }, primary: 'brand' } },
+  })
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.match(
+    r.text(),
+    /note: primary uses brand-600 in light: .*override\.light\.primary\.DEFAULT = 'brand\.500'/,
+  )
+  assert.match(out(p, 'tw-fuse.css')!, /--color-brand-500: #7c63ff;/)
+})
+
+test('extensions on a token tw-fuse sets are a warning; a hand edit is reported before it is replaced', async () => {
+  const p = project({
+    config: { library: 'antd', extensions: { antd: { token: { colorBorder: '#f00' } } } },
+  })
+  assert.equal(await generate(p.dir, session(p).ctx), 0)
+  p.files.set(
+    join(p.dir, 'tw-fuse', 'tw-fuse.css'),
+    out(p, 'tw-fuse.css')!.replace('--fuse-primary:', '--fuse-primary: red; --x:'),
+  )
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.match(r.text(), /! extensions\.antd\.token\.colorBorder +tw-fuse sets it/)
+  assert.match(r.text(), /! tw-fuse\/tw-fuse\.css was edited by hand: replaced/)
+  assert.doesNotMatch(r.text(), /theme\.ts was edited/)
+})
+
+test('defaultMode reaches the provider; a bad one is an error', async () => {
+  const p = project({ config: { library: 'antd', defaultMode: 'light' } })
+  assert.equal(await generate(p.dir, session(p).ctx), 0)
+  assert.match(out(p, 'provider.tsx')!, /setDefaultMode\('light'\)/)
+  const bad = project({ config: { library: 'antd', defaultMode: 'night' } })
+  const r = session(bad)
+  assert.equal(await generate(bad.dir, r.ctx), 1)
+  assert.match(r.text(), /defaultMode +expected one of system, light, dark; got "night"/)
 })

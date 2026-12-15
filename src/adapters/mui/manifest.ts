@@ -38,4 +38,6 @@ export const muiAdapter: Adapter<MuiTheme> = {
   },
   runtimeEntry: { default: 'tw-fuse/mui', next: 'tw-fuse/mui/next' },
   nextPackages: { '@mui/material-nextjs': '^9', '@emotion/cache': '^11' },
+  // its buttons' colour transition
+  motion: { duration: '250ms', easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
 }

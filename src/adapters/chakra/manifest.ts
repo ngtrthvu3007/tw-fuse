@@ -34,4 +34,6 @@ export const chakraAdapter: Adapter<ChakraTheme> = {
   },
   runtimeEntry: { default: 'tw-fuse/chakra', next: 'tw-fuse/chakra/next' },
   nextPackages: { '@emotion/cache': '^11' },
+  // its buttons' colour transition
+  motion: { duration: '200ms', easing: 'ease' },
 }

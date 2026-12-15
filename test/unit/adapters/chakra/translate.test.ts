@@ -30,7 +30,7 @@ test('default theme: semantic tokens per mode, control border, radii and z', () 
     _dark: '#6a7282',
   })
   assert.deepEqual(c.semanticTokens.colors.border.error.value, {
-    _light: '#e7000b',
+    _light: '#c10007',
     _dark: '#ff6467',
   })
   assert.deepEqual(c.semanticTokens.colors.bg.DEFAULT.value, {

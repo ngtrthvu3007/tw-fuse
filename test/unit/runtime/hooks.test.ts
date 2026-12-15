@@ -57,3 +57,15 @@ test('useTheme renders system / light on the server', () => {
   assert.equal(seen!.resolvedMode, 'light')
   assert.equal(typeof seen!.setMode, 'function')
 })
+
+test('useToken returns the same object for the same mode', () => {
+  const seen: ReturnType<typeof useToken>[] = []
+  const Probe = () => {
+    seen.push(useToken())
+    return null
+  }
+  const tree = createElement(TokenProvider, { tokens: both, children: createElement(Probe) })
+  renderToString(tree)
+  renderToString(tree)
+  assert.equal(seen[0], seen[1])
+})

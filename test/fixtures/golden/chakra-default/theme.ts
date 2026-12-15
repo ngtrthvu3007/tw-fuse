@@ -182,7 +182,7 @@ export const theme = {
       "danger": {
         "solid": {
           "value": {
-            "_light": "#e7000b",
+            "_light": "#c10007",
             "_dark": "#ff6467"
           }
         },
@@ -194,7 +194,7 @@ export const theme = {
         },
         "fg": {
           "value": {
-            "_light": "#e7000b",
+            "_light": "#c10007",
             "_dark": "#ff6467"
           }
         },
@@ -212,7 +212,7 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#c10007",
+            "_light": "#9f0712",
             "_dark": "#ffa2a2"
           }
         },
@@ -224,19 +224,19 @@ export const theme = {
         },
         "border": {
           "value": {
-            "_light": "#e7000b",
+            "_light": "#c10007",
             "_dark": "#ff6467"
           }
         },
         "hover": {
           "value": {
-            "_light": "#c10007",
+            "_light": "#9f0712",
             "_dark": "#ffa2a2"
           }
         },
         "active": {
           "value": {
-            "_light": "#9f0712",
+            "_light": "#82181a",
             "_dark": "#ffc9c9"
           }
         }
@@ -276,7 +276,7 @@ export const theme = {
         },
         "error": {
           "value": {
-            "_light": "#e7000b",
+            "_light": "#c10007",
             "_dark": "#ff6467"
           }
         }
@@ -290,7 +290,7 @@ export const theme = {
         },
         "error": {
           "value": {
-            "_light": "#e7000b",
+            "_light": "#c10007",
             "_dark": "#ff6467"
           }
         },
@@ -343,10 +343,10 @@ export const tokens = {
         "subtle": "#eff6ff"
       },
       "danger": {
-        "DEFAULT": "#e7000b",
+        "DEFAULT": "#c10007",
         "foreground": "#ffffff",
-        "hover": "#c10007",
-        "active": "#9f0712",
+        "hover": "#9f0712",
+        "active": "#82181a",
         "subtle": "#fef2f2"
       }
     },
@@ -425,3 +425,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
+// tw-fuse 3fb7dbc992da

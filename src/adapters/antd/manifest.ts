@@ -1,6 +1,6 @@
 import type { Adapter } from '../contract.ts'
 import { antdSsrCss } from './ssr.ts'
-import { translateAntd } from './translate.ts'
+import { checkAntdExtensions, translateAntd } from './translate.ts'
 
 export const antdAdapter: Adapter<ReturnType<typeof translateAntd>> = {
   name: 'antd',
@@ -32,10 +32,14 @@ export const antdAdapter: Adapter<ReturnType<typeof translateAntd>> = {
   },
   types: {
     imports: "import type { ThemeConfig } from 'antd'",
-    theme: "Record<'light' | 'dark', NonNullable<ThemeConfig['token']>>",
+    theme:
+      "Record<'light' | 'dark', { token: NonNullable<ThemeConfig['token']>; components: NonNullable<ThemeConfig['components']> }>",
     extensions: 'ThemeConfig',
   },
   runtimeEntry: { default: 'tw-fuse/antd', next: 'tw-fuse/antd/next' },
   nextPackages: { '@ant-design/nextjs-registry': '^1' },
   ssrCss: antdSsrCss,
+  check: checkAntdExtensions,
+  // its buttons' colour transition
+  motion: { duration: '200ms', easing: 'cubic-bezier(0.645, 0.045, 0.355, 1)' },
 }

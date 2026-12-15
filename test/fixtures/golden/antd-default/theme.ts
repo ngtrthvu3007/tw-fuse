@@ -5,68 +5,166 @@ import type { ThemeConfig } from 'antd'
 // What antd's provider gets
 export const theme = {
   "light": {
-    "borderRadius": 6,
-    "borderRadiusSM": 4,
-    "borderRadiusLG": 8,
-    "lineWidthFocus": 2,
-    "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
-    "zIndexPopupBase": 1400,
-    "colorPrimaryBg": "#eff6ff",
-    "colorPrimaryBgHover": "#dbeafe",
-    "colorPrimaryBorder": "#155dfc",
-    "colorPrimaryBorderHover": "#8ec5ff",
-    "colorPrimaryHover": "#1447e6",
-    "colorPrimary": "#155dfc",
-    "colorPrimaryActive": "#193cb8",
-    "colorPrimaryTextHover": "#1447e6",
-    "colorPrimaryText": "#155dfc",
-    "colorPrimaryTextActive": "#193cb8",
-    "colorError": "#e7000b",
-    "colorTextLightSolid": "#ffffff",
-    "colorBgLayout": "#f9fafb",
-    "colorBgContainer": "#ffffff",
-    "colorBgElevated": "#ffffff",
-    "colorText": "#101828",
-    "colorTextSecondary": "#4a5565",
-    "colorBorder": "#6a7282",
-    "colorBorderSecondary": "#e5e7eb",
-    "colorSplit": "#e5e7eb",
-    "colorBgContainerDisabled": "#f3f4f6",
-    "colorTextDisabled": "#99a1af",
-    "colorBorderDisabled": "#e5e7eb"
+    "token": {
+      "borderRadius": 6,
+      "borderRadiusSM": 4,
+      "borderRadiusLG": 8,
+      "lineWidthFocus": 2,
+      "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
+      "zIndexPopupBase": 1400,
+      "colorPrimaryBg": "#eff6ff",
+      "colorPrimaryBgHover": "#dbeafe",
+      "colorPrimaryBorder": "#155dfc",
+      "colorPrimaryBorderHover": "#8ec5ff",
+      "colorPrimaryHover": "#1447e6",
+      "colorPrimary": "#155dfc",
+      "colorPrimaryActive": "#193cb8",
+      "colorPrimaryTextHover": "#1447e6",
+      "colorPrimaryText": "#155dfc",
+      "colorPrimaryTextActive": "#193cb8",
+      "colorBgLayout": "#f9fafb",
+      "colorBgContainer": "#ffffff",
+      "colorBgElevated": "#ffffff",
+      "colorText": "#101828",
+      "colorTextSecondary": "#4a5565",
+      "colorBorder": "#6a7282",
+      "colorBorderSecondary": "#e5e7eb",
+      "colorSplit": "#e5e7eb",
+      "colorBgContainerDisabled": "#f3f4f6",
+      "colorTextDisabled": "#99a1af",
+      "colorBorderDisabled": "#e5e7eb",
+      "colorError": "#c10007",
+      "colorErrorHover": "#9f0712",
+      "colorErrorActive": "#82181a",
+      "colorErrorBg": "#fef2f2",
+      "colorLink": "#155dfc",
+      "colorLinkHover": "#1447e6",
+      "colorLinkActive": "#193cb8",
+      "colorTextPlaceholder": "#4a5565",
+      "colorTextDescription": "#4a5565",
+      "colorTextLightSolid": "#ffffff"
+    },
+    "components": {
+      "Tooltip": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Layout": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Menu": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Image": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Upload": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Spin": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "BackTop": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Badge": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Dropdown": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Avatar": {
+        "colorTextLightSolid": "#ffffff",
+        "colorTextPlaceholder": "#4a5565"
+      },
+      "Button": {
+        "dangerColor": "#ffffff"
+      },
+      "Segmented": {
+        "trackBg": "#f3f4f6"
+      }
+    }
   },
   "dark": {
-    "borderRadius": 6,
-    "borderRadiusSM": 4,
-    "borderRadiusLG": 8,
-    "lineWidthFocus": 2,
-    "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
-    "zIndexPopupBase": 1400,
-    "colorPrimaryBg": "#162456",
-    "colorPrimaryBgHover": "#1c398e",
-    "colorPrimaryBorder": "#51a2ff",
-    "colorPrimaryBorderHover": "#1447e6",
-    "colorPrimaryHover": "#8ec5ff",
-    "colorPrimary": "#51a2ff",
-    "colorPrimaryActive": "#bedbff",
-    "colorPrimaryTextHover": "#8ec5ff",
-    "colorPrimaryText": "#51a2ff",
-    "colorPrimaryTextActive": "#bedbff",
-    "colorError": "#ff6467",
-    "colorTextLightSolid": "#162456",
-    "colorBgLayout": "#030712",
-    "colorBgContainer": "#101828",
-    "colorBgElevated": "#101828",
-    "colorText": "#f9fafb",
-    "colorTextSecondary": "#99a1af",
-    "colorBorder": "#6a7282",
-    "colorBorderSecondary": "#1e2939",
-    "colorSplit": "#1e2939",
-    "colorBgContainerDisabled": "#1e2939",
-    "colorTextDisabled": "#4a5565",
-    "colorBorderDisabled": "#1e2939"
+    "token": {
+      "borderRadius": 6,
+      "borderRadiusSM": 4,
+      "borderRadiusLG": 8,
+      "lineWidthFocus": 2,
+      "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
+      "zIndexPopupBase": 1400,
+      "colorPrimaryBg": "#162456",
+      "colorPrimaryBgHover": "#1c398e",
+      "colorPrimaryBorder": "#51a2ff",
+      "colorPrimaryBorderHover": "#1447e6",
+      "colorPrimaryHover": "#8ec5ff",
+      "colorPrimary": "#51a2ff",
+      "colorPrimaryActive": "#bedbff",
+      "colorPrimaryTextHover": "#8ec5ff",
+      "colorPrimaryText": "#51a2ff",
+      "colorPrimaryTextActive": "#bedbff",
+      "colorBgLayout": "#030712",
+      "colorBgContainer": "#101828",
+      "colorBgElevated": "#101828",
+      "colorText": "#f9fafb",
+      "colorTextSecondary": "#99a1af",
+      "colorBorder": "#6a7282",
+      "colorBorderSecondary": "#1e2939",
+      "colorSplit": "#1e2939",
+      "colorBgContainerDisabled": "#1e2939",
+      "colorTextDisabled": "#4a5565",
+      "colorBorderDisabled": "#1e2939",
+      "colorError": "#ff6467",
+      "colorErrorHover": "#ffa2a2",
+      "colorErrorActive": "#ffc9c9",
+      "colorErrorBg": "#460809",
+      "colorLink": "#51a2ff",
+      "colorLinkHover": "#8ec5ff",
+      "colorLinkActive": "#bedbff",
+      "colorTextPlaceholder": "#99a1af",
+      "colorTextDescription": "#99a1af",
+      "colorTextLightSolid": "#162456"
+    },
+    "components": {
+      "Tooltip": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Layout": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Menu": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Image": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Upload": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Spin": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "BackTop": {
+        "colorTextLightSolid": "#ffffff"
+      },
+      "Badge": {
+        "colorTextLightSolid": "#460809"
+      },
+      "Dropdown": {
+        "colorTextLightSolid": "#460809"
+      },
+      "Avatar": {
+        "colorTextLightSolid": "#ffffff",
+        "colorTextPlaceholder": "#4a5565"
+      },
+      "Button": {
+        "dangerColor": "#460809"
+      },
+      "Segmented": {
+        "trackBg": "#1e2939"
+      }
+    }
   }
-} satisfies Record<'light' | 'dark', NonNullable<ThemeConfig['token']>>
+} satisfies Record<'light' | 'dark', { token: NonNullable<ThemeConfig['token']>; components: NonNullable<ThemeConfig['components']> }>
 
 // extensions.antd from tw-fuse.config.ts, checked by your own tsc
 export const extensions = {} satisfies ThemeConfig
@@ -95,10 +193,10 @@ export const tokens = {
         "subtle": "#eff6ff"
       },
       "danger": {
-        "DEFAULT": "#e7000b",
+        "DEFAULT": "#c10007",
         "foreground": "#ffffff",
-        "hover": "#c10007",
-        "active": "#9f0712",
+        "hover": "#9f0712",
+        "active": "#82181a",
         "subtle": "#fef2f2"
       }
     },
@@ -177,3 +275,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
+// tw-fuse ad407e5a2cc2

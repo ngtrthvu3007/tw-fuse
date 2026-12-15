@@ -14,6 +14,7 @@ export default function Page() {
       <output id="tok">{t.color.primary.DEFAULT}</output>
       <kit.Button id="btn-primary">Save</kit.Button>
       <kit.Input id="input" />
+      <kit.Table id="table" />
     </main>
   )
 }

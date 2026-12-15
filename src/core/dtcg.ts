@@ -1,6 +1,8 @@
-// Aliases under `color` are roles, step groups are palettes; primary / danger / gray may be either
+// Step groups under `color` are palettes, aliases are roles; a step group no alias points at is a
+// colour of its own name
 import { CHANNEL_MAX, HEX_DIGITS, HEX_RADIX } from './contrast.ts'
 import { PX_PER_REM } from './css.ts'
+import { checkKeys } from './tokens.ts'
 import {
   MODES,
   STEPS,
@@ -17,6 +19,10 @@ type RadiusKey = (typeof RADIUS_KEYS)[number]
 
 const ROLE_KEYS = ['primary', 'danger', 'gray'] as const
 const PALETTE_KEYS = new Set<string>(ROLE_KEYS)
+export const DTCG_GROUPS = ['color', 'radius', 'z', 'focus', 'spacing', 'font', 'override']
+const FONT_KEYS = ['sans']
+const THEME_PREFIX = /^theme\./
+const COLOR_LISTS = new Set(['palettes', 'colors'])
 const RADIUS_KEYS = ['sm', 'md', 'lg'] as const
 const ALIAS = /^\{([\w.-]+)\}$/
 const COLOR_GROUP_PREFIX = /^color\./
@@ -132,46 +138,51 @@ function readScale(group: Node, path: string, report: Report): Record<string, st
   return scale
 }
 
-// {color.brand} → the file's own step group, else a Tailwind palette name
-function readPaletteRef(
-  value: unknown,
-  path: string,
-  colorGroup: Node,
-  report: Report,
-): PaletteInput | null {
-  const name =
-    typeof value === 'string'
-      ? (ALIAS.exec(value)?.[1] ?? value).replace(COLOR_GROUP_PREFIX, '')
-      : null
-  if (!name) {
+// {color.brand} or 'brand' → 'brand': a step group of this file, else a Tailwind palette name
+function readPaletteRef(value: unknown, path: string, report: Report): string | null {
+  if (typeof value !== 'string') {
     report(path, 'expected {color.<palette>} or a Tailwind palette name')
     return null
   }
 
-  const group = colorGroup[name]
+  return (ALIAS.exec(value)?.[1] ?? value).replace(COLOR_GROUP_PREFIX, '')
+}
 
-  return isStepGroup(group) ? readScale(group, `color.${name}`, report) : name
+function assignColor(
+  theme: ThemeInput,
+  colors: Record<string, PaletteInput>,
+  key: string,
+  name: string,
+) {
+  if (PALETTE_KEYS.has(key)) {
+    theme[key as RoleKey] = name
+  } else {
+    colors[key] = name
+  }
 }
 
 function readColors(colorGroup: Node, theme: ThemeInput, report: Report): void {
+  const palettes: Record<string, Record<string, string>> = {}
   const colors: Record<string, PaletteInput> = {}
+  const referenced = new Set<string>()
   for (const [key, node] of children(colorGroup)) {
-    const path = `color.${key}`
-    const isRole = PALETTE_KEYS.has(key)
-    if (isToken(node)) {
-      const ref = readPaletteRef(node.$value, path, colorGroup, report)
-      if (ref === null) {
-        continue
+    if (isStepGroup(node)) {
+      palettes[key] = readScale(node, `color.${key}`, report)
+    } else if (isToken(node)) {
+      const name = readPaletteRef(node.$value, `color.${key}`, report)
+      if (name !== null) {
+        referenced.add(name)
+        assignColor(theme, colors, key, name)
       }
-
-      if (isRole) {
-        theme[key as RoleKey] = ref
-      } else {
-        colors[key] = ref
-      }
-    } else if (isRole && isStepGroup(node)) {
-      theme[key as RoleKey] = readScale(node, path, report)
     }
+  }
+
+  for (const name of Object.keys(palettes).filter(name => !referenced.has(name))) {
+    assignColor(theme, colors, name, name)
+  }
+
+  if (Object.keys(palettes).length) {
+    theme.palettes = palettes
   }
 
   if (Object.keys(colors).length) {
@@ -280,10 +291,14 @@ function readOverride(group: Node, report: Report): ThemeInput['override'] {
 }
 
 // Groups in file order, so issues come out in the order a reader meets them
-function readGroups(json: Node, report: Report): ThemeInput {
+function readGroups(json: Node, report: Report, warn: Report): ThemeInput {
   const theme: ThemeInput = {}
+  const dollarFree = Object.fromEntries(children(json))
+  checkKeys(dollarFree, DTCG_GROUPS, '', warn)
   readColors(isObject(json.color) ? json.color : {}, theme, report)
-  if (isObject(json.radius)) {
+  if (isToken(json.radius)) {
+    theme.radius = readDimension(json.radius.$value, 'radius', report) ?? undefined
+  } else if (isObject(json.radius)) {
     theme.radius = readRadius(json.radius, report)
   }
 
@@ -306,8 +321,11 @@ function readGroups(json: Node, report: Report): ThemeInput {
     theme.font = readFontStack(json.font.sans.$value)
   }
 
+  checkKeys(json.font, FONT_KEYS, 'font', warn)
+
   if (isObject(json.override)) {
     theme.override = readOverride(json.override, report)
+    checkKeys(json.override, MODES, 'override', warn)
   }
 
   return theme
@@ -326,10 +344,22 @@ export function readDtcg(json: unknown): { theme: ThemeInput; issues: Issue[] } 
 
   const issues: Issue[] = []
   const report: Report = (path, message) => issues.push({ level: 'error', path, message })
+  const warn: Report = (path, message) => issues.push({ level: 'warning', path, message })
 
   refuseJsonPointers(json, '', report)
 
-  const theme = readGroups(json, report)
+  const theme = readGroups(json, report, warn)
 
   return { theme, issues }
+}
+
+/** A path of the theme, as it is written in the token file ('theme.palettes.brand.50' → 'color.brand.50'). */
+export function dtcgPath(path: string): string {
+  const rest = path.replace(THEME_PREFIX, '')
+  const [head, ...tail] = rest.split('.')
+  if (COLOR_LISTS.has(head)) {
+    return ['color', ...tail].join('.')
+  }
+
+  return PALETTE_KEYS.has(head) ? `color.${rest}` : rest
 }

@@ -215,3 +215,63 @@ test('a wrong answer to the CSS entry question is asked again, then stops with a
   assert.equal(await init(wrong.dir, wrong.ctx, { library: 'antd' }), 1)
   assert.match(wrong.text(), /✖ no CSS entry picked: pass --css <path>/)
 })
+
+// what create-next-app writes into app/globals.css
+const NEXT_GLOBALS = `@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+`
+
+test('a Next.js app: the last step adds ModeScript and suppressHydrationWarning, and names the CSS that fights tw-fuse', async () => {
+  const p = setup({
+    deps: { tailwindcss: '^4.3.5', next: '^16' },
+    css: { '/app/app/globals.css': NEXT_GLOBALS },
+    files: { '/app/app/layout.tsx': '// root' },
+  })
+  // mui: antd's server-render prebuild needs a real antd install
+  assert.equal(await init(p.dir, p.ctx, { library: 'mui' }), 0)
+  assert.match(p.text(), /import \{ FuseProvider, ModeScript \} from '\.\.\/tw-fuse\/provider'/)
+  assert.match(p.text(), /<html suppressHydrationWarning>/)
+  assert.match(p.text(), /<head><ModeScript \/><\/head>/)
+  for (const rule of [
+    '--color-background',
+    '--color-foreground',
+    '--font-sans',
+    '@media (prefers-color-scheme: dark)',
+    'body',
+  ]) {
+    assert.ok(p.text().includes(`! app/globals.css: ${rule}`), rule)
+  }
+  assert.equal(
+    p.files.get('/app/app/globals.css')!.includes('--font-sans'),
+    true,
+    'nothing is deleted',
+  )
+})
+
+test('a body rule without colours or fonts is not a conflict', async () => {
+  const p = setup()
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 0)
+  assert.doesNotMatch(p.text(), /! src\/index\.css: body/)
+})

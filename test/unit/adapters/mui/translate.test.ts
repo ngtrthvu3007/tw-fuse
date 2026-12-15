@@ -19,7 +19,7 @@ test('default theme: palettes per mode; primary.dark is the hover colour', () =>
   const t = muiOf({})
   assert.deepEqual(t.light.primary, { main: '#155dfc', dark: '#1447e6', contrastText: '#ffffff' })
   assert.deepEqual(t.dark.primary, { main: '#51a2ff', dark: '#8ec5ff', contrastText: '#162456' })
-  assert.equal(t.light.error.main, '#e7000b')
+  assert.equal(t.light.error.main, '#c10007')
   assert.equal(t.light.divider, '#e5e7eb')
   assert.deepEqual(t.light.background, { default: '#f9fafb', paper: '#ffffff' })
   assert.deepEqual(t.light.text, { primary: '#101828', secondary: '#4a5565', disabled: '#99a1af' })

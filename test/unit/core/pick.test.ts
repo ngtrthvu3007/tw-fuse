@@ -1,8 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { contrast } from '../../../src/core/contrast.ts'
 import { parseTailwindTheme } from '../../../src/core/palettes.ts'
-import { pageColors, pickColorSet, pickNeutral, stepOrder } from '../../../src/core/pick.ts'
+import {
+  contrastFailures,
+  pageColors,
+  pickColorSet,
+  pickNeutral,
+  stepOrder,
+} from '../../../src/core/pick.ts'
+import { readTokens } from '../../../src/core/tokens.ts'
 import { STEPS, type Scale } from '../../../src/types.ts'
 
 const { palettes } = parseTailwindTheme(
@@ -70,10 +78,10 @@ test('blue in dark: 400 + blue-950, hover / active lighter', () => {
   })
 })
 
-test('red: 600 + white in light, 400 + red-950 in dark', () => {
+test('red: 700 + white in light (600 is under 4.5:1 on its own subtle), 400 + red-950 in dark', () => {
   const l = pickColorSet(palettes.red, 'light', light)
   const d = pickColorSet(palettes.red, 'dark', dark)
-  assert.equal(l?.step, '600')
+  assert.equal(l?.step, '700')
   assert.equal(l?.set.foreground, '#ffffff')
   assert.equal(d?.step, '400')
   assert.equal(d?.set.foreground, '#460809')
@@ -89,6 +97,18 @@ test('yellow in light: 700 + white', () => {
   const r = pickColorSet(palettes.yellow, 'light', light)
   assert.equal(r?.step, '700')
   assert.equal(r?.set.foreground, '#ffffff')
+})
+
+test('DEFAULT is readable as text on its own subtle background', () => {
+  for (const name of ['red', 'blue', 'emerald', 'amber', 'indigo']) {
+    for (const [mode, page] of [
+      ['light', light],
+      ['dark', dark],
+    ] as const) {
+      const set = pickColorSet(palettes[name], mode, page)?.set
+      assert.ok(set && contrast(set.DEFAULT, set.subtle) >= 4.5, `${name} ${mode}`)
+    }
+  }
 })
 
 test('a scale with no readable step gives null', () => {
@@ -125,4 +145,27 @@ test('gray neutrals in dark', () => {
     input: '#6a7282',
     disabledForeground: '#4a5565',
   })
+})
+
+test('contrastFailures: none for the default theme', () => {
+  const { tokens } = readTokens({ theme: {}, tailwind: { palettes, fontSans: '' } })
+  assert.deepEqual(contrastFailures(tokens!), [])
+})
+
+test('contrastFailures: an override that makes text unreadable is named with its pair', () => {
+  const { tokens } = readTokens({
+    theme: { override: { light: { foreground: '#eeeeee' }, dark: { input: 'gray.900' } } },
+    tailwind: { palettes, fontSans: '' },
+  })
+  const failures = contrastFailures(tokens!)
+  assert.ok(
+    failures.some(line =>
+      /^light foreground #eeeeee on background #f9fafb: 1\.\d+:1 < 4\.5:1$/.test(line),
+    ),
+    failures.join('\n'),
+  )
+  assert.ok(
+    failures.some(line => /^dark input #101828 on surface #101828: 1(\.0+)?:1 < 3:1$/.test(line)),
+    failures.join('\n'),
+  )
 })

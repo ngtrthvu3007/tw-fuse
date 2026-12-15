@@ -31,10 +31,10 @@
     --fuse-primary-hover: #1447e6;
     --fuse-primary-active: #193cb8;
     --fuse-primary-subtle: #eff6ff;
-    --fuse-danger: #e7000b;
+    --fuse-danger: #c10007;
     --fuse-danger-foreground: #ffffff;
-    --fuse-danger-hover: #c10007;
-    --fuse-danger-active: #9f0712;
+    --fuse-danger-hover: #9f0712;
+    --fuse-danger-active: #82181a;
     --fuse-danger-subtle: #fef2f2;
   }
   :root[data-mode=dark] {
@@ -91,7 +91,7 @@
   --font-sans: var(--fuse-font-sans);
 }
 
-@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
+@custom-variant dark (&:where(:root[data-mode=dark], :root[data-mode=dark] *));
 
 /* Mantine's component CSS picks palette steps itself (input border gray-4 / dark-4, input bg dark-6, table lines
    gray-3 / dark-4, body from --mantine-color-body). Each rule here points one of them at the tw-fuse variables and
@@ -119,3 +119,4 @@
     outline-offset: var(--fuse-focus-offset);
   }
 }
+/* tw-fuse 48458d9319ee */

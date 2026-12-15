@@ -19,7 +19,7 @@ export type Step = (typeof STEPS)[number]
 
 export type Scale = Record<Step, string>
 
-/** A Tailwind palette name ('indigo'), or the user's own 11 steps. */
+/** A palette name (Tailwind's 'indigo' or one of `palettes`), one '#hex' colour, or 11 steps. */
 export type PaletteInput = string | Partial<Record<Step | number, string>>
 
 export type ZScale = {
@@ -58,6 +58,8 @@ export interface ThemeInput {
   danger?: PaletteInput
   gray?: PaletteInput
   colors?: Record<string, PaletteInput>
+  /** your own palettes by name, each 11 steps or one '#hex' colour at 500; roles use the name */
+  palettes?: Record<string, string | Partial<Record<Step | number, string>>>
   /** px; a number sets md, sm / lg become its neighbours on Tailwind's radius scale */
   radius?: number | Partial<{ sm: number; md: number; lg: number }>
   font?: string
@@ -71,6 +73,8 @@ export type Issue = { level: 'error' | 'warning'; path: string; message: string 
 
 export interface ResolvedTokens {
   palettes: Record<string, Scale>
+  // the palettes that are not Tailwind's: their steps become classes
+  ownPalettes: string[]
   palette: Record<string, string>
   color: Record<Mode, { neutral: Neutral; sets: Record<string, ColorSet> }>
   step: Record<Mode, Record<string, Step>>

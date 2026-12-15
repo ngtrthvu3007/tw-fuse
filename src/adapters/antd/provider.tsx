@@ -1,24 +1,29 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { StyleProvider } from '@ant-design/cssinjs'
 import {
   ConfigProvider,
   theme as antdTheme,
   type ConfigProviderProps,
+  type MappingAlgorithm,
   type ThemeConfig,
 } from 'antd'
 
-import { TokenProvider, useTheme } from '../../runtime/index.ts'
+import { TokenProvider, useResolvedMode } from '../../runtime/index.ts'
 import type { Mode, Tokens } from '../../types.ts'
+import { antdThemeConfig, type AntdTheme as AntdModes } from './theme-config.ts'
 
-type AntdToken = NonNullable<ThemeConfig['token']>
-type Algorithm = Extract<NonNullable<ThemeConfig['algorithm']>, (...args: never[]) => unknown>
+// which tokens antd derives from the seeds, read once
+const DERIVED = {
+  seed: antdTheme.defaultSeed,
+  map: antdTheme.defaultAlgorithm(antdTheme.defaultSeed),
+}
 
 export type FuseOptions = Omit<ConfigProviderProps, 'theme' | 'children'> & {
-  algorithm?: Algorithm[]
+  algorithm?: MappingAlgorithm[]
 }
 
 export type FuseProviderProps = {
-  theme: Record<Mode, AntdToken>
+  theme: AntdModes
   extensions?: ThemeConfig
   tokens: Record<Mode, Tokens>
   /** the @layer statement; antd's StyleProvider puts its CSS in @layer antd without it */
@@ -28,23 +33,22 @@ export type FuseProviderProps = {
 }
 
 export function AntdTheme({ theme, extensions, tokens, options, children }: FuseProviderProps) {
-  const { resolvedMode } = useTheme()
-  const token = theme[resolvedMode]
-  const base = resolvedMode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm
-  const { algorithm: extra = [], ...configProps } = options ?? {}
-  // ours runs last: darkAlgorithm (and any extra) re-derive the map tokens from the seed, we put
-  // ours back
-  const ours: Algorithm = (seed, map) => ({ ...(map ?? base(seed)), ...token })
+  // the resolved mode only: switching light ↔ system with the same colours re-renders nothing
+  const resolvedMode = useResolvedMode()
+  const { algorithm: extra, ...configProps } = options ?? {}
+  // antd compares the theme by reference: a new object would re-render every component
+  const config = useMemo(
+    () =>
+      antdThemeConfig(theme[resolvedMode], extensions, {
+        base: resolvedMode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+        extra,
+        ...DERIVED,
+      }),
+    [theme, extensions, resolvedMode, extra],
+  )
 
   return (
-    <ConfigProvider
-      {...configProps}
-      theme={{
-        ...extensions,
-        algorithm: [base, ...extra, ours],
-        token: { ...extensions?.token, ...token },
-      }}
-    >
+    <ConfigProvider {...configProps} theme={config}>
       <TokenProvider tokens={tokens}>{children}</TokenProvider>
     </ConfigProvider>
   )

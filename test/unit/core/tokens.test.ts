@@ -191,3 +191,67 @@ test('an override of a colour set needs set names with colours', () => {
 test('an unknown gray leaves no colours to pick and is the only colour issue', () => {
   assert.deepEqual(paths({ gray: 'nope' }), ['theme.gray'])
 })
+
+const warnings = (theme: ThemeInput) =>
+  read(theme)
+    .issues.filter(issue => issue.level === 'warning')
+    .map(issue => `${issue.path}: ${issue.message}`)
+
+test('a named palette keeps its name: roles point at it, its steps become classes', () => {
+  const brand = Object.fromEntries(STEPS.map(s => [s, tailwind.palettes.violet[s]]))
+  const { tokens, issues } = read({ palettes: { brand }, primary: 'brand' })
+  assert.deepEqual(issues, [])
+  assert.equal(tokens?.palette.primary, 'brand')
+  assert.deepEqual(tokens?.ownPalettes, ['brand'])
+  assert.equal(tokens?.palettes.brand['600'], tailwind.palettes.violet['600'])
+})
+
+test('one hex colour is a palette too: 11 steps with the colour at 500', () => {
+  const { tokens, issues } = read({ palettes: { brand: '#7c63ff' }, primary: 'brand' })
+  assert.deepEqual(issues, [])
+  assert.equal(tokens?.palettes.brand['500'], '#7c63ff')
+  const direct = read({ primary: '#7C63FF' }).tokens
+  assert.equal(direct?.palette.primary, 'primary')
+  assert.equal(direct?.palettes.primary['500'], '#7c63ff')
+})
+
+test('a bad named palette is reported at its own path', () => {
+  assert.ok(
+    paths({ palettes: { brand: { 50: '#fff' } }, primary: 'brand' }).includes(
+      'theme.palettes.brand.100',
+    ),
+  )
+  assert.match(
+    message({ palettes: { brand: 42 } } as unknown as ThemeInput, 'theme.palettes.brand'),
+    /11 steps or one #hex colour/,
+  )
+})
+
+test('an unknown key is a warning with the closest name, and changes nothing', () => {
+  const theme = { primry: 'indigo', z: { modl: 1 }, focus: { widht: 3 }, radius: { md: 6, xl: 9 } }
+  assert.deepEqual(warnings(theme as unknown as ThemeInput), [
+    "theme.primry: unknown key, ignored (did you mean 'primary'?)",
+    'theme.radius.xl: unknown key, ignored',
+    "theme.z.modl: unknown key, ignored (did you mean 'modal'?)",
+    "theme.focus.widht: unknown key, ignored (did you mean 'width'?)",
+  ])
+  assert.ok(read(theme as unknown as ThemeInput).tokens)
+})
+
+test('an override can name a step of a named palette', () => {
+  const { tokens, issues } = read({
+    palettes: { brand: '#7c63ff' },
+    primary: 'brand',
+    override: { light: { primary: { DEFAULT: 'brand.500' }, mutedForeground: 'brand.700' } },
+  })
+  assert.deepEqual(issues, [])
+  assert.equal(tokens?.color.light.sets.primary.DEFAULT, '#7c63ff')
+  assert.equal(tokens?.color.light.neutral.mutedForeground, tokens?.palettes.brand['700'])
+})
+
+test('$-prefixed keys are never warned about', () => {
+  assert.deepEqual(
+    warnings({ $description: 'x', z: { $type: 'number' } } as unknown as ThemeInput),
+    [],
+  )
+})

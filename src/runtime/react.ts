@@ -16,7 +16,13 @@ import {
   type ModeChoice,
 } from './mode-store.ts'
 
-export { MODE_STORAGE_KEY, readMode, setMode, type ModeChoice } from './mode-store.ts'
+export {
+  MODE_STORAGE_KEY,
+  readMode,
+  setDefaultMode,
+  setMode,
+  type ModeChoice,
+} from './mode-store.ts'
 
 /** Augmented by the generated theme.ts with the project's own token type. */
 export interface Register {}
@@ -32,12 +38,13 @@ export type CssVarTree = {
   color: CssVars<RegisteredTokens extends { color: infer Colors } ? Colors : Tokens['color']>
 }
 
+// the server cannot know the mode: it renders light, the client corrects after hydration
+export const useResolvedMode = (): Mode =>
+  useSyncExternalStore(subscribeMode, readMode, () => 'light' as const)
+
 export function useTheme(): { mode: ModeChoice; resolvedMode: Mode; setMode: typeof setMode } {
   const mode = useSyncExternalStore(subscribeChoice, getChoice, () => 'system' as const)
-  // the server cannot know the mode: it renders light, the client corrects after hydration
-  const resolvedMode = useSyncExternalStore(subscribeMode, readMode, () => 'light' as const)
-
-  return { mode, resolvedMode, setMode }
+  return { mode, resolvedMode: useResolvedMode(), setMode }
 }
 
 const TokenContext = createContext<Record<Mode, Tokens> | null>(null)
@@ -75,14 +82,23 @@ function cssVarsOf(color: Tokens['color']): CssVarTree {
   return { color: vars } as CssVarTree
 }
 
-export function useToken(): RegisteredTokens & { cssVar: CssVarTree } {
+type TokenResult = RegisteredTokens & { cssVar: CssVarTree }
+// one object per mode, so it can sit in an effect's dependencies
+const results = new WeakMap<Tokens, TokenResult>()
+
+export function useToken(): TokenResult {
   const tokens = useContext(TokenContext)
-  const { resolvedMode } = useTheme()
+  const resolvedMode = useResolvedMode()
   if (!tokens) {
     throw new Error('useToken() must be used inside <FuseProvider>')
   }
 
   const current = tokens[resolvedMode]
+  let result = results.get(current)
+  if (!result) {
+    result = { ...(current as RegisteredTokens & Tokens), cssVar: cssVarsOf(current.color) }
+    results.set(current, result)
+  }
 
-  return { ...(current as RegisteredTokens & Tokens), cssVar: cssVarsOf(current.color) }
+  return result
 }

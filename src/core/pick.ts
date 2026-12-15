@@ -1,5 +1,14 @@
 import { contrast } from './contrast.ts'
-import { STEPS, type ColorSet, type Mode, type Neutral, type Scale, type Step } from '../types.ts'
+import {
+  MODES,
+  STEPS,
+  type ColorSet,
+  type Mode,
+  type Neutral,
+  type ResolvedTokens,
+  type Scale,
+  type Step,
+} from '../types.ts'
 
 const MIN_CONTRAST = {
   text: 4.5, // WCAG 2.2 SC 1.4.3
@@ -10,6 +19,7 @@ const STATE_OFFSETS = { base: 0, hover: 1, active: 2 }
 export const WHITE = '#ffffff'
 const MIDDLE_STEP: Step = '500'
 const DARK_TEXT_STEP: Step = '950'
+const RATIO_DECIMALS = 2
 
 const NEUTRAL_STEPS: Record<Mode, Record<string, Step>> = {
   light: {
@@ -82,11 +92,11 @@ export function pickColorSet(
       [base, hover, active].every(background => contrast(background, text) >= MIN_CONTRAST.text),
     )
 
-    if (!foreground) {
+    // coloured text also sits on its own tint (text-danger on bg-danger-subtle, antd's Tag)
+    const subtle = scale[NEUTRAL_STEPS[mode].subtle]
+    if (!foreground || contrast(base, subtle) < MIN_CONTRAST.text) {
       continue
     }
-
-    const subtle = scale[NEUTRAL_STEPS[mode].subtle]
 
     return { step, set: { DEFAULT: base, foreground, hover, active, subtle } }
   }
@@ -124,4 +134,52 @@ export function pickNeutral(
     },
     steps: { mutedForeground, input },
   }
+}
+
+type Pair = { text: string; on: string; minimum: number }
+
+function modePairs({ neutral, sets }: ResolvedTokens['color'][Mode]): Pair[] {
+  const pages = ['background', 'surface'] as const
+  const onPage = (text: keyof Neutral, minimum: number) => pages.map(on => ({ text, on, minimum }))
+  const setPairs = Object.entries(sets).flatMap(([name, set]) => [
+    ...[...pages, `${name}.subtle`].map(on => ({
+      text: `${name}.DEFAULT`,
+      on,
+      minimum: MIN_CONTRAST.text,
+    })),
+    ...['DEFAULT', 'hover', 'active'].map(state => ({
+      text: `${name}.foreground`,
+      on: `${name}.${state}`,
+      minimum: MIN_CONTRAST.text,
+    })),
+  ])
+
+  return [
+    ...onPage('foreground', MIN_CONTRAST.text),
+    ...onPage('mutedForeground', MIN_CONTRAST.text),
+    { text: 'mutedForeground', on: 'muted', minimum: MIN_CONTRAST.text },
+    ...onPage('input', MIN_CONTRAST.nonText),
+    ...onPage('ring', MIN_CONTRAST.nonText),
+    ...setPairs,
+  ]
+}
+
+/** The text and control pairs below WCAG in the final tokens, overrides included. */
+export function contrastFailures(tokens: ResolvedTokens): string[] {
+  return MODES.flatMap(mode => {
+    const { neutral, sets } = tokens.color[mode]
+    const valueOf = (name: string) => {
+      const [color, key] = name.split('.')
+      return key ? sets[color][key as keyof ColorSet] : neutral[color as keyof Neutral]
+    }
+
+    return modePairs(tokens.color[mode])
+      .map(pair => ({ ...pair, ratio: contrast(valueOf(pair.text), valueOf(pair.on)) }))
+      .filter(pair => pair.ratio < pair.minimum)
+      .map(
+        ({ text, on, minimum, ratio }) =>
+          `${mode} ${text} ${valueOf(text)} on ${on} ${valueOf(on)}: ` +
+          `${ratio.toFixed(RATIO_DECIMALS)}:1 < ${minimum}:1`,
+      )
+  })
 }

@@ -10,8 +10,9 @@ const help = (ctx: Context) => `tw-fuse ${VERSION}
 
   tw-fuse init [--library <${Object.keys(ctx.adapters).join('|')}>] [--primary <palette>] [--css <file>] [--yes] [--no-install]
       writes tw-fuse.config.ts and installs the library
-  tw-fuse generate [--watch] [--yes] [--no-install]
+  tw-fuse generate [--watch] [--check] [--yes] [--no-install]
       writes tw-fuse/tw-fuse.css, theme.ts and provider.tsx (outDir in the config moves them)
+      --check writes nothing: exit 1 when the files differ from what the config gives (CI, prebuild)
 
   --yes          install without asking
   --no-install   only print install commands`
@@ -21,6 +22,7 @@ const OPTIONS = {
   primary: { type: 'string' },
   css: { type: 'string' },
   watch: { type: 'boolean' },
+  check: { type: 'boolean' },
   yes: { type: 'boolean' },
   'no-install': { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -34,7 +36,7 @@ async function generateOrWatch(
   values: Parsed['values'],
 ): Promise<number> {
   if (!values.watch) {
-    return generate(cwd, context)
+    return generate(cwd, context, { check: values.check })
   }
 
   const stop = new AbortController()

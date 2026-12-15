@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { readDtcg } from '../../../src/core/dtcg.ts'
+import { DTCG_GROUPS, dtcgPath, readDtcg } from '../../../src/core/dtcg.ts'
 
 const doc = JSON.parse(
   readFileSync(new URL('../../fixtures/design.dtcg.json', import.meta.url), 'utf8'),
@@ -10,9 +10,10 @@ const doc = JSON.parse(
 test('palettes, roles and sizes come out as a theme', () => {
   const { theme, issues } = readDtcg(doc)
   assert.deepEqual(issues, [])
-  const primary = theme.primary as Record<string, string>
-  assert.equal(primary['600'], '#155dfc') // from the DTCG colour object
-  assert.equal(primary['50'], '#eff6ff') // from a hex string
+  assert.equal(theme.primary, 'brand') // the palette keeps its name
+  const brand = theme.palettes?.brand as Record<string, string>
+  assert.equal(brand['600'], '#155dfc') // from the DTCG colour object
+  assert.equal(brand['50'], '#eff6ff') // from a hex string
   assert.equal(theme.danger, 'rose') // not in the file: a Tailwind palette name
   assert.deepEqual(theme.colors, { success: 'emerald' })
   assert.deepEqual(theme.radius, { md: 8, lg: 12 }) // 0.75rem = 12px
@@ -21,9 +22,57 @@ test('palettes, roles and sizes come out as a theme', () => {
   assert.deepEqual(theme.override, { dark: { mutedForeground: 'gray.300' } })
 })
 
-test('a step group without an alias is a palette, not a colour role', () => {
+test('a step group a role points at is a palette, not a colour role', () => {
   const { theme } = readDtcg(doc)
   assert.equal((theme.colors ?? {}).brand, undefined)
+})
+
+const steps = (hex: string) =>
+  Object.fromEntries(
+    ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'].map(step => [
+      step,
+      { $value: hex },
+    ]),
+  )
+
+test('a step group no role points at is a colour of its own name', () => {
+  const { theme, issues } = readDtcg({
+    color: { success: steps('#10b981'), primary: steps('#155dfc') },
+  })
+  assert.deepEqual(issues, [])
+  assert.deepEqual(theme.colors, { success: 'success' })
+  assert.equal(theme.primary, 'primary')
+  assert.equal((theme.palettes?.success as Record<string, string>)['500'], '#10b981')
+})
+
+test('radius as one dimension means the same as a number in the config', () => {
+  assert.equal(readDtcg({ radius: { $value: '12px' } }).theme.radius, 12)
+  assert.equal(readDtcg({ radius: { $value: '0.75rem' } }).theme.radius, 12)
+})
+
+test('an unknown group or key is a warning with the closest name', () => {
+  const { issues } = readDtcg({
+    colour: {},
+    $description: 'kept',
+    font: { sans: { $value: 'Inter' }, mono: { $value: 'x' } },
+    override: { drak: {} },
+  })
+  assert.deepEqual(
+    issues.map(issue => `${issue.level} ${issue.path}: ${issue.message}`),
+    [
+      "warning colour: unknown key, ignored (did you mean 'color'?)",
+      'warning font.mono: unknown key, ignored',
+      "warning override.drak: unknown key, ignored (did you mean 'dark'?)",
+    ],
+  )
+})
+
+test('dtcgPath names a theme path as it is written in the token file', () => {
+  assert.equal(dtcgPath('theme.palettes.brand.50'), 'color.brand.50')
+  assert.equal(dtcgPath('theme.primary'), 'color.primary')
+  assert.equal(dtcgPath('theme.colors.success'), 'color.success')
+  assert.equal(dtcgPath('theme.override.dark.border'), 'override.dark.border')
+  assert.equal(dtcgPath('theme.z.modal'), 'z.modal')
 })
 
 test('an unsupported dimension unit is an error at its path', () => {
@@ -52,7 +101,7 @@ const scaleWith = (value: unknown) => ({ color: { primary: { 600: { $value: valu
 
 test('colour objects: sRGB components become hex; another colour space, alpha or a bad value is an error', () => {
   const ok = readDtcg(scaleWith({ colorSpace: 'srgb', components: [1, 0, 0.5] }))
-  assert.equal((ok.theme.primary as Record<string, string>)['600'], '#ff0080')
+  assert.equal((ok.theme.palettes?.primary as Record<string, string>)['600'], '#ff0080')
   assert.match(
     readDtcg(scaleWith({ colorSpace: 'display-p3', components: [1, 0, 0] })).issues[0].message,
     /sRGB only/,
@@ -153,4 +202,19 @@ test('an override set name that is not a token is skipped', () => {
   const read = readDtcg({ override: { light: { primary: { subtle: 'plain' } } } })
   assert.deepEqual(read.theme.override, { light: { primary: {} } })
   assert.deepEqual(read.issues, [])
+})
+
+test('the JSON schema allows the groups the parser reads, and no step alias', () => {
+  const schema = JSON.parse(
+    readFileSync(new URL('../../../schema/dtcg.schema.json', import.meta.url), 'utf8'),
+  )
+  assert.deepEqual(Object.keys(schema.properties).sort(), [...DTCG_GROUPS].sort())
+  assert.equal(schema.additionalProperties, false)
+  assert.ok(!JSON.stringify(schema.$defs.stepToken).includes('#/$defs/alias'))
+  // what the parser refuses for a step, the schema refuses too
+  assert.match(
+    readDtcg({ color: { primary: { 600: { $value: '{color.brand.700}' } } } }).theme.palettes
+      ?.primary?.['600'] ?? '',
+    /^\{/,
+  )
 })

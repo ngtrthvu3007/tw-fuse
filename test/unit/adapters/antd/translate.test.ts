@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { contrast } from '../../../../src/core/contrast.ts'
 import { parseTailwindTheme } from '../../../../src/core/palettes.ts'
 import { readTokens } from '../../../../src/core/tokens.ts'
-import { translateAntd } from '../../../../src/adapters/antd/translate.ts'
+import { checkAntdExtensions, translateAntd } from '../../../../src/adapters/antd/translate.ts'
 import type { ThemeInput } from '../../../../src/types.ts'
 
 const tailwind = parseTailwindTheme(
@@ -17,34 +18,82 @@ const antdOf = (theme: ThemeInput) => {
 
 test('default theme: the values of Appendix A.2', () => {
   const { light, dark } = antdOf({})
-  assert.equal(light.colorPrimary, '#155dfc')
-  assert.equal(light.colorPrimaryBorder, '#155dfc') // ring: antd draws focus with it
-  assert.equal(light.colorPrimaryBg, '#eff6ff')
-  assert.equal(light.colorBorder, '#6a7282') // input
-  assert.equal(light.colorSplit, '#e5e7eb') // border
-  assert.equal(light.colorTextSecondary, '#4a5565') // mutedForeground
-  assert.equal(light.colorBgContainerDisabled, '#f3f4f6') // muted
-  assert.equal(light.colorError, '#e7000b')
-  assert.equal(dark.colorTextLightSolid, '#162456') // primary.foreground
-  assert.equal(dark.colorPrimaryHover, '#8ec5ff')
-  assert.equal(dark.colorBgLayout, '#030712')
+  assert.equal(light.token.colorPrimary, '#155dfc')
+  assert.equal(light.token.colorPrimaryBorder, '#155dfc') // ring: antd draws focus with it
+  assert.equal(light.token.colorPrimaryBg, '#eff6ff')
+  assert.equal(light.token.colorBorder, '#6a7282') // input
+  assert.equal(light.token.colorSplit, '#e5e7eb') // border
+  assert.equal(light.token.colorTextSecondary, '#4a5565') // mutedForeground
+  assert.equal(light.token.colorBgContainerDisabled, '#f3f4f6') // muted
+  assert.equal(light.token.colorError, '#c10007')
+  assert.equal(dark.token.colorTextLightSolid, '#162456') // primary.foreground
+  assert.equal(dark.token.colorPrimaryHover, '#8ec5ff')
+  assert.equal(dark.token.colorBgLayout, '#030712')
   for (const mode of [light, dark]) {
-    assert.equal(mode.zIndexPopupBase, 1400)
-    assert.equal(mode.borderRadius, 6)
-    assert.equal(mode.borderRadiusSM, 4)
-    assert.equal(mode.borderRadiusLG, 8)
-    assert.equal(mode.lineWidthFocus, 2)
+    assert.equal(mode.token.zIndexPopupBase, 1400)
+    assert.equal(mode.token.borderRadius, 6)
+    assert.equal(mode.token.borderRadiusSM, 4)
+    assert.equal(mode.token.borderRadiusLG, 8)
+    assert.equal(mode.token.lineWidthFocus, 2)
   }
 })
 
-test("success / warning / info colours fill antd's own slots", () => {
+test('a status colour fills its fill, hover, active and tint slots, like Tailwind', () => {
   const { light } = antdOf({ colors: { success: 'emerald' } })
-  assert.equal(light.colorSuccess, tailwind.palettes.emerald['700'])
+  assert.equal(light.token.colorSuccess, tailwind.palettes.emerald['700'])
+  assert.equal(light.token.colorSuccessBg, tailwind.palettes.emerald['50']) // bg-success-subtle
+  assert.equal(light.token.colorSuccessHover, tailwind.palettes.emerald['800'])
+  assert.equal(light.token.colorErrorBg, tailwind.palettes.red['50'])
+})
+
+test('links follow primary; placeholders and descriptions use the muted text', () => {
+  const { light } = antdOf({ primary: 'violet' })
+  assert.equal(light.token.colorLink, light.token.colorPrimary)
+  assert.equal(light.token.colorLinkHover, light.token.colorPrimaryHover)
+  assert.equal(light.token.colorTextPlaceholder, light.token.colorTextSecondary)
+  assert.equal(light.token.colorTextDescription, light.token.colorTextSecondary)
+})
+
+test('text on surfaces that stay dark is white in both modes; on the danger fill it is readable', () => {
+  for (const mode of Object.values(antdOf({}))) {
+    for (const name of ['Tooltip', 'Avatar', 'Layout', 'Menu', 'Image', 'Upload', 'Spin']) {
+      assert.equal(mode.components[name].colorTextLightSolid, '#ffffff', name)
+    }
+    // the Avatar fill is antd's placeholder colour: dark enough for its white text
+    const avatar = mode.components.Avatar
+    assert.ok(contrast('#ffffff', avatar.colorTextPlaceholder as string) >= 4.5)
+    const onDanger = mode.components.Badge.colorTextLightSolid as string
+    assert.ok(contrast(onDanger, mode.token.colorError as string) >= 4.5)
+    assert.equal(mode.components.Button.dangerColor, onDanger)
+  }
+})
+
+test('the Segmented track is the muted colour, not the page background', () => {
+  const { light, dark } = antdOf({})
+  assert.equal(light.components.Segmented.trackBg, light.token.colorBgContainerDisabled)
+  assert.notEqual(dark.components.Segmented.trackBg, dark.token.colorBgLayout)
 })
 
 test('a colour antd has no slot for changes nothing', () => {
   assert.deepEqual(
-    Object.keys(antdOf({ colors: { brand2: 'pink' } }).light).sort(),
-    Object.keys(antdOf({}).light).sort(),
+    Object.keys(antdOf({ colors: { brand2: 'pink' } }).light.token).sort(),
+    Object.keys(antdOf({}).light.token).sort(),
+  )
+})
+
+test('extensions.antd.token on a token tw-fuse sets is a warning naming the override', () => {
+  const { tokens } = readTokens({ theme: {}, tailwind })
+  const issues = checkAntdExtensions(tokens!, {
+    token: { colorBorder: '#ff0000', controlHeight: 40, colorBgMask: '#000' },
+  })
+  assert.deepEqual(
+    issues.map(issue => [issue.level, issue.path]),
+    [['warning', 'extensions.antd.token.colorBorder']],
+  )
+  assert.match(issues[0].message, /theme\.override\.<mode>\.input changes both/)
+  assert.deepEqual(checkAntdExtensions(tokens!, undefined), [])
+  assert.match(
+    checkAntdExtensions(tokens!, { token: { fontFamily: 'x' } })[0].message,
+    /Tailwind's classes do not$/,
   )
 })

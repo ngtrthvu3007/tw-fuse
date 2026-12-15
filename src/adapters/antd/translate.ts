@@ -1,11 +1,21 @@
-import type { Mode, ResolvedTokens } from '../../types.ts'
+import { contrast } from '../../core/contrast.ts'
+import { WHITE } from '../../core/pick.ts'
+import type { ColorSet, Issue, Mode, ResolvedTokens } from '../../types.ts'
+import type { AntdTheme } from './theme-config.ts'
 
-// antd's own slots for extra colours; other colour names only reach Tailwind and the hooks
+// antd's own slots for status colours; other colour names only reach Tailwind and the hooks
 const STATUS_SLOTS = {
+  danger: 'colorError',
   success: 'colorSuccess',
   warning: 'colorWarning',
   info: 'colorInfo',
 } as const
+
+// antd draws white text with colorTextLightSolid on surfaces that stay dark in both modes (and on the
+// Avatar, below); the global token is primary's foreground, which is dark in dark mode
+const ALWAYS_DARK_SURFACES = ['Tooltip', 'Layout', 'Menu', 'Image', 'Upload', 'Spin', 'BackTop']
+// and on the danger fill (Badge count, Dropdown danger item)
+const DANGER_SURFACES = ['Badge', 'Dropdown']
 
 const HOVER_STEPS = {
   light: { background: '100', border: '300' },
@@ -63,28 +73,103 @@ function neutralSlots(neutral: ModeColors['neutral']) {
   }
 }
 
+// the fill, its hover / active and its tint, under antd's names for that status
+const statusSlot = (slot: string, set: ColorSet) => ({
+  [slot]: set.DEFAULT,
+  [`${slot}Hover`]: set.hover,
+  [`${slot}Active`]: set.active,
+  [`${slot}Bg`]: set.subtle,
+})
+
 const statusSlots = (sets: ModeColors['sets']) =>
-  Object.fromEntries(
-    Object.entries(STATUS_SLOTS)
+  Object.assign(
+    {},
+    ...Object.entries(STATUS_SLOTS)
       .filter(([name]) => sets[name])
-      .map(([name, slot]) => [slot, sets[name].DEFAULT]),
+      .map(([name, slot]) => statusSlot(slot, sets[name])),
   )
 
-export function translateAntd(
-  tokens: ResolvedTokens,
-): Record<Mode, Record<string, string | number>> {
-  const modeTokens = (mode: Mode) => {
-    const { neutral, sets } = tokens.color[mode]
+const textSlots = ({ neutral, sets }: ModeColors) => ({
+  colorLink: sets.primary.DEFAULT,
+  colorLinkHover: sets.primary.hover,
+  colorLinkActive: sets.primary.active,
+  colorTextPlaceholder: neutral.mutedForeground,
+  colorTextDescription: neutral.mutedForeground,
+  // antd has one text colour for every solid fill: primary's, fixed below for the other fills
+  colorTextLightSolid: sets.primary.foreground,
+})
+
+const AVATAR_STEPS = ['600', '700', '800', '900'] as const
+const MIN_TEXT_CONTRAST = 4.5
+
+// antd fills an Avatar with colorTextPlaceholder, which is mutedForeground here: the gray step that
+// keeps its white text readable
+function avatarFill(tokens: ResolvedTokens): string {
+  const gray = tokens.palettes[tokens.palette.gray]
+  const step = AVATAR_STEPS.find(candidate => contrast(WHITE, gray[candidate]) >= MIN_TEXT_CONTRAST)
+  return gray[step ?? '950']
+}
+
+function componentTokens({ neutral, sets }: ModeColors, avatar: string) {
+  const solid = (names: string[], color: string) =>
+    Object.fromEntries(names.map(name => [name, { colorTextLightSolid: color }]))
+
+  return {
+    ...solid(ALWAYS_DARK_SURFACES, WHITE),
+    ...solid(DANGER_SURFACES, sets.danger.foreground),
+    Avatar: { colorTextLightSolid: WHITE, colorTextPlaceholder: avatar },
+    Button: { dangerColor: sets.danger.foreground },
+    // the track is drawn on the page: colorBgLayout would make it invisible
+    Segmented: { trackBg: neutral.muted },
+  }
+}
+
+export function translateAntd(tokens: ResolvedTokens): AntdTheme {
+  const modeTheme = (mode: Mode) => {
+    const colors = tokens.color[mode]
     return {
-      ...sharedTokens(tokens),
-      ...primarySlots(tokens, mode),
-      colorError: sets.danger.DEFAULT,
-      // antd has one text colour for every solid button
-      colorTextLightSolid: sets.primary.foreground,
-      ...neutralSlots(neutral),
-      ...statusSlots(sets),
+      token: {
+        ...sharedTokens(tokens),
+        ...primarySlots(tokens, mode),
+        ...neutralSlots(colors.neutral),
+        ...statusSlots(colors.sets),
+        ...textSlots(colors),
+      },
+      components: componentTokens(colors, avatarFill(tokens)),
     }
   }
 
-  return { light: modeTokens('light'), dark: modeTokens('dark') }
+  return { light: modeTheme('light'), dark: modeTheme('dark') }
+}
+
+// The theme name that holds a value, for the override that changes antd and Tailwind together
+function themeNameOf({ neutral, sets }: ModeColors, value: unknown): string | undefined {
+  const setEntries = Object.entries(sets).flatMap(([name, set]) =>
+    Object.entries(set).map(([key, color]) => [`${name}.${key}`, color]),
+  )
+
+  return [...Object.entries(neutral), ...setEntries].find(([, color]) => color === value)?.[0]
+}
+
+// extensions.antd.token beats tw-fuse's value in antd only: Tailwind's classes keep the theme's
+export function checkAntdExtensions(
+  tokens: ResolvedTokens,
+  extensions: Record<string, unknown> | undefined,
+): Issue[] {
+  const token = extensions?.token
+  if (typeof token !== 'object' || token === null) {
+    return []
+  }
+
+  const ours = translateAntd(tokens).light.token
+
+  return Object.keys(token)
+    .filter(key => key in ours)
+    .map(key => {
+      const name = themeNameOf(tokens.color.light, ours[key])
+      const hint = name ? `; theme.override.<mode>.${name} changes both` : ''
+      const message = `tw-fuse sets it from the theme: antd takes yours, Tailwind's classes do not${hint}`
+
+      return { level: 'warning', path: `extensions.antd.token.${key}`, message }
+    })
 }

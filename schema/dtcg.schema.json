@@ -5,33 +5,57 @@
   "description": "A DTCG token file for tw-fuse: point the config at it with theme: './design.dtcg.json'. The file is then the whole theme.",
   "type": "object",
   "$defs": {
-    "hex": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" },
+    "hex": {
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+    },
     "srgbColor": {
       "type": "object",
       "required": ["colorSpace"],
       "properties": {
-        "colorSpace": { "const": "srgb" },
+        "colorSpace": {
+          "const": "srgb"
+        },
         "components": {
           "type": "array",
-          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
           "minItems": 3,
           "maxItems": 3
         },
-        "alpha": { "const": 1 },
-        "hex": { "$ref": "#/$defs/hex" }
+        "alpha": {
+          "const": 1
+        },
+        "hex": {
+          "$ref": "#/$defs/hex"
+        }
       }
     },
-    "alias": { "type": "string", "pattern": "^\\{[\\w.-]+\\}$" },
+    "alias": {
+      "type": "string",
+      "pattern": "^\\{[\\w.-]+\\}$"
+    },
     "colorToken": {
       "type": "object",
       "required": ["$value"],
       "properties": {
-        "$type": { "const": "color" },
+        "$type": {
+          "const": "color"
+        },
         "$value": {
           "anyOf": [
-            { "$ref": "#/$defs/hex" },
-            { "$ref": "#/$defs/srgbColor" },
-            { "$ref": "#/$defs/alias" }
+            {
+              "$ref": "#/$defs/hex"
+            },
+            {
+              "$ref": "#/$defs/srgbColor"
+            },
+            {
+              "$ref": "#/$defs/alias"
+            }
           ]
         }
       }
@@ -39,89 +63,215 @@
     "paletteRef": {
       "type": "object",
       "required": ["$value"],
-      "description": "{color.<group>} for a step group in this file, or a Tailwind palette name",
-      "properties": { "$value": { "type": "string" } }
+      "description": "{color.<group>} for a step group of this file, or a Tailwind palette name; a step group no alias points at is a colour of its own name",
+      "properties": {
+        "$value": {
+          "type": "string"
+        }
+      }
     },
     "stepGroup": {
       "type": "object",
+      "description": "A palette: all 11 steps",
+      "required": ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"],
       "properties": {
-        "50": { "$ref": "#/$defs/colorToken" },
-        "100": { "$ref": "#/$defs/colorToken" },
-        "200": { "$ref": "#/$defs/colorToken" },
-        "300": { "$ref": "#/$defs/colorToken" },
-        "400": { "$ref": "#/$defs/colorToken" },
-        "500": { "$ref": "#/$defs/colorToken" },
-        "600": { "$ref": "#/$defs/colorToken" },
-        "700": { "$ref": "#/$defs/colorToken" },
-        "800": { "$ref": "#/$defs/colorToken" },
-        "900": { "$ref": "#/$defs/colorToken" },
-        "950": { "$ref": "#/$defs/colorToken" }
-      }
+        "50": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "100": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "200": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "300": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "400": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "500": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "600": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "700": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "800": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "900": {
+          "$ref": "#/$defs/stepToken"
+        },
+        "950": {
+          "$ref": "#/$defs/stepToken"
+        }
+      },
+      "patternProperties": {
+        "^\\$": {}
+      },
+      "additionalProperties": false
     },
     "dimension": {
       "anyOf": [
-        { "type": "string", "pattern": "^[\\d.]+(px|rem)$" },
+        {
+          "type": "string",
+          "pattern": "^[\\d.]+(px|rem)$"
+        },
         {
           "type": "object",
           "required": ["value", "unit"],
-          "properties": { "value": { "type": "number" }, "unit": { "enum": ["px", "rem"] } }
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": ["px", "rem"]
+            }
+          }
         }
       ]
     },
     "dimensionToken": {
       "type": "object",
       "required": ["$value"],
-      "properties": { "$value": { "$ref": "#/$defs/dimension" } }
+      "properties": {
+        "$value": {
+          "$ref": "#/$defs/dimension"
+        }
+      }
     },
     "numberToken": {
       "type": "object",
       "required": ["$value"],
-      "properties": { "$value": { "type": "number" } }
+      "properties": {
+        "$value": {
+          "type": "number"
+        }
+      }
     },
     "overrideMode": {
       "type": "object",
       "additionalProperties": {
         "anyOf": [
-          { "$ref": "#/$defs/colorToken" },
-          { "type": "object", "additionalProperties": { "$ref": "#/$defs/colorToken" } }
+          {
+            "$ref": "#/$defs/colorToken"
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/colorToken"
+            }
+          }
         ]
+      }
+    },
+    "stepToken": {
+      "type": "object",
+      "required": ["$value"],
+      "description": "A step is a colour value: an alias to another step is not read",
+      "properties": {
+        "$type": {
+          "const": "color"
+        },
+        "$value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/hex"
+            },
+            {
+              "$ref": "#/$defs/srgbColor"
+            }
+          ]
+        }
       }
     }
   },
   "properties": {
     "color": {
       "type": "object",
-      "description": "Step groups are palettes. Alias tokens are colour roles: primary, danger, gray, and any extra colour (e.g. success).",
+      "description": "Step groups are palettes. Alias tokens are colour roles: primary, danger, gray, and any extra colour (e.g. success). A step group no alias points at is a colour of its own name.",
       "additionalProperties": {
-        "anyOf": [{ "$ref": "#/$defs/stepGroup" }, { "$ref": "#/$defs/paletteRef" }]
+        "anyOf": [
+          {
+            "$ref": "#/$defs/stepGroup"
+          },
+          {
+            "$ref": "#/$defs/paletteRef"
+          }
+        ]
       }
     },
     "radius": {
-      "type": "object",
-      "properties": {
-        "sm": { "$ref": "#/$defs/dimensionToken" },
-        "md": { "$ref": "#/$defs/dimensionToken" },
-        "lg": { "$ref": "#/$defs/dimensionToken" }
-      }
+      "anyOf": [
+        {
+          "$ref": "#/$defs/dimensionToken",
+          "description": "one radius: md, with sm / lg its neighbours on Tailwind's scale"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sm": {
+              "$ref": "#/$defs/dimensionToken"
+            },
+            "md": {
+              "$ref": "#/$defs/dimensionToken"
+            },
+            "lg": {
+              "$ref": "#/$defs/dimensionToken"
+            }
+          },
+          "patternProperties": {
+            "^\\$": {}
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "z": {
       "type": "object",
       "properties": {
-        "sticky": { "$ref": "#/$defs/numberToken" },
-        "modal": { "$ref": "#/$defs/numberToken" },
-        "popover": { "$ref": "#/$defs/numberToken" },
-        "toast": { "$ref": "#/$defs/numberToken" },
-        "tooltip": { "$ref": "#/$defs/numberToken" }
-      }
+        "sticky": {
+          "$ref": "#/$defs/numberToken"
+        },
+        "modal": {
+          "$ref": "#/$defs/numberToken"
+        },
+        "popover": {
+          "$ref": "#/$defs/numberToken"
+        },
+        "toast": {
+          "$ref": "#/$defs/numberToken"
+        },
+        "tooltip": {
+          "$ref": "#/$defs/numberToken"
+        }
+      },
+      "patternProperties": {
+        "^\\$": {}
+      },
+      "additionalProperties": false
     },
     "focus": {
       "type": "object",
       "properties": {
-        "width": { "$ref": "#/$defs/dimensionToken" },
-        "offset": { "$ref": "#/$defs/dimensionToken" }
-      }
+        "width": {
+          "$ref": "#/$defs/dimensionToken"
+        },
+        "offset": {
+          "$ref": "#/$defs/dimensionToken"
+        }
+      },
+      "patternProperties": {
+        "^\\$": {}
+      },
+      "additionalProperties": false
     },
-    "spacing": { "$ref": "#/$defs/dimensionToken" },
+    "spacing": {
+      "$ref": "#/$defs/dimensionToken"
+    },
     "font": {
       "type": "object",
       "properties": {
@@ -130,22 +280,45 @@
           "required": ["$value"],
           "properties": {
             "$value": {
-              "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
             }
           }
         }
-      }
+      },
+      "patternProperties": {
+        "^\\$": {}
+      },
+      "additionalProperties": false
     },
     "override": {
       "type": "object",
       "properties": {
-        "light": { "$ref": "#/$defs/overrideMode" },
-        "dark": { "$ref": "#/$defs/overrideMode" }
-      }
-    },
-    "$extensions": {
-      "type": "object",
-      "description": "Not read by tw-fuse: library-only theme data goes in extensions.<library> in tw-fuse.config.ts"
+        "light": {
+          "$ref": "#/$defs/overrideMode"
+        },
+        "dark": {
+          "$ref": "#/$defs/overrideMode"
+        }
+      },
+      "patternProperties": {
+        "^\\$": {}
+      },
+      "additionalProperties": false
     }
-  }
+  },
+  "additionalProperties": false,
+  "patternProperties": {
+    "^\\$": {}
+  },
+  "$comment": "$-prefixed keys ($description, $extensions…) are allowed everywhere and not read; library-only theme data goes in extensions.<library> in tw-fuse.config.ts"
 }

@@ -89,10 +89,10 @@ export const tokens = {
         "subtle": "#eff6ff"
       },
       "danger": {
-        "DEFAULT": "#e7000b",
+        "DEFAULT": "#c10007",
         "foreground": "#ffffff",
-        "hover": "#c10007",
-        "active": "#9f0712",
+        "hover": "#9f0712",
+        "active": "#82181a",
         "subtle": "#fef2f2"
       }
     },
@@ -171,3 +171,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
+// tw-fuse 107b19a4ef86

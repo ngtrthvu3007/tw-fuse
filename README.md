@@ -33,7 +33,10 @@ npx tw-fuse init
 4. replaces the `@import "tailwindcss";` line of your CSS entry with the import of `tw-fuse.css`, and prints the
    change. With several CSS files that import Tailwind it asks which one (`--css <path>` picks it).
 
-Last step, by hand: wrap your app root once (`init` prints the import path for `src/main.tsx` or `app/layout.tsx`).
+Last step, by hand: wrap your app root once (`init` prints the import path for `src/main.tsx` or `app/layout.tsx`;
+in a Next.js app it also prints the `ModeScript` step, see [Server rendering](#server-rendering-nextjs-app-router)).
+`init` also names the rules a starter template left in your CSS entry that override tw-fuse (`body` colours,
+`--color-background`, `--font-sans`, `@media (prefers-color-scheme: dark)`): remove them. It deletes nothing itself.
 
 ```tsx
 import { FuseProvider } from '../tw-fuse/provider'
@@ -56,11 +59,20 @@ export default {
   theme: { primary: 'indigo' },
   // ssr: 'next',            written by init in a Next.js app
   // outDir: 'src/theme',    where the three files go; the default is tw-fuse/ at the root
+  // defaultMode: 'light',   the mode until the user picks one: 'system' (default), 'light' or 'dark'
 } satisfies Config
 ```
 
 The three generated files are meant to be committed. Never edit them: change the config and run
-`npx tw-fuse generate` again. `generate --watch` regenerates on every save.
+`npx tw-fuse generate` again. Each file ends with a hash of its content, so `generate` says when it replaces a
+hand edit. `generate --watch` regenerates on every save.
+
+`generate` checks more than `tsc` does: an unknown key in the config, the theme or a token file is a warning
+with the closest name (`primry` → `primary`). Run both after a change: `npx tw-fuse generate && npx tsc --noEmit`
+(`next build` type-checks, `next dev` does not).
+
+For CI or `prebuild`, `npx tw-fuse generate --check` writes nothing and exits 1 when the files differ from what the
+config gives. `generate` also exits 1 while the library's packages are missing.
 
 ### Installs
 
@@ -77,8 +89,9 @@ Every field is optional:
 
 | Field                       | Accepts                                                                                       | Default                          |
 | --------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------- |
-| `primary`, `danger`, `gray` | A Tailwind palette name, or your own 11 steps `{ 50: '#…', …, 950: '#…' }`                    | `'blue'`, `'red'`, `'gray'`      |
-| `colors`                    | More colours by role: `{ success: 'emerald' }`                                                | —                                |
+| `primary`, `danger`, `gray` | A palette name (Tailwind's, or one of `palettes`), one `'#hex'` colour, or 11 steps           | `'blue'`, `'red'`, `'gray'`      |
+| `colors`                    | More colours by role: `{ success: 'emerald' }`, same values as above                          | —                                |
+| `palettes`                  | Your own palettes by name: `{ brand: '#7c63ff' }` or `{ brand: { 50: '#…', …, 950: '#…' } }`  | —                                |
 | `radius`                    | px number (its neighbours on Tailwind's scale become sm / lg), or `{ sm, md, lg }`            | 4 / 6 / 8                        |
 | `font`                      | A font stack                                                                                  | Tailwind's `--font-sans`         |
 | `z`                         | `{ sticky, modal, popover, toast, tooltip }`, increasing                                      | 1100 / 1400 / 1500 / 1700 / 1800 |
@@ -87,15 +100,91 @@ Every field is optional:
 
 Steps are picked to meet WCAG 2.2:
 
-- text, including coloured text, is at least 4.5:1 on the page;
+- text, including coloured text, is at least 4.5:1 on the page and on its own tint (`text-danger` on
+  `bg-danger-subtle`);
 - control outlines and the focus ring are at least 3:1.
 
-`generate` prints what it picked for each mode.
+`generate` prints what it picked for each mode, then checks the final colours, overrides included, and lists any
+pair below the minimum.
 
-Library-only theme data goes in `extensions: { antd: { components: { Button: { controlHeight: 36 } } } }`. It is type-checked by your own `tsc`. Settings that need code (antd `locale`, MUI `styleOverrides` functions, `MantineProvider` props) go in `<FuseProvider options={…}>`. Don't nest a second provider of the library inside: it replaces tw-fuse's fixes.
+One `'#hex'` colour becomes 11 steps with your colour at 500; the curve follows the closest Tailwind palette. A
+named palette keeps its name: `palettes: { brand: '#7c63ff' }, primary: 'brand'` gives `bg-primary` and
+`bg-brand-50` … `bg-brand-950`.
+
+The fill is the step closest to 500 that passes, so it is not always the colour you call your brand colour
+(`#7c63ff` at 500 fills buttons with step 600). `generate` notes it for your own palettes, with the override that
+forces 500: `override: { light: { primary: { DEFAULT: 'brand.500' } } }`. The WCAG check then reports what fails.
+
+Library-only theme data goes in `extensions: { antd: { components: { Button: { controlHeight: 36 } } } }`. It is type-checked by your own `tsc`. Settings that need code (antd `locale`, MUI `styleOverrides` functions, `MantineProvider` props) go in `<FuseProvider options={…}>`.
+
+Where to change what:
+
+| To change                                   | Edit                                                         |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| A colour, the radius, the font              | `theme` in the config, or the token file                     |
+| One value, for light or dark only           | `theme.override`: the library and Tailwind follow            |
+| A library-only token (antd `controlHeight`) | `extensions.<library>`                                       |
+| One component of the library                | `extensions.antd.components`, `extensions.mui.components`, … |
+| A Tailwind-only token                       | `@theme inline` in your CSS entry                            |
+
+Don't set `--fuse-*` variables in your own CSS: Tailwind follows them, the library does not.
+
+With antd, a value in `extensions.antd.token` wins over tw-fuse's, but only antd sees it: `generate` warns when it
+is a token tw-fuse sets and names the `override` that changes both. A nested `ConfigProvider` with its own `theme`
+wins in its subtree for the tokens it sets and what antd derives from them (`colorPrimary` → its hover colours).
+antd's alias tokens stay tw-fuse's there: with another `colorPrimary`, also set `colorTextLightSolid` (the text on
+the fill). For a dark section inside a light app, give the nested provider `inherit: false`. With MUI,
+Mantine and Chakra, don't nest a second provider of the library inside: it replaces tw-fuse's fixes.
+
+antd's static methods (`Modal.confirm()`, `message.success()`) render outside the React tree and miss the theme:
+use `App.useApp()` instead.
+
+How tw-fuse's names map to antd's:
+
+| tw-fuse                                | antd                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `background`                           | `colorBgLayout`                                                          |
+| `surface`                              | `colorBgContainer`, `colorBgElevated`                                    |
+| `foreground`                           | `colorText`                                                              |
+| `mutedForeground`                      | `colorTextSecondary`, `colorTextDescription`, `colorTextPlaceholder`     |
+| `input`                                | `colorBorder`                                                            |
+| `border`                               | `colorBorderSecondary`, `colorSplit`                                     |
+| `muted`                                | `colorBgContainerDisabled`, Segmented's track                            |
+| `disabledForeground`                   | `colorTextDisabled`                                                      |
+| `ring`                                 | `colorPrimaryBorder`                                                     |
+| `primary`                              | `colorPrimary*`, `colorLink*`                                            |
+| `danger`, `success`, `warning`, `info` | `colorError*`, `colorSuccess*`, … (fill, hover, active, `Bg` = `subtle`) |
+
+### Token file
 
 `theme` can also be the path of a DTCG token file instead of the object: `theme: './design.dtcg.json'` (from the
-project folder). The file is then the whole theme; library-only data stays in `extensions` in the config.
+project folder). The file is then the whole theme, never merged with an object; library-only data stays in
+`extensions` in the config. Every field is optional:
+
+```json
+{
+  "$schema": "./node_modules/tw-fuse/schema/dtcg.schema.json",
+  "color": {
+    "brand": { "50": { "$value": "#f3f4fe" }, "…": {}, "950": { "$value": "#1e1b4b" } },
+    "primary": { "$value": "{color.brand}" },
+    "success": { "$value": "emerald" }
+  },
+  "radius": { "sm": { "$value": "6px" }, "md": { "$value": "8px" }, "lg": { "$value": "12px" } },
+  "font": { "sans": { "$value": ["Be Vietnam Pro", "sans-serif"] } },
+  "spacing": { "$value": "4px" },
+  "focus": { "width": { "$value": "2px" }, "offset": { "$value": "2px" } },
+  "z": { "modal": { "$value": 1400 }, "popover": { "$value": 1500 } },
+  "override": { "dark": { "mutedForeground": { "$value": "{color.gray.300}" } } }
+}
+```
+
+- A step group (all 11 steps, 50 … 950) is a palette; an alias (`{color.brand}`) or a Tailwind palette name is a
+  colour. A step group no alias points at is a colour of its own name: `color.success` as 11 steps gives
+  `bg-success`.
+- `radius` is three sizes, or one (`{ "$value": "12px" }`), which means the same as `radius: 12` in the config.
+- Refused with an error: a colour that points at one step (`{color.brand.600}`), nested groups, a step that
+  aliases another step, `oklch` colours.
+- Errors and warnings name the path in the file (`design.dtcg.json: color.brand.100`).
 
 ## Names
 
@@ -129,15 +218,25 @@ t.cssVar.color.primary.DEFAULT // 'var(--fuse-primary)', for inline styles that 
 ```
 
 - Outside React, import `tokens` from the generated `theme.ts`.
-- The mode lives in `data-mode` on `<html>` and is remembered in `localStorage` (`tw-fuse-mode`).
-- `system` follows the OS.
+- `useToken()` returns the same object while the mode stays, so it can sit in an effect's dependencies. In a long
+  list, prefer classes (`text-primary`) to calling it in every row.
+- The mode lives in `data-mode` on `<html>` and is remembered in `localStorage` (`tw-fuse-mode`); another tab of
+  the same site follows a change.
+- `system` follows the OS. Until the user picks a mode, the app uses `defaultMode` from the config (`'system'` by
+  default). A light-only app sets `defaultMode: 'light'` and never calls `setMode('dark')`: a dark OS then never
+  turns it dark, on load or later.
+- Transitions are off for the moment of a switch, so every colour changes at once.
+- `dark:` utilities follow the mode of `<html>` only: a `data-mode` on an inner element changes nothing.
 
 ## Layer order
 
 `layers` in the config sets the cascade order. `'library'` stands for the library's own layer. The default, `['theme', 'base', 'library', 'components', 'utilities']`, lets plain utilities beat library styles.
 
-- **Library after `utilities`:** allowed. Then only `!` utilities beat the library.
+- **Library after `utilities`:** allowed. Then only `!` utilities beat the library: `w-full` on an antd
+  InputNumber, or `rounded-full px-6` on a Button, stop working without any message.
 - **Library before `base`:** refused, because Tailwind's preflight would wipe the library.
+
+Change `layers`, then run `generate` again: it rewrites the `@layer` statement.
 
 ## Server rendering (Next.js App Router)
 
@@ -154,8 +253,7 @@ Then:
 
 ```tsx
 // app/layout.tsx
-import { ModeScript } from 'tw-fuse/next'
-import { FuseProvider } from '../tw-fuse/provider'
+import { FuseProvider, ModeScript } from '../tw-fuse/provider'
 import './app.css'
 
 export default function RootLayout({ children }) {
@@ -173,10 +271,21 @@ export default function RootLayout({ children }) {
 ```
 
 - `suppressHydrationWarning` is needed because `ModeScript` sets the mode attributes before React hydrates.
-- With antd, `generate` adds antd's token variables to the CSS, about 5 KB gzip: antd's server output leaves them out.
-- On the server the mode is unknown, so `useToken` returns light values until hydration. Use `dark:` classes or `t.cssVar` for markup that differs by mode.
+- `ModeScript` (from the generated `provider.tsx`) carries the config's `defaultMode`. With a strict
+  Content-Security-Policy, pass the nonce: `<ModeScript nonce={nonce} />`.
+- With antd, `generate` adds what antd's server output leaves out: its token variables (only those antd's styles
+  read) and its component variables for dark mode. About 6 KB gzip; the header names the antd version. The dark
+  component variables come from the config at `generate` time and stay ahead of antd's own: run `generate` after a
+  change to `extensions`, and an `algorithm` passed in `options` does not reach them.
+- On the server the mode is unknown, so `useToken` returns light values until hydration. Use `dark:` classes or
+  `t.cssVar` for markup that differs by mode; a control that shows the stored mode is corrected at hydration.
+- **`cacheComponents: true` (antd):** `next build` fails, because antd's style registry calls `Math.random()`
+  while rendering. Wrap `<FuseProvider>` in `<Suspense>`: the build passes, but the server HTML stays empty until
+  the client renders, so server rendering is lost for that tree.
 
-Next 16 only (the MUI entry uses `@mui/material-nextjs/v16-appRouter`). Tested with Next 16 and four libraries, both with dark stored and with light stored on a dark OS: right layer order, right colours before hydration, no flash, no hydration errors.
+Next 16 only (the MUI entry uses `@mui/material-nextjs/v16-appRouter`). Tested with Next 16 and four libraries, both
+with dark stored and with light stored on a dark OS: right layer order, no hydration errors, and every element of
+the test page (button, input, table) has the same colours before and after hydration.
 
 ## Switching library
 
@@ -190,18 +299,25 @@ Next 16 only (the MUI entry uses `@mui/material-nextjs/v16-appRouter`). Tested w
 
 Each library keeps its own design for:
 
+- font size and breakpoints (antd text 14px and `lg` 992px, Tailwind 16px and 1024px);
 - control heights (antd 32, Mantine 36, MUI 36.5, Chakra 40 px);
 - the active state (only antd has a colour for it);
 - Chakra's disabled style (opacity only);
 - the look of secondary buttons;
 - which element `className` lands on (MUI and Mantine put it on a wrapper of the input).
 
-Library CSS outside any layer beats utilities whatever the order:
+Library CSS outside any layer beats utilities whatever the order, with no message:
 
-- **antd's icon colour (`.anticon`):** style a wrapping `<span>` instead.
+- **antd's icon colour (`.anticon`):** `text-danger` on the icon does nothing; put it on a wrapping `<span>`.
 - **Mantine's `hidden-from` helpers:** same, they sit outside every layer.
 
 With antd, the focus ring uses `colorPrimaryBorder`, so other parts that use that token (e.g. the Slider border) take the ring colour too.
+
+A utility also loses its colour silently when the colour is gone from the theme (`bg-success-subtle` after
+removing `success`): Tailwind drops an unknown class without a message.
+
+Tailwind's `transition-*` utilities take the library's speed (antd 200 ms, MUI 250 ms, Chakra 200 ms) so a div and a
+button fade together. `prefers-reduced-motion` is up to each library and to your own `motion-reduce:` classes.
 
 ## Development
 

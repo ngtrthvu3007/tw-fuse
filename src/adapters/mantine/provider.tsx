@@ -17,7 +17,7 @@ import {
   type VariantColorsResolver,
 } from '@mantine/core'
 
-import { TokenProvider, useTheme } from '../../runtime/index.ts'
+import { TokenProvider, useResolvedMode } from '../../runtime/index.ts'
 import type { Mode, Tokens } from '../../types.ts'
 import type { MantineTheme } from './shape.ts'
 import { variantVars } from './variant-vars.ts'
@@ -108,7 +108,7 @@ export function FuseProvider({
   options?: FuseOptions
   children: ReactNode
 }) {
-  const { resolvedMode } = useTheme()
+  const resolvedMode = useResolvedMode()
   const { theme: userTheme, ...providerProps } = options ?? {}
   const cssVariablesResolver = useMemo(
     () => tokenVariables(Object.keys(theme.colors)),

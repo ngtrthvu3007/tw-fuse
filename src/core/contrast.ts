@@ -38,11 +38,19 @@ function linearChannel(hex: string, offset: number): number {
   return ((encoded + SRGB.offset) / SRGB.scale) ** SRGB.gamma
 }
 
+export type Rgb = { red: number; green: number; blue: number }
+
+/** The linear-light sRGB channels of a #rrggbb colour. */
+export const linearRgb = (hex: string): Rgb => ({
+  red: linearChannel(hex, CHANNEL_OFFSETS.red),
+  green: linearChannel(hex, CHANNEL_OFFSETS.green),
+  blue: linearChannel(hex, CHANNEL_OFFSETS.blue),
+})
+
 function luminance(hex: string): number {
+  const { red, green, blue } = linearRgb(hex)
   return (
-    LUMINANCE_WEIGHTS.red * linearChannel(hex, CHANNEL_OFFSETS.red) +
-    LUMINANCE_WEIGHTS.green * linearChannel(hex, CHANNEL_OFFSETS.green) +
-    LUMINANCE_WEIGHTS.blue * linearChannel(hex, CHANNEL_OFFSETS.blue)
+    LUMINANCE_WEIGHTS.red * red + LUMINANCE_WEIGHTS.green * green + LUMINANCE_WEIGHTS.blue * blue
   )
 }
 

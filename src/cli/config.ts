@@ -1,9 +1,12 @@
 import { join } from 'node:path'
+import { checkKeys } from '../core/index.ts'
 import type { Context } from './context.ts'
 import type { Config } from '../config.ts'
 import type { Issue } from '../types.ts'
 
 export const CONFIG_FILE = 'tw-fuse.config.ts'
+const CONFIG_KEYS = ['library', 'theme', 'extensions', 'layers', 'outDir', 'ssr', 'defaultMode']
+const MODES = ['system', 'light', 'dark']
 
 type Loaded = { config?: Config; issues: Issue[] }
 
@@ -21,13 +24,29 @@ function checkShape(config: unknown, libraries: string[]): Loaded | null {
     return failure('tokens', "tokens was removed: put the path in theme: './x.json'")
   }
 
-  const { library } = config as Partial<Config>
+  const { library, defaultMode } = config as Partial<Config>
   if (!libraries.includes(library as string)) {
     const got = JSON.stringify(library)
     return failure('library', `expected one of ${libraries.join(', ')}; got ${got}`)
   }
 
+  if (defaultMode !== undefined && !MODES.includes(defaultMode)) {
+    return failure(
+      'defaultMode',
+      `expected one of ${MODES.join(', ')}; got ${JSON.stringify(defaultMode)}`,
+    )
+  }
+
   return null
+}
+
+function configWarnings(config: object): Issue[] {
+  const issues: Issue[] = []
+  checkKeys(config, CONFIG_KEYS, '', (path, message) =>
+    issues.push({ level: 'warning', path, message }),
+  )
+
+  return issues
 }
 
 export async function loadConfig(dir: string, ctx: Context): Promise<Loaded> {
@@ -43,5 +62,10 @@ export async function loadConfig(dir: string, ctx: Context): Promise<Loaded> {
     return failure(CONFIG_FILE, `cannot load: ${(error as Error).message}`)
   }
 
-  return checkShape(loaded, Object.keys(ctx.adapters)) ?? { config: loaded as Config, issues: [] }
+  return (
+    checkShape(loaded, Object.keys(ctx.adapters)) ?? {
+      config: loaded as Config,
+      issues: configWarnings(loaded as Config),
+    }
+  )
 }

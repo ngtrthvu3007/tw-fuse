@@ -1,4 +1,5 @@
 import { normalizeHex } from './contrast.ts'
+import { scaleFromColor } from './palettes.ts'
 import { pageColors, pickColorSet, pickNeutral } from './pick.ts'
 import {
   MODES,
@@ -51,6 +52,21 @@ const SET_KEYS: (keyof ColorSet)[] = ['DEFAULT', 'foreground', 'hover', 'active'
 const ROLE_COLORS = ['primary', 'danger'] as const
 const RESERVED_NAMES = new Set<string>([...NEUTRAL_KEYS, ...ROLE_COLORS, 'gray', 'cssVar'])
 const MAX_SUGGESTION_DISTANCE = 2
+const THEME_KEYS = [
+  'primary',
+  'danger',
+  'gray',
+  'colors',
+  'palettes',
+  'radius',
+  'font',
+  'z',
+  'focus',
+  'spacing',
+  'override',
+]
+const FOCUS_KEYS = ['width', 'offset']
+const RADIUS_KEYS = ['sm', 'md', 'lg']
 const PALETTE_STEP_REF = /^([a-z][\w-]*)\.(\d+)$/i
 
 type Tailwind = { palettes: Record<string, Scale>; fontSans: string }
@@ -59,6 +75,7 @@ type PaletteState = {
   tailwind: Tailwind
   palettes: Record<string, Scale>
   palette: Record<string, string>
+  own: string[]
   report: Report
 }
 
@@ -72,7 +89,7 @@ function nextEditRow(above: number[], sourceChar: string, target: string, rowInd
   return row
 }
 
-function editDistance(source: string, target: string): number {
+export function editDistance(source: string, target: string): number {
   let row = Array.from({ length: target.length + 1 }, (_, column) => column)
   for (let rowIndex = 1; rowIndex <= source.length; rowIndex++) {
     row = nextEditRow(row, source[rowIndex - 1], target, rowIndex)
@@ -80,6 +97,36 @@ function editDistance(source: string, target: string): number {
 
   return row[target.length]
 }
+
+/** " (did you mean 'x'?)" for the closest known name, or nothing. */
+export function suggestion(name: string, known: readonly string[]): string {
+  // a short name is close to everything: allow fewer edits
+  const allowed = Math.min(MAX_SUGGESTION_DISTANCE, Math.floor(name.length / 2))
+  const near = known.find(candidate => editDistance(candidate, name) <= allowed)
+  return near ? ` (did you mean '${near}'?)` : ''
+}
+
+// A misspelt key would otherwise be dropped without a word
+export function checkKeys(value: unknown, known: readonly string[], path: string, warn: Report) {
+  if (typeof value !== 'object' || value === null) {
+    return
+  }
+
+  const unknown = Object.keys(value).filter(key => !key.startsWith('$') && !known.includes(key))
+  for (const key of unknown) {
+    warn(path ? `${path}.${key}` : key, `unknown key, ignored${suggestion(key, known)}`)
+  }
+}
+
+function checkThemeKeys(theme: ThemeInput, warn: Report) {
+  checkKeys(theme, THEME_KEYS, 'theme', warn)
+  checkKeys(theme.radius, RADIUS_KEYS, 'theme.radius', warn)
+  checkKeys(theme.z, Z_ORDER, 'theme.z', warn)
+  checkKeys(theme.focus, FOCUS_KEYS, 'theme.focus', warn)
+}
+
+const pickKeys = <Value>(value: Partial<Record<string, Value>> | undefined, keys: string[]) =>
+  Object.fromEntries(keys.filter(key => value?.[key] !== undefined).map(key => [key, value?.[key]]))
 
 export function radiusFrom(value: ThemeInput['radius']): { sm: number; md: number; lg: number } {
   if (value === undefined) {
@@ -93,18 +140,19 @@ export function radiusFrom(value: ThemeInput['radius']): { sm: number; md: numbe
     return { sm: below.at(-1) ?? value, md: value, lg: above[0] ?? value }
   }
 
-  return { ...DEFAULT_RADIUS, ...value }
+  return { ...DEFAULT_RADIUS, ...pickKeys(value, RADIUS_KEYS) }
 }
 
 function resolveNamedPalette(key: string, name: string, path: string, state: PaletteState) {
+  if (state.own.includes(name)) {
+    state.palette[key] = name
+    return
+  }
+
   const scale = state.tailwind.palettes[name]
   if (!scale) {
-    const near = Object.keys(state.tailwind.palettes).find(
-      known => editDistance(known, name) <= MAX_SUGGESTION_DISTANCE,
-    )
-
-    const hint = near ? ` (did you mean '${near}'?)` : ''
-    state.report(path, `'${name}' is not a Tailwind palette${hint}`)
+    const hint = suggestion(name, Object.keys(state.tailwind.palettes))
+    state.report(path, `'${name}' is not a Tailwind palette or one of theme.palettes${hint}`)
 
     return
   }
@@ -133,26 +181,47 @@ function readOwnScale(value: Exclude<PaletteInput, string>, path: string, report
   return scale
 }
 
-function resolvePalette(key: string, value: PaletteInput, path: string, state: PaletteState) {
-  if (typeof value === 'string') {
-    return resolveNamedPalette(key, value, path, state)
+// 11 steps, or one hex colour that becomes the 500 of a generated scale
+function readScaleInput(value: unknown, path: string, state: PaletteState): Scale | null {
+  const hex = typeof value === 'string' ? normalizeHex(value) : null
+  if (hex) {
+    return scaleFromColor(hex, state.tailwind.palettes)
   }
 
   if (typeof value !== 'object' || value === null) {
-    const got = JSON.stringify(value)
-    state.report(path, `expected a Tailwind palette name or a scale of 11 steps; got ${got}`)
-
-    return
+    state.report(path, `expected 11 steps or one #hex colour; got ${JSON.stringify(value)}`)
+    return null
   }
 
   const scale = readOwnScale(value, path, state.report)
-  if (STEPS.every(step => scale[step])) {
-    state.palettes[key] = scale as Scale
+
+  return STEPS.every(step => scale[step]) ? (scale as Scale) : null
+}
+
+function addOwnPalette(name: string, value: unknown, path: string, state: PaletteState) {
+  const scale = readScaleInput(value, path, state)
+  if (scale) {
+    state.palettes[name] = scale
+    state.own.push(name)
+  }
+}
+
+function resolvePalette(key: string, value: PaletteInput, path: string, state: PaletteState) {
+  if (typeof value === 'string' && !normalizeHex(value)) {
+    return resolveNamedPalette(key, value, path, state)
+  }
+
+  addOwnPalette(key, value, path, state)
+  if (state.own.includes(key)) {
     state.palette[key] = key
   }
 }
 
 function resolveThemePalettes(theme: ThemeInput, state: PaletteState): string[] {
+  for (const [name, value] of Object.entries(theme.palettes ?? {})) {
+    addOwnPalette(name, value, `theme.palettes.${name}`, state)
+  }
+
   for (const role of [...ROLE_COLORS, 'gray'] as const) {
     resolvePalette(role, theme[role] ?? DEFAULT_PALETTES[role], `theme.${role}`, state)
   }
@@ -267,7 +336,7 @@ function lookupColor(value: string, state: PaletteState): string | null {
   }
 
   const [, name, step] = match
-  const scale = state.palettes[state.palette[name] ?? ''] ?? state.tailwind.palettes[name]
+  const scale = state.palettes[state.palette[name] ?? name] ?? state.tailwind.palettes[name]
 
   return scale?.[step as Step] ?? null
 }
@@ -354,10 +423,12 @@ export function readTokens(input: {
   const { theme, tailwind } = input
   const issues: Issue[] = []
   const report: Report = (path, message) => issues.push({ level: 'error', path, message })
-  const state: PaletteState = { tailwind, palettes: {}, palette: {}, report }
+  const warn: Report = (path, message) => issues.push({ level: 'warning', path, message })
+  const state: PaletteState = { tailwind, palettes: {}, palette: {}, own: [], report }
 
+  checkThemeKeys(theme, warn)
   const colorNames = resolveThemePalettes(theme, state)
-  const zIndex = { ...DEFAULT_Z, ...theme.z }
+  const zIndex = { ...DEFAULT_Z, ...pickKeys(theme.z, Z_ORDER) }
 
   checkZOrder(zIndex, report)
 
@@ -367,11 +438,12 @@ export function readTokens(input: {
 
   const draft: DraftTokens = {
     palettes: state.palettes,
+    ownPalettes: state.own,
     palette: state.palette,
     color,
     step,
     radius: radiusFrom(theme.radius),
-    focus: { ...DEFAULT_FOCUS, ...theme.focus },
+    focus: { ...DEFAULT_FOCUS, ...pickKeys(theme.focus, FOCUS_KEYS) },
     spacing: theme.spacing ?? DEFAULT_SPACING,
     font: { sans: theme.font ?? tailwind.fontSans },
     z: zIndex,

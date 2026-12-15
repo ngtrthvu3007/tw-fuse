@@ -4,6 +4,16 @@ import { basename, dirname, join } from 'node:path'
 import { adapters } from '../../src/adapters/index.ts'
 import type { Context, Fs, Io } from '../../src/cli/index.ts'
 
+/** every library's packages, at the lowest version of the range tw-fuse supports */
+export const ALL_LIBRARIES = Object.fromEntries(
+  Object.values(adapters).flatMap(adapter =>
+    Object.entries({ ...adapter.packages, ...adapter.nextPackages }).map(([name, range]) => [
+      name,
+      `${range.replace('^', '')}.0.0`,
+    ]),
+  ),
+)
+
 const themeCss = readFileSync(new URL('../fixtures/tailwind-theme.css', import.meta.url), 'utf8')
 
 export type FakeOptions = {
