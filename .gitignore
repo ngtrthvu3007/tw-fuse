@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.tgz
+test/e2e/fixtures/*/src/tw-fuse/
+test/e2e/fixtures/*/dist/
+test/e2e/fixtures/*/.next/
+test-results/
+playwright-report/
+test/e2e/.expected.json
+test/.tmp-*
+test/e2e/fixtures/next/tw-fuse/
+test/e2e/fixtures/next/next-env.d.ts
+test/e2e/fixtures/next/.next/

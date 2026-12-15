@@ -1,0 +1,98 @@
+{
+  "color": {
+    "$type": "color",
+    "brand": {
+      "50": {
+        "$value": "#eff6ff"
+      },
+      "100": {
+        "$value": "#dbeafe"
+      },
+      "200": {
+        "$value": "#bedbff"
+      },
+      "300": {
+        "$value": "#8ec5ff"
+      },
+      "400": {
+        "$value": "#51a2ff"
+      },
+      "500": {
+        "$value": "#2b7fff"
+      },
+      "600": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0824,
+            0.3647,
+            0.9882
+          ],
+          "hex": "#155dfc"
+        }
+      },
+      "700": {
+        "$value": "#1447e6"
+      },
+      "800": {
+        "$value": "#193cb8"
+      },
+      "900": {
+        "$value": "#1c398e"
+      },
+      "950": {
+        "$value": "#162456"
+      }
+    },
+    "primary": {
+      "$value": "{color.brand}"
+    },
+    "danger": {
+      "$value": "{color.rose}"
+    },
+    "success": {
+      "$value": "{color.emerald}"
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "md": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$value": "0.75rem"
+    }
+  },
+  "z": {
+    "$type": "number",
+    "modal": {
+      "$value": 1400
+    }
+  },
+  "font": {
+    "sans": {
+      "$type": "fontFamily",
+      "$value": [
+        "Inter",
+        "Helvetica Neue",
+        "sans-serif"
+      ]
+    }
+  },
+  "override": {
+    "dark": {
+      "mutedForeground": {
+        "$type": "color",
+        "$value": "{color.gray.300}"
+      }
+    }
+  },
+  "$extensions": {
+    "tw-fuse.antd": {
+      "components": {}
+    }
+  }
+}

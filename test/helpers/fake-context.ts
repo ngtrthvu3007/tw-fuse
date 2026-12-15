@@ -1,0 +1,144 @@
+import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+import { basename, dirname, join } from 'node:path'
+import { adapters } from '../../src/adapters/index.ts'
+import type { Context, Fs, Io } from '../../src/cli/index.ts'
+
+const themeCss = readFileSync(new URL('../fixtures/tailwind-theme.css', import.meta.url), 'utf8')
+
+export type FakeOptions = {
+  /** project folder; `root` holds node_modules (a parent of `dir` for monorepos) */
+  dir?: string
+  root?: string
+  tailwind?: string
+  react?: string
+  /** installed packages: name → version */
+  packages?: Record<string, string>
+  /** dependencies declared in the project's package.json */
+  deps?: Record<string, string>
+  /** default export of tw-fuse.config.ts; an Error makes the import throw; omitted = no config file */
+  config?: unknown
+  files?: Record<string, string>
+  answers?: string[]
+  io?: Partial<Io>
+}
+
+// A config written by init: its types stripped, run as the module it is
+async function importWrittenConfig(text: string): Promise<unknown> {
+  const code = stripTypeScriptTypes(text)
+  const module = await import(`data:text/javascript,${encodeURIComponent(code)}`)
+  return module.default
+}
+
+// the folders a file sits in, below the walked folder
+function foldersBetween(top: string, file: string): string[] {
+  const folders: string[] = []
+  for (
+    let folder = dirname(file);
+    folder !== top && folder.length > top.length;
+    folder = dirname(folder)
+  ) {
+    folders.push(folder)
+  }
+
+  return folders
+}
+
+export function fakeContext(opts: FakeOptions = {}) {
+  const dir = opts.dir ?? '/app'
+  const root = opts.root ?? dir
+  const files = new Map<string, string>(Object.entries(opts.files ?? {}))
+  const configs = new Map<string, unknown>()
+  const watchers: { dir: string; onChange: (name: string) => void }[] = []
+  const logs: string[] = []
+  const runs: string[] = []
+  const answers = [...(opts.answers ?? [])]
+
+  const pkg = (name: string, version: string) =>
+    files.set(join(root, 'node_modules', name, 'package.json'), JSON.stringify({ name, version }))
+  pkg('tailwindcss', opts.tailwind ?? '4.3.5')
+  files.set(join(root, 'node_modules', 'tailwindcss', 'theme.css'), themeCss)
+  pkg('react', opts.react ?? '19.3.1')
+  for (const [name, version] of Object.entries(opts.packages ?? {})) {
+    pkg(name, version)
+  }
+  files.set(
+    join(dir, 'package.json'),
+    JSON.stringify({ type: 'module', devDependencies: opts.deps ?? { tailwindcss: '^4.3.5' } }),
+  )
+
+  const setConfig = (config: unknown) => {
+    files.set(join(dir, 'tw-fuse.config.ts'), '// fake')
+    configs.set(join(dir, 'tw-fuse.config.ts'), config)
+  }
+  if ('config' in opts) {
+    setConfig(opts.config)
+  }
+
+  const fs: Fs = {
+    read: path => files.get(path) ?? null,
+    write: (path, text) => {
+      files.set(path, text)
+    },
+    exists: path => files.has(path) || [...files.keys()].some(f => f.startsWith(path + '/')),
+    mkdir: () => {},
+    walk: (folder, skip) =>
+      [...files.keys()].filter(
+        file => file.startsWith(`${folder}/`) && !foldersBetween(folder, file).some(skip),
+      ),
+    list: folder => [
+      ...new Set([...files.keys()].filter(f => dirname(f) === folder).map(f => basename(f))),
+    ],
+    watch: (folder, onChange, signal) => {
+      const w = { dir: folder, onChange }
+      watchers.push(w)
+      signal.addEventListener('abort', () => watchers.splice(watchers.indexOf(w), 1), {
+        once: true,
+      })
+    },
+  }
+  const io: Io = {
+    log: line => {
+      logs.push(line)
+    },
+    ask: async () => answers.shift() ?? '',
+    run: async command => {
+      runs.push(command)
+      return 0
+    },
+    isTTY: true,
+    yes: false,
+    install: false,
+    ...opts.io,
+  }
+  const ctx: Context = {
+    io,
+    fs,
+    adapters,
+    importConfig: async path => {
+      if (!configs.has(path) && files.has(path)) {
+        return importWrittenConfig(files.get(path)!)
+      }
+      const config = configs.get(path)
+      if (config instanceof Error) {
+        throw config
+      }
+      return config
+    },
+  }
+  return {
+    ctx,
+    dir,
+    files,
+    logs,
+    runs,
+    setConfig,
+    text: () => logs.join('\n'),
+    /** a file changed on disk: wakes the watchers of its folder */
+    change: (path: string) => {
+      for (const w of watchers.filter(w => w.dir === dirname(path))) {
+        w.onChange(basename(path))
+      }
+    },
+  }
+}

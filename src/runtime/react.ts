@@ -1,0 +1,88 @@
+import {
+  createContext,
+  createElement,
+  useContext,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
+
+import type { Mode, Tokens } from '../types.ts'
+import {
+  getChoice,
+  readMode,
+  setMode,
+  subscribeChoice,
+  subscribeMode,
+  type ModeChoice,
+} from './mode-store.ts'
+
+export { MODE_STORAGE_KEY, readMode, setMode, type ModeChoice } from './mode-store.ts'
+
+/** Augmented by the generated theme.ts with the project's own token type. */
+export interface Register {}
+export type RegisteredTokens = Register extends { tokens: infer Registered } ? Registered : Tokens
+
+type CssVars<Colors> = {
+  [Name in keyof Colors]: Colors[Name] extends string
+    ? string
+    : { [Key in keyof Colors[Name]]: string }
+}
+
+export type CssVarTree = {
+  color: CssVars<RegisteredTokens extends { color: infer Colors } ? Colors : Tokens['color']>
+}
+
+export function useTheme(): { mode: ModeChoice; resolvedMode: Mode; setMode: typeof setMode } {
+  const mode = useSyncExternalStore(subscribeChoice, getChoice, () => 'system' as const)
+  // the server cannot know the mode: it renders light, the client corrects after hydration
+  const resolvedMode = useSyncExternalStore(subscribeMode, readMode, () => 'light' as const)
+
+  return { mode, resolvedMode, setMode }
+}
+
+const TokenContext = createContext<Record<Mode, Tokens> | null>(null)
+
+export function TokenProvider({
+  tokens,
+  children,
+}: {
+  tokens: Record<Mode, Tokens>
+  children: ReactNode
+}) {
+  return createElement(TokenContext.Provider, { value: tokens }, children)
+}
+
+// Same rule as core/css.ts, repeated: run-time code may not import build-time code
+const UPPERCASE_LETTER = /[A-Z]/g
+const toKebabCase = (key: string) =>
+  key.replace(UPPERCASE_LETTER, letter => `-${letter.toLowerCase()}`)
+
+function cssVarsOf(color: Tokens['color']): CssVarTree {
+  const vars = Object.fromEntries(
+    Object.entries(color).map(([name, value]) => [
+      name,
+      typeof value === 'string'
+        ? `var(--fuse-${toKebabCase(name)})`
+        : Object.fromEntries(
+            Object.keys(value).map(key => [
+              key,
+              `var(--fuse-${key === 'DEFAULT' ? name : `${name}-${toKebabCase(key)}`})`,
+            ]),
+          ),
+    ]),
+  )
+
+  return { color: vars } as CssVarTree
+}
+
+export function useToken(): RegisteredTokens & { cssVar: CssVarTree } {
+  const tokens = useContext(TokenContext)
+  const { resolvedMode } = useTheme()
+  if (!tokens) {
+    throw new Error('useToken() must be used inside <FuseProvider>')
+  }
+
+  const current = tokens[resolvedMode]
+
+  return { ...(current as RegisteredTokens & Tokens), cssVar: cssVarsOf(current.color) }
+}

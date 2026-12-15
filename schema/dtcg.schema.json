@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ngtrthvu3007/tw-fuse/main/schema/dtcg.schema.json",
+  "title": "tw-fuse DTCG token file",
+  "description": "A DTCG token file for tw-fuse: point the config at it with theme: './design.dtcg.json'. The file is then the whole theme.",
+  "type": "object",
+  "$defs": {
+    "hex": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" },
+    "srgbColor": {
+      "type": "object",
+      "required": ["colorSpace"],
+      "properties": {
+        "colorSpace": { "const": "srgb" },
+        "components": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "alpha": { "const": 1 },
+        "hex": { "$ref": "#/$defs/hex" }
+      }
+    },
+    "alias": { "type": "string", "pattern": "^\\{[\\w.-]+\\}$" },
+    "colorToken": {
+      "type": "object",
+      "required": ["$value"],
+      "properties": {
+        "$type": { "const": "color" },
+        "$value": {
+          "anyOf": [
+            { "$ref": "#/$defs/hex" },
+            { "$ref": "#/$defs/srgbColor" },
+            { "$ref": "#/$defs/alias" }
+          ]
+        }
+      }
+    },
+    "paletteRef": {
+      "type": "object",
+      "required": ["$value"],
+      "description": "{color.<group>} for a step group in this file, or a Tailwind palette name",
+      "properties": { "$value": { "type": "string" } }
+    },
+    "stepGroup": {
+      "type": "object",
+      "properties": {
+        "50": { "$ref": "#/$defs/colorToken" },
+        "100": { "$ref": "#/$defs/colorToken" },
+        "200": { "$ref": "#/$defs/colorToken" },
+        "300": { "$ref": "#/$defs/colorToken" },
+        "400": { "$ref": "#/$defs/colorToken" },
+        "500": { "$ref": "#/$defs/colorToken" },
+        "600": { "$ref": "#/$defs/colorToken" },
+        "700": { "$ref": "#/$defs/colorToken" },
+        "800": { "$ref": "#/$defs/colorToken" },
+        "900": { "$ref": "#/$defs/colorToken" },
+        "950": { "$ref": "#/$defs/colorToken" }
+      }
+    },
+    "dimension": {
+      "anyOf": [
+        { "type": "string", "pattern": "^[\\d.]+(px|rem)$" },
+        {
+          "type": "object",
+          "required": ["value", "unit"],
+          "properties": { "value": { "type": "number" }, "unit": { "enum": ["px", "rem"] } }
+        }
+      ]
+    },
+    "dimensionToken": {
+      "type": "object",
+      "required": ["$value"],
+      "properties": { "$value": { "$ref": "#/$defs/dimension" } }
+    },
+    "numberToken": {
+      "type": "object",
+      "required": ["$value"],
+      "properties": { "$value": { "type": "number" } }
+    },
+    "overrideMode": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          { "$ref": "#/$defs/colorToken" },
+          { "type": "object", "additionalProperties": { "$ref": "#/$defs/colorToken" } }
+        ]
+      }
+    }
+  },
+  "properties": {
+    "color": {
+      "type": "object",
+      "description": "Step groups are palettes. Alias tokens are colour roles: primary, danger, gray, and any extra colour (e.g. success).",
+      "additionalProperties": {
+        "anyOf": [{ "$ref": "#/$defs/stepGroup" }, { "$ref": "#/$defs/paletteRef" }]
+      }
+    },
+    "radius": {
+      "type": "object",
+      "properties": {
+        "sm": { "$ref": "#/$defs/dimensionToken" },
+        "md": { "$ref": "#/$defs/dimensionToken" },
+        "lg": { "$ref": "#/$defs/dimensionToken" }
+      }
+    },
+    "z": {
+      "type": "object",
+      "properties": {
+        "sticky": { "$ref": "#/$defs/numberToken" },
+        "modal": { "$ref": "#/$defs/numberToken" },
+        "popover": { "$ref": "#/$defs/numberToken" },
+        "toast": { "$ref": "#/$defs/numberToken" },
+        "tooltip": { "$ref": "#/$defs/numberToken" }
+      }
+    },
+    "focus": {
+      "type": "object",
+      "properties": {
+        "width": { "$ref": "#/$defs/dimensionToken" },
+        "offset": { "$ref": "#/$defs/dimensionToken" }
+      }
+    },
+    "spacing": { "$ref": "#/$defs/dimensionToken" },
+    "font": {
+      "type": "object",
+      "properties": {
+        "sans": {
+          "type": "object",
+          "required": ["$value"],
+          "properties": {
+            "$value": {
+              "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+            }
+          }
+        }
+      }
+    },
+    "override": {
+      "type": "object",
+      "properties": {
+        "light": { "$ref": "#/$defs/overrideMode" },
+        "dark": { "$ref": "#/$defs/overrideMode" }
+      }
+    },
+    "$extensions": {
+      "type": "object",
+      "description": "Not read by tw-fuse: library-only theme data goes in extensions.<library> in tw-fuse.config.ts"
+    }
+  }
+}

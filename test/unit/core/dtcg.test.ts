@@ -1,0 +1,156 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { readDtcg } from '../../../src/core/dtcg.ts'
+
+const doc = JSON.parse(
+  readFileSync(new URL('../../fixtures/design.dtcg.json', import.meta.url), 'utf8'),
+)
+
+test('palettes, roles and sizes come out as a theme', () => {
+  const { theme, issues } = readDtcg(doc)
+  assert.deepEqual(issues, [])
+  const primary = theme.primary as Record<string, string>
+  assert.equal(primary['600'], '#155dfc') // from the DTCG colour object
+  assert.equal(primary['50'], '#eff6ff') // from a hex string
+  assert.equal(theme.danger, 'rose') // not in the file: a Tailwind palette name
+  assert.deepEqual(theme.colors, { success: 'emerald' })
+  assert.deepEqual(theme.radius, { md: 8, lg: 12 }) // 0.75rem = 12px
+  assert.deepEqual(theme.z, { modal: 1400 })
+  assert.equal(theme.font, 'Inter, "Helvetica Neue", sans-serif')
+  assert.deepEqual(theme.override, { dark: { mutedForeground: 'gray.300' } })
+})
+
+test('a step group without an alias is a palette, not a colour role', () => {
+  const { theme } = readDtcg(doc)
+  assert.equal((theme.colors ?? {}).brand, undefined)
+})
+
+test('an unsupported dimension unit is an error at its path', () => {
+  const { issues } = readDtcg({
+    radius: { md: { $type: 'dimension', $value: { value: 1, unit: 'em' } } },
+  })
+  assert.equal(issues[0]?.path, 'radius.md')
+})
+
+test('a JSON Pointer $ref is refused', () => {
+  const { issues } = readDtcg({ color: { primary: { $ref: '#/color/brand' } } })
+  assert.match(issues[0]?.message ?? '', /\{alias\}/)
+})
+
+test('a non-sRGB colour is refused', () => {
+  const { issues } = readDtcg({
+    color: {
+      $type: 'color',
+      primary: { 500: { $value: { colorSpace: 'display-p3', components: [0, 0, 1] } } },
+    },
+  })
+  assert.match(issues[0]?.message ?? '', /sRGB only/)
+})
+
+const scaleWith = (value: unknown) => ({ color: { primary: { 600: { $value: value } } } })
+
+test('colour objects: sRGB components become hex; another colour space, alpha or a bad value is an error', () => {
+  const ok = readDtcg(scaleWith({ colorSpace: 'srgb', components: [1, 0, 0.5] }))
+  assert.equal((ok.theme.primary as Record<string, string>)['600'], '#ff0080')
+  assert.match(
+    readDtcg(scaleWith({ colorSpace: 'display-p3', components: [1, 0, 0] })).issues[0].message,
+    /sRGB only/,
+  )
+  assert.match(
+    readDtcg(scaleWith({ colorSpace: 'srgb', components: [1, 0, 0], alpha: 0.5 })).issues[0]
+      .message,
+    /alpha/,
+  )
+  assert.match(readDtcg(scaleWith(42)).issues[0].message, /expected a #rrggbb string/)
+})
+
+test('focus and spacing take px or rem; anything else is an error', () => {
+  const { theme, issues } = readDtcg({
+    focus: { width: { $value: '3px' }, offset: { $value: '0.125rem' } },
+    spacing: { $value: { value: 4, unit: 'px' } },
+  })
+  assert.deepEqual(issues, [])
+  assert.deepEqual(theme.focus, { width: 3, offset: 2 })
+  assert.equal(theme.spacing, 4)
+  const bad = readDtcg({ focus: { width: { $value: '3em' } }, spacing: { $value: 'wide' } })
+  assert.deepEqual(
+    bad.issues.map(i => i.path),
+    ['focus.width', 'spacing'],
+  )
+  assert.equal(bad.theme.spacing, undefined)
+})
+
+test('an override can set one step of a colour set, by alias or by value', () => {
+  const { theme } = readDtcg({
+    override: {
+      light: {
+        primary: {
+          DEFAULT: { $value: '{color.indigo.700}' },
+          hover: { $value: '#111111' },
+          active: { $value: 42 },
+        },
+      },
+    },
+  })
+  assert.deepEqual(theme.override, {
+    light: { primary: { DEFAULT: 'indigo.700', hover: '#111111' } },
+  })
+})
+
+test('readDtcg lists every issue in file order, and gives the same result twice', () => {
+  const file = {
+    color: { primary: { $value: 5 }, $ref: 'x' },
+    radius: { xl: { $value: '1px' }, sm: { $value: '1em' } },
+    z: { modal: { $value: 'a' } },
+    focus: { width: { $value: '2pt' } },
+    spacing: { $value: 'x' },
+    override: { dark: { border: { $value: { colorSpace: 'p3' } } } },
+  }
+  const first = readDtcg(file)
+  assert.deepEqual(
+    first.issues.map(issue => issue.path),
+    [
+      'color',
+      'color.primary',
+      'radius.xl',
+      'radius.sm',
+      'z.modal',
+      'focus.width',
+      'spacing',
+      'override.dark.border',
+    ],
+  )
+  assert.deepEqual(readDtcg(file), first)
+  assert.deepEqual(readDtcg(doc), readDtcg(doc))
+})
+
+test('a colour object without hex or three components, a bare number as a dimension, or a file that is not an object is an error', () => {
+  const issues = readDtcg({
+    color: { primary: { $value: { colorSpace: 'srgb', components: [1, 0] } } },
+    spacing: { $value: 4 },
+  }).issues
+  assert.deepEqual(
+    issues.map(issue => [issue.path, issue.message]),
+    [
+      ['color.primary', 'expected {color.<palette>} or a Tailwind palette name'],
+      ['spacing', 'expected a dimension in px or rem'],
+    ],
+  )
+  const steps = readDtcg({
+    color: { primary: { 500: { $value: { colorSpace: 'srgb', components: [1, 0] } } } },
+  }).issues
+  assert.deepEqual(
+    steps.map(issue => issue.path),
+    ['color.primary.500'],
+  )
+  assert.deepEqual(readDtcg([1, 2]).issues, [
+    { level: 'error', path: '', message: 'the DTCG file must be a JSON object' },
+  ])
+})
+
+test('an override set name that is not a token is skipped', () => {
+  const read = readDtcg({ override: { light: { primary: { subtle: 'plain' } } } })
+  assert.deepEqual(read.theme.override, { light: { primary: {} } })
+  assert.deepEqual(read.issues, [])
+})

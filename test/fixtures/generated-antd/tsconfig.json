@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [],
+    "jsx": "react-jsx",
+    "paths": {
+      "tw-fuse/react": [
+        "./react-stub.d.ts"
+      ]
+    },
+    "allowImportingTsExtensions": true
+  },
+  "files": [
+    "react-stub.d.ts",
+    "theme.ts",
+    "usage.ts"
+  ]
+}

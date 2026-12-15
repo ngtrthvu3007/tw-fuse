@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "lib": ["ES2023", "DOM", "DOM.Iterable"], "module": "esnext", "moduleResolution": "bundler",
+    "jsx": "react-jsx", "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true,
+    "types": ["vite/client"],
+    "paths": {
+      "tw-fuse/react": ["../../../../src/runtime/react.ts"],
+      "tw-fuse/antd": ["../../../../src/adapters/antd/provider.tsx"],
+      "tw-fuse/mui": ["../../../../src/adapters/mui/provider.tsx"],
+      "tw-fuse/mantine": ["../../../../src/adapters/mantine/provider.tsx"],
+      "tw-fuse/chakra": ["../../../../src/adapters/chakra/provider.tsx"]
+    }
+  },
+  "include": ["src"]
+}

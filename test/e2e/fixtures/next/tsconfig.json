@@ -1,0 +1,69 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "incremental": false,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "tw-fuse/next": [
+        "../../../../src/runtime/mode-script.tsx"
+      ],
+      "tw-fuse/react": [
+        "../../../../src/runtime/react.ts"
+      ],
+      "tw-fuse/antd": [
+        "../../../../src/adapters/antd/provider.tsx"
+      ],
+      "tw-fuse/antd/next": [
+        "../../../../src/adapters/antd/next.tsx"
+      ],
+      "tw-fuse/mui": [
+        "../../../../src/adapters/mui/provider.tsx"
+      ],
+      "tw-fuse/mui/next": [
+        "../../../../src/adapters/mui/next.tsx"
+      ],
+      "tw-fuse/mantine": [
+        "../../../../src/adapters/mantine/provider.tsx"
+      ],
+      "tw-fuse/mantine/next": [
+        "../../../../src/adapters/mantine/next.tsx"
+      ],
+      "tw-fuse/chakra": [
+        "../../../../src/adapters/chakra/provider.tsx"
+      ],
+      "tw-fuse/chakra/next": [
+        "../../../../src/adapters/chakra/next.tsx"
+      ]
+    },
+    "allowJs": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "app",
+    "tw-fuse",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

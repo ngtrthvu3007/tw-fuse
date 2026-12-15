@@ -1,0 +1,217 @@
+// init against a fake project: checks, config, install, generate, the CSS entry, the provider step
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { init } from '../../../src/cli/index.ts'
+import { fakeAdapter } from '../../helpers/fake-adapter.ts'
+import { fakeContext, type FakeOptions } from '../../helpers/fake-context.ts'
+
+const CSS_ENTRY = '/app/src/index.css'
+const PLAIN_CSS = '@import "tailwindcss";\n\nbody { margin: 0 }\n'
+const CONFIG = '/app/tw-fuse.config.ts'
+
+function setup(opts: FakeOptions & { css?: Record<string, string> } = {}) {
+  const css = opts.css ?? { [CSS_ENTRY]: PLAIN_CSS }
+  return fakeContext({ ...opts, files: { ...css, ...opts.files } })
+}
+
+test('init sets everything up: config, install, generated files, the CSS entry, then the provider step', async () => {
+  const p = setup({ files: { '/app/src/main.tsx': '// root' } })
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd', primary: 'indigo' }), 0)
+  assert.match(p.files.get(CONFIG)!, /library: 'antd'/)
+  assert.match(p.files.get(CONFIG)!, /primary: 'indigo'/)
+  assert.match(p.text(), /npm install antd@\^6 @ant-design\/cssinjs@\^2 tw-fuse@\^0\.1\.0/)
+  assert.deepEqual(p.runs, [])
+  assert.ok(p.files.has('/app/tw-fuse/theme.ts'))
+  assert.equal(p.files.get(CSS_ENTRY), '@import "../tw-fuse/tw-fuse.css";\n\nbody { margin: 0 }\n')
+  assert.match(
+    p.text(),
+    /✔ src\/index\.css: @import "tailwindcss"; → @import "\.\.\/tw-fuse\/tw-fuse\.css";/,
+  )
+  assert.match(p.text(), /src\/main\.tsx/)
+  assert.match(p.text(), /import \{ FuseProvider \} from '\.\.\/tw-fuse\/provider'/)
+  assert.doesNotMatch(p.text(), /Add once/)
+  assert.doesNotMatch(p.text(), /not installed/)
+})
+
+test('tw-fuse already in package.json is not installed again', async () => {
+  const p = setup({ deps: { tailwindcss: '^4.3.5', 'tw-fuse': '^0.1.0' } })
+  assert.equal(await init(p.dir, p.ctx, { library: 'mui' }), 0)
+  assert.match(
+    p.text(),
+    /npm install @mui\/material@\^9 @emotion\/react@\^11 @emotion\/styled@\^11\n/,
+  )
+  assert.doesNotMatch(p.text(), /tw-fuse@/)
+})
+
+test('Tailwind installed but not in package.json stops before anything is written', async () => {
+  const p = setup({ deps: { react: '^19' } })
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 1)
+  assert.match(p.text(), /tailwindcss is not in package\.json/)
+  assert.equal(p.files.get(CONFIG), undefined)
+})
+
+test('no CSS file imports tailwindcss: stop and say Tailwind is not set up', async () => {
+  const p = setup({ css: { '/app/src/index.css': 'body { margin: 0 }\n' } })
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 1)
+  assert.match(p.text(), /no CSS file imports tailwindcss/)
+  assert.match(p.text(), /tailwindcss\.com\/docs\/installation/)
+  assert.equal(p.files.get(CONFIG), undefined)
+})
+
+test('several CSS entries: stop without a terminal, --css picks one, a terminal asks', async () => {
+  const css = { '/app/src/a.css': PLAIN_CSS, '/app/src/b.css': PLAIN_CSS }
+  const noTerminal = setup({ css, io: { isTTY: false } })
+  assert.equal(await init(noTerminal.dir, noTerminal.ctx, { library: 'antd' }), 1)
+  assert.match(noTerminal.text(), /src\/a\.css, src\/b\.css: pass --css <path>/)
+  assert.equal(noTerminal.files.get(CONFIG), undefined)
+
+  const flag = setup({ css })
+  assert.equal(await init(flag.dir, flag.ctx, { library: 'antd', css: 'src/b.css' }), 0)
+  assert.match(flag.files.get('/app/src/b.css')!, /tw-fuse\.css/)
+  assert.equal(flag.files.get('/app/src/a.css'), PLAIN_CSS)
+
+  const asked = setup({ css, answers: ['2', ''] })
+  assert.equal(await init(asked.dir, asked.ctx, { library: 'antd' }), 0)
+  assert.match(asked.files.get('/app/src/b.css')!, /tw-fuse\.css/)
+})
+
+test('--css that is not a CSS entry stops', async () => {
+  const p = setup()
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd', css: 'src/missing.css' }), 1)
+  assert.match(p.text(), /src\/missing\.css does not import tailwindcss/)
+})
+
+test('an import with options is left alone, and init says why instead of asking to replace it', async () => {
+  const css = { [CSS_ENTRY]: '@import "tailwindcss" prefix(tw);\n' }
+  const p = setup({ css })
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 0)
+  assert.equal(p.files.get(CSS_ENTRY), '@import "tailwindcss" prefix(tw);\n')
+  assert.match(
+    p.text(),
+    /src\/index\.css: @import "tailwindcss" prefix\(tw\); has options tw-fuse does not support yet/,
+  )
+  assert.doesNotMatch(p.text(), /replace @import "tailwindcss" prefix/)
+})
+
+test('an existing config is refused and the CSS entry stays as it is', async () => {
+  const p = setup({ config: { library: 'antd' } })
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 1)
+  assert.match(p.text(), /already exists/)
+  assert.equal(p.files.get(CSS_ENTRY), PLAIN_CSS)
+})
+
+test('the provider step names the import path from a Next.js app/layout.tsx', async () => {
+  const p = setup({
+    css: { '/app/app/globals.css': PLAIN_CSS },
+    files: { '/app/app/layout.tsx': '// root' },
+  })
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 0)
+  assert.match(p.files.get('/app/app/globals.css')!, /@import "\.\.\/tw-fuse\/tw-fuse\.css";/)
+  assert.match(p.text(), /app\/layout\.tsx/)
+  assert.match(p.text(), /from '\.\.\/tw-fuse\/provider'/)
+})
+
+test('with no known root file the provider step names outDir', async () => {
+  const p = setup()
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 0)
+  assert.match(p.text(), /from '<path to>\/tw-fuse\/provider'/)
+})
+
+test('no terminal and no --library stops and asks for --library', async () => {
+  const p = setup({ io: { isTTY: false } })
+  assert.equal(await init(p.dir, p.ctx, {}), 1)
+  assert.match(p.text(), /--library/)
+})
+
+test('a terminal is asked for the library and the primary colour; Enter keeps blue', async () => {
+  const p = setup({ answers: ['chakra-ish', 'antd', ''] })
+  assert.equal(await init(p.dir, p.ctx, {}), 0)
+  assert.match(p.files.get(CONFIG)!, /library: 'antd'/)
+  assert.match(p.files.get(CONFIG)!, /primary: 'blue'/)
+})
+
+test('no terminal takes the default primary', async () => {
+  const p = setup({ io: { isTTY: false } })
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 0)
+  assert.match(p.files.get(CONFIG)!, /primary: 'blue'/)
+})
+
+test('init stops on an old Tailwind, an unknown library or a primary that is not a palette', async () => {
+  const old = setup({ tailwind: '3.4.1' })
+  assert.equal(await init(old.dir, old.ctx, { library: 'antd' }), 1)
+  const unknown = setup()
+  assert.equal(await init(unknown.dir, unknown.ctx, { library: 'bootstrap' }), 1)
+  assert.match(unknown.text(), /library must be one of antd, mui, mantine, chakra/)
+  const badPrimary = setup()
+  assert.equal(await init(badPrimary.dir, badPrimary.ctx, { library: 'antd', primary: 'indgo' }), 1)
+  assert.match(badPrimary.text(), /'indgo' is not a Tailwind palette/)
+  assert.equal(badPrimary.files.get(CONFIG), undefined)
+  assert.equal(badPrimary.files.get(CSS_ENTRY), PLAIN_CSS)
+})
+
+test('a failing install is reported, init still finishes and returns its exit code', async () => {
+  const p = setup({ io: { install: true, yes: true, run: async () => 2 } })
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 2)
+  assert.ok(p.files.has(join(p.dir, 'tw-fuse', 'theme.ts')))
+  assert.match(p.files.get(CSS_ENTRY)!, /tw-fuse\.css/)
+  assert.match(p.text(), /install failed: run it yourself/)
+})
+
+test('when generate fails after the config is written, init prints every step left', async () => {
+  const { adapter } = fakeAdapter()
+  const failing = {
+    ...adapter,
+    validate: () => [{ level: 'error' as const, path: 'theme.primary', message: 'not for fifth' }],
+  }
+  const p = setup()
+  const ctx = { ...p.ctx, adapters: { ...p.ctx.adapters, fifth: failing } }
+  assert.equal(await init(p.dir, ctx, { library: 'fifth' }), 1)
+  assert.equal(p.files.get(CSS_ENTRY), PLAIN_CSS)
+  assert.match(
+    p.text(),
+    /fix the errors above in tw-fuse\.config\.ts, then run npx tw-fuse generate/,
+  )
+  assert.match(
+    p.text(),
+    /src\/index\.css: replace @import "tailwindcss"; with @import "\.\.\/tw-fuse\/tw-fuse\.css";/,
+  )
+  assert.match(p.text(), /<FuseProvider>/)
+})
+
+test('the written config loads where tw-fuse is not installed yet (npx, --no-install)', async t => {
+  const p = setup()
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd', primary: 'teal' }), 0)
+  const folder = mkdtempSync(join(tmpdir(), 'tw-fuse-config-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const file = join(folder, 'tw-fuse.config.ts')
+  writeFileSync(file, p.files.get(CONFIG)!)
+  const loaded = await import(pathToFileURL(file).href)
+  assert.deepEqual(loaded.default, { library: 'antd', theme: { primary: 'teal' } })
+})
+
+test('a Next.js app gets ssr next and the Next.js companion packages', async () => {
+  const p = setup({
+    deps: { tailwindcss: '^4.3.5', next: '^16' },
+    css: { '/app/app/globals.css': PLAIN_CSS },
+    files: { '/app/app/layout.tsx': '// root' },
+  })
+  assert.equal(await init(p.dir, p.ctx, { library: 'mui' }), 0)
+  assert.match(p.files.get(CONFIG)!, /ssr: 'next'/)
+  assert.match(p.text(), /@mui\/material-nextjs@\^9/)
+  assert.match(p.files.get('/app/tw-fuse/provider.tsx')!, /tw-fuse\/mui\/next/)
+})
+
+test('a wrong answer to the CSS entry question is asked again, then stops with a message', async () => {
+  const css = { '/app/src/a.css': PLAIN_CSS, '/app/src/b.css': PLAIN_CSS }
+  const retried = setup({ css, answers: ['9', '1', ''] })
+  assert.equal(await init(retried.dir, retried.ctx, { library: 'antd' }), 0)
+  assert.match(retried.text(), /'9' is not one of 1, 2/)
+  assert.match(retried.files.get('/app/src/a.css')!, /tw-fuse\.css/)
+  const wrong = setup({ css, answers: ['x', 'y', 'z'] })
+  assert.equal(await init(wrong.dir, wrong.ctx, { library: 'antd' }), 1)
+  assert.match(wrong.text(), /✖ no CSS entry picked: pass --css <path>/)
+})

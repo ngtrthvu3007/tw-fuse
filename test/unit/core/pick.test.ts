@@ -1,0 +1,128 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { parseTailwindTheme } from '../../../src/core/palettes.ts'
+import { pageColors, pickColorSet, pickNeutral, stepOrder } from '../../../src/core/pick.ts'
+import { STEPS, type Scale } from '../../../src/types.ts'
+
+const { palettes } = parseTailwindTheme(
+  readFileSync(new URL('../../fixtures/tailwind-theme.css', import.meta.url), 'utf8'),
+)
+const gray = palettes.gray
+const light = pageColors(gray, 'light')
+const dark = pageColors(gray, 'dark')
+
+test('stepOrder: closest to 500 first, ties go away from the surface', () => {
+  assert.deepEqual(stepOrder('light'), [
+    '500',
+    '600',
+    '400',
+    '700',
+    '300',
+    '800',
+    '200',
+    '900',
+    '100',
+    '950',
+    '50',
+  ])
+  assert.deepEqual(stepOrder('dark'), [
+    '500',
+    '400',
+    '600',
+    '300',
+    '700',
+    '200',
+    '800',
+    '100',
+    '900',
+    '50',
+    '950',
+  ])
+})
+
+test('pageColors: light = gray-50 + white, dark = gray-950 + gray-900', () => {
+  assert.deepEqual(light, { background: '#f9fafb', surface: '#ffffff' })
+  assert.deepEqual(dark, { background: '#030712', surface: '#101828' })
+})
+
+test('blue in light: 600 + white, hover / active one and two steps darker', () => {
+  const r = pickColorSet(palettes.blue, 'light', light)
+  assert.equal(r?.step, '600')
+  assert.deepEqual(r?.set, {
+    DEFAULT: '#155dfc',
+    foreground: '#ffffff',
+    hover: '#1447e6',
+    active: '#193cb8',
+    subtle: '#eff6ff',
+  })
+})
+
+test('blue in dark: 400 + blue-950, hover / active lighter', () => {
+  const r = pickColorSet(palettes.blue, 'dark', dark)
+  assert.equal(r?.step, '400')
+  assert.deepEqual(r?.set, {
+    DEFAULT: '#51a2ff',
+    foreground: '#162456',
+    hover: '#8ec5ff',
+    active: '#bedbff',
+    subtle: '#162456',
+  })
+})
+
+test('red: 600 + white in light, 400 + red-950 in dark', () => {
+  const l = pickColorSet(palettes.red, 'light', light)
+  const d = pickColorSet(palettes.red, 'dark', dark)
+  assert.equal(l?.step, '600')
+  assert.equal(l?.set.foreground, '#ffffff')
+  assert.equal(d?.step, '400')
+  assert.equal(d?.set.foreground, '#460809')
+})
+
+test('indigo in dark: 500 + white passes on the page but its hover fails, so 400 + indigo-950', () => {
+  const r = pickColorSet(palettes.indigo, 'dark', dark)
+  assert.equal(r?.step, '400')
+  assert.equal(r?.set.foreground, palettes.indigo['950'])
+})
+
+test('yellow in light: 700 + white', () => {
+  const r = pickColorSet(palettes.yellow, 'light', light)
+  assert.equal(r?.step, '700')
+  assert.equal(r?.set.foreground, '#ffffff')
+})
+
+test('a scale with no readable step gives null', () => {
+  const pale = Object.fromEntries(STEPS.map(s => [s, '#fef9c3'])) as Scale
+  assert.equal(pickColorSet(pale, 'light', light), null)
+})
+
+test('gray neutrals in light', () => {
+  const r = pickNeutral(gray, 'light')
+  assert.equal(r?.steps.mutedForeground, '600')
+  assert.equal(r?.steps.input, '500')
+  assert.deepEqual(r?.neutral, {
+    background: '#f9fafb',
+    surface: '#ffffff',
+    foreground: '#101828',
+    muted: '#f3f4f6',
+    mutedForeground: '#4a5565',
+    border: '#e5e7eb',
+    input: '#6a7282',
+    disabledForeground: '#99a1af',
+  })
+})
+
+test('gray neutrals in dark', () => {
+  const r = pickNeutral(gray, 'dark')
+  assert.equal(r?.steps.mutedForeground, '400')
+  assert.deepEqual(r?.neutral, {
+    background: '#030712',
+    surface: '#101828',
+    foreground: '#f9fafb',
+    muted: '#1e2939',
+    mutedForeground: '#99a1af',
+    border: '#1e2939',
+    input: '#6a7282',
+    disabledForeground: '#4a5565',
+  })
+})

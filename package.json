@@ -1,0 +1,184 @@
+{
+  "name": "tw-fuse",
+  "version": "0.1.0",
+  "description": "One config for Tailwind v4 and antd / MUI / Mantine / Chakra UI: matched tokens, layer order, dark mode, useTheme / useToken",
+  "license": "MIT",
+  "author": "ngtrthvu3007",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ngtrthvu3007/tw-fuse.git"
+  },
+  "homepage": "https://github.com/ngtrthvu3007/tw-fuse#readme",
+  "bugs": {
+    "url": "https://github.com/ngtrthvu3007/tw-fuse/issues"
+  },
+  "keywords": [
+    "tailwindcss",
+    "antd",
+    "mui",
+    "mantine",
+    "chakra-ui",
+    "design-tokens",
+    "dark-mode",
+    "theme"
+  ],
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "tw-fuse": "./dist/cli/main.js"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/runtime/react.d.ts",
+      "default": "./dist/runtime/react.js"
+    },
+    "./next": {
+      "types": "./dist/runtime/mode-script.d.ts",
+      "default": "./dist/runtime/mode-script.js"
+    },
+    "./antd": {
+      "types": "./dist/adapters/antd/provider.d.ts",
+      "default": "./dist/adapters/antd/provider.js"
+    },
+    "./antd/next": {
+      "types": "./dist/adapters/antd/next.d.ts",
+      "default": "./dist/adapters/antd/next.js"
+    },
+    "./mui": {
+      "types": "./dist/adapters/mui/provider.d.ts",
+      "default": "./dist/adapters/mui/provider.js"
+    },
+    "./mui/next": {
+      "types": "./dist/adapters/mui/next.d.ts",
+      "default": "./dist/adapters/mui/next.js"
+    },
+    "./mantine": {
+      "types": "./dist/adapters/mantine/provider.d.ts",
+      "default": "./dist/adapters/mantine/provider.js"
+    },
+    "./mantine/next": {
+      "types": "./dist/adapters/mantine/next.d.ts",
+      "default": "./dist/adapters/mantine/next.js"
+    },
+    "./chakra": {
+      "types": "./dist/adapters/chakra/provider.d.ts",
+      "default": "./dist/adapters/chakra/provider.js"
+    },
+    "./chakra/next": {
+      "types": "./dist/adapters/chakra/next.d.ts",
+      "default": "./dist/adapters/chakra/next.js"
+    }
+  },
+  "scripts": {
+    "codegen": "node scripts/codegen.ts",
+    "pretest": "node scripts/codegen.ts",
+    "pretypecheck": "node scripts/codegen.ts",
+    "prebuild": "node scripts/codegen.ts",
+    "test": "node --test \"test/unit/**/*.test.ts\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/**/*.tsx\" --test-coverage-exclude=\"src/**/*.gen.ts\" --test-coverage-lines=100 \"test/unit/**/*.test.ts\"",
+    "precoverage": "node scripts/codegen.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "build": "tsdown",
+    "prepack": "npm run build",
+    "e2e": "node test/e2e/run.ts",
+    "size": "npm run build && node scripts/size.ts"
+  },
+  "peerDependencies": {
+    "@ant-design/cssinjs": "^2",
+    "@ant-design/nextjs-registry": "^1",
+    "@chakra-ui/react": "^3",
+    "@emotion/cache": "^11",
+    "@emotion/react": "^11",
+    "@emotion/styled": "^11",
+    "@mantine/core": "^9",
+    "@mantine/hooks": "^9",
+    "@mui/material": "^9",
+    "@mui/material-nextjs": "^9",
+    "antd": "^6",
+    "next": "^16",
+    "react": "^19",
+    "tailwindcss": "^4"
+  },
+  "peerDependenciesMeta": {
+    "antd": {
+      "optional": true
+    },
+    "@ant-design/cssinjs": {
+      "optional": true
+    },
+    "@mui/material": {
+      "optional": true
+    },
+    "@emotion/react": {
+      "optional": true
+    },
+    "@emotion/styled": {
+      "optional": true
+    },
+    "@mantine/core": {
+      "optional": true
+    },
+    "@mantine/hooks": {
+      "optional": true
+    },
+    "@chakra-ui/react": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    },
+    "@ant-design/nextjs-registry": {
+      "optional": true
+    },
+    "@mui/material-nextjs": {
+      "optional": true
+    },
+    "@emotion/cache": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@ant-design/cssinjs": "^2.2.0",
+    "@ant-design/nextjs-registry": "^1.3.0",
+    "@biomejs/biome": "2.6.10",
+    "@chakra-ui/react": "^3.38.0",
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mantine/core": "^9.8.3",
+    "@mantine/hooks": "^9.8.3",
+    "@mui/material": "^9.6.0",
+    "@mui/material-nextjs": "^9.6.0",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "antd": "^6.7.2",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rolldown": "^1.4.0",
+    "tailwindcss": "^4.3.5",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
