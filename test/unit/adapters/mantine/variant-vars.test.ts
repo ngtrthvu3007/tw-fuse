@@ -33,13 +33,16 @@ test('text on a filled colour is its foreground; a colour of Mantine or a single
   const textOn = filledText(['primary', 'danger', 'gray', 'dark'], 'primary')
   assert.equal(textOn('danger'), 'var(--fuse-danger-foreground)')
   assert.equal(textOn(undefined), 'var(--fuse-primary-foreground)')
-  for (const color of ['grape', 'danger.3', '#ff0000', 'gray']) {
+  assert.equal(textOn('gray'), 'var(--fuse-background)')
+  for (const color of ['grape', 'danger.3', '#ff0000', 'dark']) {
     assert.equal(textOn(color), undefined, color)
   }
 })
 
 test('components that compute their own text on a fill read the foreground, unless told otherwise', () => {
-  const { Indicator, Checkbox } = filledTextVars(filledText(['primary', 'danger'], 'primary'))
+  const { Indicator, Checkbox, SegmentedControl, Switch } = filledTextVars(
+    filledText(['primary', 'danger'], 'primary'),
+  )
   const varsOf = (component: typeof Checkbox, props: object) => component.vars({}, props)
   assert.deepEqual(varsOf(Indicator, { color: 'danger' }), {
     root: { '--indicator-text-color': 'var(--fuse-danger-foreground)' },
@@ -47,7 +50,23 @@ test('components that compute their own text on a fill read the foreground, unle
   assert.deepEqual(varsOf(Checkbox, {}), {
     root: { '--checkbox-icon-color': 'var(--fuse-primary-foreground)' },
   })
-  for (const props of [{ iconColor: 'red' }, { variant: 'outline' }, { color: 'grape' }]) {
+  // the bridge CSS reads this one; a segment without a colour is a plain surface
+  assert.deepEqual(varsOf(Switch, {}), {
+    root: { '--fuse-on-color': 'var(--fuse-primary-foreground)' },
+  })
+  assert.deepEqual(varsOf(SegmentedControl, {}), {})
+  assert.notDeepEqual(varsOf(SegmentedControl, { color: 'danger' }), {})
+  for (const props of [{ iconColor: 'red' }, { variant: 'light' }, { color: 'grape' }]) {
     assert.deepEqual(varsOf(Checkbox, props), {}, JSON.stringify(props))
   }
+})
+
+test('the tick of an outlined checkbox or radio takes the colour of its box', () => {
+  const { Checkbox, Radio } = filledTextVars(filledText(['primary'], 'primary'))
+  assert.deepEqual(Checkbox.vars({}, { variant: 'outline' }), {
+    root: { '--checkbox-icon-color': 'var(--checkbox-color)' },
+  })
+  assert.deepEqual(Radio.vars({}, { variant: 'outline' }), {
+    root: { '--radio-icon-color': 'var(--radio-color)' },
+  })
 })

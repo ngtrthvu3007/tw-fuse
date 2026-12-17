@@ -11,6 +11,7 @@ import {
 import { TokenProvider, readMode } from '../../runtime/index.ts'
 import type { Mode, Tokens } from '../../types.ts'
 import { merge, type Plain } from './merge.ts'
+import { COMPONENT_OVERRIDES } from './overrides.ts'
 import type { MuiTheme } from './shape.ts'
 
 export type { MuiTheme } from './shape.ts'
@@ -70,30 +71,7 @@ export function MuiThemeLayer({
       spacing: theme.spacing,
       typography: { fontFamily: theme.fontFamily },
       zIndex: theme.zIndex,
-      // MUI draws these from fixed alphas / lighten(divider) rather than the palette, and shows
-      // keyboard focus as a ripple only
-      components: {
-        MuiOutlinedInput: {
-          styleOverrides: {
-            root: { backgroundColor: 'var(--fuse-surface)' },
-            notchedOutline: { borderColor: 'var(--fuse-input)' },
-          },
-        },
-        // in dark mode MUI lightens a raised surface (Dialog, Menu) with a white gradient: the surface
-        // token is what the text colours were picked for
-        MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
-        MuiTableCell: { styleOverrides: { root: { borderBottomColor: 'var(--fuse-border)' } } },
-        MuiButtonBase: {
-          styleOverrides: {
-            root: {
-              '&.Mui-focusVisible': {
-                outline: 'var(--fuse-focus-width) solid var(--fuse-ring)',
-                outlineOffset: 'var(--fuse-focus-offset)',
-              },
-            },
-          },
-        },
-      },
+      components: COMPONENT_OVERRIDES,
     }
     // the user's options first, ours last: ours wins only on the keys it sets
     return createTheme(

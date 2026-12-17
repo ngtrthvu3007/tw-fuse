@@ -15,6 +15,8 @@ const STATUS_SLOTS = {
 // antd draws white text with colorTextLightSolid on surfaces that stay dark in both modes (and on the
 // Avatar, below); the global token is primary's foreground, which is dark in dark mode
 const ALWAYS_DARK_SURFACES = ['Tooltip', 'Layout', 'Image', 'Upload', 'Spin', 'BackTop']
+// they draw a checkbox from their own tokens
+const CHECKBOX_OWNERS = ['Checkbox', 'Tree', 'TreeSelect', 'Cascader']
 // and on the danger fill (Badge count, Dropdown danger item)
 const DANGER_SURFACES = ['Badge', 'Dropdown']
 
@@ -82,19 +84,23 @@ const statusSlot = (slot: string, set: ColorSet) => ({
   [`${slot}Bg`]: set.subtle,
 })
 
-const statusSlots = (sets: ModeColors['sets']) =>
-  Object.assign(
+// antd's info is its primary blue (Progress, Tag and Badge read it): without one it follows primary
+const statusSlots = ({ info, ...sets }: ModeColors['sets']) => {
+  const statuses: Record<string, ColorSet> = { ...sets, info: info ?? sets.primary }
+  return Object.assign(
     {},
     ...Object.entries(STATUS_SLOTS)
-      .filter(([name]) => sets[name])
-      .map(([name, slot]) => statusSlot(slot, sets[name])),
+      .filter(([name]) => statuses[name])
+      .map(([name, slot]) => statusSlot(slot, statuses[name])),
   )
+}
 
 const textSlots = ({ neutral, sets }: ModeColors) => ({
   colorLink: sets.primary.DEFAULT,
   colorLinkHover: sets.primary.hover,
   colorLinkActive: sets.primary.active,
   colorTextPlaceholder: neutral.mutedForeground,
+  colorTextTertiary: neutral.mutedForeground,
   colorTextDescription: neutral.mutedForeground,
   // antd has one text colour for every solid fill: primary's, fixed below for the other fills
   colorTextLightSolid: sets.primary.foreground,
@@ -111,7 +117,16 @@ function avatarFill(tokens: ResolvedTokens): string {
   return gray[step ?? '950']
 }
 
-function componentTokens({ neutral, sets }: ModeColors, avatar: string) {
+// The track of a Switch that is off: it stands out on the page, and its text (antd has one colour for
+// both states) is readable
+const switchTrack = ({ neutral, sets }: ModeColors) =>
+  contrast(sets.primary.foreground, neutral.input) >= MIN_TEXT_CONTRAST
+    ? neutral.input
+    : neutral.mutedForeground
+
+function componentTokens(tokens: ResolvedTokens, mode: Mode) {
+  const { neutral, sets } = tokens.color[mode]
+  const dangerOnDark = tokens.color.dark.sets.danger
   const solid = (names: string[], color: string) =>
     Object.fromEntries(names.map(name => [name, { colorTextLightSolid: color }]))
 
@@ -123,11 +138,20 @@ function componentTokens({ neutral, sets }: ModeColors, avatar: string) {
       colorTextLightSolid: WHITE,
       darkItemSelectedColor: sets.primary.foreground,
       darkDangerItemSelectedColor: sets.danger.foreground,
+      // at rest it is text on the dark menu, in light mode too
+      darkDangerItemColor: dangerOnDark.DEFAULT,
+      darkDangerItemHoverColor: dangerOnDark.hover,
     },
-    Avatar: { colorTextLightSolid: WHITE, colorTextPlaceholder: avatar },
+    Avatar: { colorTextLightSolid: WHITE, colorTextPlaceholder: avatarFill(tokens) },
     Button: { dangerColor: sets.danger.foreground },
     // the track is drawn on the page: colorBgLayout would make it invisible
     Segmented: { trackBg: neutral.muted },
+    Switch: { colorTextQuaternary: switchTrack(tokens.color[mode]) },
+    // antd's white as text on a fill, inside the bar
+    Progress: { colorWhite: (sets.info ?? sets.primary).foreground },
+    ...Object.fromEntries(
+      CHECKBOX_OWNERS.map(name => [name, { borderRadiusSM: checkboxRadius(tokens.radius) }]),
+    ),
   }
 }
 
@@ -142,10 +166,7 @@ export function translateAntd(tokens: ResolvedTokens): AntdTheme {
         ...statusSlots(colors.sets),
         ...textSlots(colors),
       },
-      components: {
-        ...componentTokens(colors, avatarFill(tokens)),
-        Checkbox: { borderRadiusSM: checkboxRadius(tokens.radius) },
-      },
+      components: componentTokens(tokens, mode),
     }
   }
 

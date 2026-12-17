@@ -4,9 +4,13 @@ export const MANTINE_DARK = 'dark'
 export const MANTINE_GRAY = 'gray'
 const MANTINE_OWN = new Set([MANTINE_DARK, MANTINE_GRAY])
 const HOVER_TINT = '12%'
+// the step Mantine writes a colour with when there is no variant (a Menu item)
+const TEXT_SHADE = '6'
 
-// The default Avatar and gray badges: no --fuse-gray to read, so a neutral fill that shows on the page
-const GRAY_LIGHT = {
+// Gray avatars, badges and buttons: no --fuse-gray to read, so neutral fills that show on the page
+const GRAY_VARIANTS = {
+  '--mantine-color-gray-filled': 'var(--fuse-muted-foreground)',
+  '--mantine-color-gray-filled-hover': 'var(--fuse-foreground)',
   '--mantine-color-gray-light': 'var(--fuse-border)',
   '--mantine-color-gray-light-hover': 'var(--fuse-muted)',
   '--mantine-color-gray-light-color': 'var(--fuse-foreground)',
@@ -23,6 +27,7 @@ export function variantVars(colors: string[]): Record<string, string> {
       return [
         // the token, not the tuple shade: primaryShade is primary's step, and an override reaches it
         [`${name}-filled`, token],
+        [`${name}-${TEXT_SHADE}`, token],
         [`${name}-filled-hover`, `var(--fuse-${color}-hover)`],
         [`${name}-light`, subtle],
         [`${name}-light-hover`, `color-mix(in srgb, ${token} ${HOVER_TINT}, ${subtle})`],
@@ -33,7 +38,7 @@ export function variantVars(colors: string[]): Record<string, string> {
     }),
   )
 
-  return { ...GRAY_LIGHT, ...ofColors }
+  return { ...GRAY_VARIANTS, ...ofColors }
 }
 
 type TextOn = (color: string | undefined) => string | undefined
@@ -42,10 +47,15 @@ type TextOn = (color: string | undefined) => string | undefined
 // undefined for a colour that is not the theme's, or one step of it ('danger.3')
 export const filledText =
   (colors: string[], primaryColor: string): TextOn =>
-  (color = primaryColor) =>
-    colors.includes(color) && !MANTINE_OWN.has(color)
+  (color = primaryColor) => {
+    if (color === MANTINE_GRAY) {
+      return 'var(--fuse-background)'
+    }
+
+    return colors.includes(color) && color !== MANTINE_DARK
       ? `var(--fuse-${color}-foreground)`
       : undefined
+  }
 
 // The components that compute it themselves instead of asking the theme's variantColorResolver
 const FILLED_TEXT_VARS = {
@@ -54,6 +64,9 @@ const FILLED_TEXT_VARS = {
   PaginationRoot: 'pagination-active',
   Radio: 'radio-icon',
   Stepper: 'stepper-icon',
+  // read by the bridge CSS: Mantine has no variable of its own for these two
+  SegmentedControl: 'fuse-on',
+  Switch: 'fuse-on',
   Tabs: 'tabs-text',
   Timeline: 'tl-icon',
 }
@@ -67,7 +80,17 @@ export const filledTextVars = (textOn: TextOn) =>
       name,
       {
         vars: (_theme, { color, iconColor, variant }) => {
-          const text = iconColor || variant === 'outline' ? undefined : textOn(color)
+          // the tick of an outlined box is drawn on the page, in the box's own colour
+          if (variant === 'outline' && variable.endsWith('-icon') && !iconColor) {
+            return {
+              root: { [`--${variable}-color`]: `var(--${variable.replace('-icon', '')}-color)` },
+            }
+          }
+
+          // a light box has its own text, and without a colour the active segment is a plain surface
+          const isFill = variant !== 'outline' && variant !== 'light'
+          const plain = name === 'SegmentedControl' && !color
+          const text = isFill && !plain && !iconColor ? textOn(color) : undefined
           return text ? { root: { [`--${variable}-color`]: text } } : {}
         },
       },

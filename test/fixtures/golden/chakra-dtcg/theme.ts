@@ -187,6 +187,130 @@ export const theme = {
   },
   "semanticTokens": {
     "colors": {
+      "red": {
+        "solid": {
+          "value": {
+            "_light": "#c70036",
+            "_dark": "#ff637e"
+          }
+        },
+        "contrast": {
+          "value": {
+            "_light": "#ffffff",
+            "_dark": "#4d0218"
+          }
+        },
+        "fg": {
+          "value": {
+            "_light": "#c70036",
+            "_dark": "#ff637e"
+          }
+        },
+        "muted": {
+          "value": {
+            "_light": "#fff1f2",
+            "_dark": "#4d0218"
+          }
+        },
+        "subtle": {
+          "value": {
+            "_light": "#fff1f2",
+            "_dark": "#4d0218"
+          }
+        },
+        "emphasized": {
+          "value": {
+            "_light": "#ffccd3",
+            "_dark": "#a50036"
+          }
+        },
+        "focusRing": {
+          "value": {
+            "_light": "#155dfc",
+            "_dark": "#51a2ff"
+          }
+        },
+        "border": {
+          "value": {
+            "_light": "#c70036",
+            "_dark": "#ff637e"
+          }
+        },
+        "hover": {
+          "value": {
+            "_light": "#a50036",
+            "_dark": "#ffa1ad"
+          }
+        },
+        "active": {
+          "value": {
+            "_light": "#8b0836",
+            "_dark": "#ffccd3"
+          }
+        }
+      },
+      "green": {
+        "solid": {
+          "value": {
+            "_light": "#007a55",
+            "_dark": "#00bc7d"
+          }
+        },
+        "contrast": {
+          "value": {
+            "_light": "#ffffff",
+            "_dark": "#002c22"
+          }
+        },
+        "fg": {
+          "value": {
+            "_light": "#007a55",
+            "_dark": "#00bc7d"
+          }
+        },
+        "muted": {
+          "value": {
+            "_light": "#ecfdf5",
+            "_dark": "#002c22"
+          }
+        },
+        "subtle": {
+          "value": {
+            "_light": "#ecfdf5",
+            "_dark": "#002c22"
+          }
+        },
+        "emphasized": {
+          "value": {
+            "_light": "#a4f4cf",
+            "_dark": "#006045"
+          }
+        },
+        "focusRing": {
+          "value": {
+            "_light": "#155dfc",
+            "_dark": "#51a2ff"
+          }
+        },
+        "border": {
+          "value": {
+            "_light": "#007a55",
+            "_dark": "#00bc7d"
+          }
+        },
+        "hover": {
+          "value": {
+            "_light": "#006045",
+            "_dark": "#00d492"
+          }
+        },
+        "active": {
+          "value": {
+            "_light": "#004f3b",
+            "_dark": "#5ee9b5"
+          }
+        }
+      },
       "primary": {
         "solid": {
           "value": {
@@ -220,8 +344,8 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#1447e6",
-            "_dark": "#8ec5ff"
+            "_light": "#bedbff",
+            "_dark": "#193cb8"
           }
         },
         "focusRing": {
@@ -282,8 +406,8 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#a50036",
-            "_dark": "#ffa1ad"
+            "_light": "#ffccd3",
+            "_dark": "#a50036"
           }
         },
         "focusRing": {
@@ -344,8 +468,8 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#006045",
-            "_dark": "#00d492"
+            "_light": "#a4f4cf",
+            "_dark": "#006045"
           }
         },
         "focusRing": {
@@ -391,6 +515,12 @@ export const theme = {
             "_light": "#f3f4f6",
             "_dark": "#1e2939"
           }
+        },
+        "emphasized": {
+          "value": {
+            "_light": "#e5e7eb",
+            "_dark": "#364153"
+          }
         }
       },
       "fg": {
@@ -406,10 +536,22 @@ export const theme = {
             "_dark": "#d1d5dc"
           }
         },
+        "subtle": {
+          "value": {
+            "_light": "#4a5565",
+            "_dark": "#d1d5dc"
+          }
+        },
         "error": {
           "value": {
             "_light": "#c70036",
             "_dark": "#ff637e"
+          }
+        },
+        "success": {
+          "value": {
+            "_light": "#007a55",
+            "_dark": "#00bc7d"
           }
         }
       },
@@ -577,4 +719,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 7f1a1b0b3122
+// tw-fuse 968e13b5e60e

@@ -1,5 +1,9 @@
 import type { Both, ChakraTheme } from './shape.ts'
-import { STEPS, type ResolvedTokens } from '../../types.ts'
+import { STEPS, type Mode, type ResolvedTokens, type Step } from '../../types.ts'
+
+// The palettes Chakra's Alert, Toast and invalid states ask for, by the role that fills them
+const STATUS_PALETTES = { danger: 'red', success: 'green', warning: 'orange', info: 'blue' }
+const STATUS_TEXT = ['success', 'warning', 'info']
 
 type Neutral = ResolvedTokens['color']['light']['neutral']
 type SetKey = keyof ResolvedTokens['color']['light']['sets'][string]
@@ -28,9 +32,19 @@ function rawTokens(tokens: ResolvedTokens, names: string[]): ChakraTheme['tokens
   }
 }
 
-function semanticColors(tokens: ResolvedTokens, names: string[]) {
-  const set = (name: string, key: SetKey) => both(mode => tokens.color[mode].sets[name][key])
-  const neutral = (key: keyof Neutral) => both(mode => tokens.color[mode].neutral[key])
+// one step from Chakra's tint, and from bg.muted: the chosen segment lies on that
+const TINT_STEPS = { light: '200', dark: '800' } as const
+const NEUTRAL_STEPS = { light: '200', dark: '700' } as const
+
+const colorReader = (tokens: ResolvedTokens) => ({
+  step: (name: string, steps: Record<Mode, Step>) =>
+    both(mode => tokens.palettes[tokens.palette[name]][steps[mode]]),
+  set: (name: string, key: SetKey) => both(mode => tokens.color[mode].sets[name][key]),
+  neutral: (key: keyof Neutral) => both(mode => tokens.color[mode].neutral[key]),
+})
+
+function palettes(tokens: ResolvedTokens, names: string[]) {
+  const { set, neutral, step } = colorReader(tokens)
   // Chakra's eight palette keys, filled from our five names, plus hover / active for the button
   // recipe
   const palette = (name: string) => ({
@@ -39,19 +53,42 @@ function semanticColors(tokens: ResolvedTokens, names: string[]) {
     fg: set(name, 'DEFAULT'),
     muted: set(name, 'subtle'),
     subtle: set(name, 'subtle'),
-    emphasized: set(name, 'hover'),
+    // a stronger tint, under text in the colour itself
+    emphasized: step(name, TINT_STEPS),
     focusRing: neutral('ring'),
     border: set(name, 'DEFAULT'),
     hover: set(name, 'hover'),
     active: set(name, 'active'),
   })
 
+  const status = Object.entries(STATUS_PALETTES).filter(([name]) => names.includes(name))
+
+  return Object.fromEntries([
+    ...status.map(([name, chakra]) => [chakra, palette(name)]),
+    ...names.map(name => [name, palette(name)]),
+  ])
+}
+
+function semanticColors(tokens: ResolvedTokens, names: string[]) {
+  const { set, neutral, step } = colorReader(tokens)
   const danger = set('danger', 'DEFAULT')
+  const statusText = STATUS_TEXT.filter(name => names.includes(name))
 
   return {
-    ...Object.fromEntries(names.map(name => [name, palette(name)])),
-    bg: { DEFAULT: neutral('surface'), panel: neutral('surface'), muted: neutral('muted') },
-    fg: { DEFAULT: neutral('foreground'), muted: neutral('mutedForeground'), error: danger },
+    ...palettes(tokens, names),
+    bg: {
+      DEFAULT: neutral('surface'),
+      panel: neutral('surface'),
+      muted: neutral('muted'),
+      emphasized: step('gray', NEUTRAL_STEPS),
+    },
+    fg: {
+      DEFAULT: neutral('foreground'),
+      muted: neutral('mutedForeground'),
+      subtle: neutral('mutedForeground'),
+      error: danger,
+      ...Object.fromEntries(statusText.map(name => [name, set(name, 'DEFAULT')])),
+    },
     border: {
       DEFAULT: neutral('border'),
       error: danger,

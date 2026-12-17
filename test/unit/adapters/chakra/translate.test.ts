@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { contrast } from '../../../../src/core/contrast.ts'
 import { parseTailwindTheme } from '../../../../src/core/palettes.ts'
 import { readTokens } from '../../../../src/core/tokens.ts'
 import { translateChakra } from '../../../../src/adapters/chakra/translate.ts'
@@ -49,4 +50,26 @@ test('default theme: semantic tokens per mode, control border, radii and z', () 
     c.semanticTokens.colors.border.control,
     'checkboxes and radios outline with it',
   )
+})
+
+test("Chakra's status palettes are the theme's colours when it has them", () => {
+  const colorsOf = (theme: object) =>
+    translateChakra(readTokens({ theme, tailwind }).tokens!).semanticTokens.colors
+  const plain = colorsOf({})
+  assert.deepEqual(plain.red, plain.danger) // <Alert status="error">
+  assert.equal(plain.green, undefined) // no success in the theme: Chakra's own
+  const full = colorsOf({ colors: { success: 'emerald', warning: 'amber', info: 'sky' } })
+  assert.deepEqual(full.green, full.success)
+  assert.deepEqual(full.orange, full.warning)
+  assert.deepEqual(full.blue, full.info)
+  assert.deepEqual(full.fg.success, full.success.solid)
+})
+
+test('emphasized is a tint that differs from muted: a chosen segment and a finished step show', () => {
+  const { bg, primary } = translateChakra(tokens!).semanticTokens.colors
+  for (const mode of ['_light', '_dark'] as const) {
+    assert.notEqual(bg.emphasized.value[mode], bg.muted.value[mode])
+    const tick = contrast(primary.fg.value[mode], primary.emphasized.value[mode])
+    assert.ok(tick >= 3, `${mode} ${tick}`)
+  }
 })

@@ -119,5 +119,27 @@ test('a large radius does not round a checkbox into a circle', () => {
   const { light } = antdOf({ radius: 16 })
   assert.equal(light.token.borderRadiusSM, 12)
   assert.equal(light.components.Checkbox.borderRadiusSM, 4)
+  assert.equal(light.components.Tree.borderRadiusSM, 4)
   assert.equal(antdOf({ radius: { sm: 2 } }).light.components.Checkbox.borderRadiusSM, 2)
+})
+
+test("without an info colour, antd's info follows primary: Progress and Tag take the brand colour", () => {
+  const { light } = antdOf({ primary: 'violet' })
+  assert.equal(light.token.colorInfo, light.token.colorPrimary)
+  const own = antdOf({ primary: 'violet', colors: { info: 'sky' } }).light
+  assert.equal(own.token.colorInfo, tailwind.palettes.sky['700'])
+})
+
+test('a Switch that is off has a track its text is readable on', () => {
+  for (const { token, components } of Object.values(antdOf({}))) {
+    const track = components.Switch.colorTextQuaternary as string
+    assert.ok(contrast(token.colorTextLightSolid as string, track) >= 4.5)
+    assert.ok(contrast(token.colorBgLayout as string, track) >= 3)
+  }
+})
+
+test('a danger item of a dark Menu is readable on the menu in both modes', () => {
+  for (const { components } of Object.values(antdOf({}))) {
+    assert.ok(contrast(components.Menu.darkDangerItemColor as string, '#001529') >= 4.5)
+  }
 })

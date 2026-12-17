@@ -43,7 +43,9 @@ function apply(mode: Mode) {
     html.setAttribute(attribute, mode)
   }
 
+  // Chakra's _light and _dark styles read these classes
   html.classList.toggle('dark', mode === 'dark')
+  html.classList.toggle('light', mode === 'light')
   html.style.colorScheme = mode
 }
 

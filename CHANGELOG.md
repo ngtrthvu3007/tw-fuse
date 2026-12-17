@@ -11,6 +11,16 @@
   follows the theme's; checkbox and radio outlines use `input`; the default Avatar has a visible fill.
 - MUI: Dialog, Menu and other raised surfaces keep the surface colour in dark mode (no white overlay).
 - Chakra: every outlined field, checkbox and radio uses `input`; Chakra's own neutral tokens follow the theme's gray.
+- antd: without `colors.info`, Progress, the processing Tag and Badge follow `primary` (they were antd's blue); a Switch
+  that is off, Descriptions labels, text in a Progress bar and danger items of a dark Menu are readable.
+- Chakra: Alert, Toast and invalid states use the theme's `danger`, `success`, `warning` and `info` (they were Chakra's
+  red, green, orange and blue): `colorPalette="red"` is `danger` now, and the other three when the theme has them.
+- MUI: the default Avatar and a selected ToggleButton are readable. Mantine: danger Menu items, the `white` variant, gray
+  badges, Switch labels and coloured SegmentedControls are readable.
+- Mantine and Chakra: a Switch that is off stands out on the page.
+- `<html>` gets a `light` class in light mode: Chakra's `_light` styles did nothing without it, yours included. The chosen
+  segment of a SegmentGroup and the tick of a finished subtle Step show again; so does the tick of Mantine's outlined
+  Checkbox.
 - antd, Mantine, Chakra: a large `radius` no longer turns checkboxes into circles.
 - `generate`: text added after the end of a generated file counts as a hand edit; the override named for
   `extensions.antd.token` is the one that changes the token; no Node warning about a package without `"type"`.

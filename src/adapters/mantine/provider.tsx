@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from 'react'
 import {
   Checkbox,
+  CheckboxIndicator,
   MantineProvider,
   Modal,
   Popover,
@@ -57,8 +58,13 @@ const filledResolver =
   (textOn: ReturnType<typeof filledText>): VariantColorsResolver =>
   input => {
     const colors = defaultVariantColorsResolver(input)
-    const text = input.variant === 'filled' ? textOn(input.color) : undefined
-    return text ? { ...colors, color: text } : colors
+    const text = textOn(input.color)
+    if (text && input.variant === 'white') {
+      // white in both modes: a dark step, not the token, which is light in dark mode
+      return { ...colors, color: `var(--mantine-color-${input.color}-8)` }
+    }
+
+    return text && input.variant === 'filled' ? { ...colors, color: text } : colors
   }
 
 function buildTheme(
@@ -81,6 +87,9 @@ function buildTheme(
     variantColorResolver: filledResolver(textOn),
     components: {
       Checkbox: Checkbox.extend({ defaultProps: { radius: theme.checkboxRadius } }),
+      CheckboxIndicator: CheckboxIndicator.extend({
+        defaultProps: { radius: theme.checkboxRadius },
+      }),
       Modal: Modal.extend({ defaultProps: { zIndex: zIndex.modal } }),
       Select: Select.extend({ defaultProps: { comboboxProps: { zIndex: zIndex.popover } } }),
       Popover: Popover.extend({ defaultProps: { zIndex: zIndex.popover } }),

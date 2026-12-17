@@ -4,6 +4,13 @@ const MODAL_Z = { '--dialog-z-index': 'zIndex.modal' }
 const CONTROL = { borderColor: 'border.control' }
 const outlined = <Styles>(outline: Styles) => ({ variants: { variant: { outline } } })
 const outlinedSlot = (slot: string) => ({ slots: [], ...outlined({ [slot]: CONTROL }) })
+// a checkbox or a radio has its outline in the subtle variant too
+const outlinedMark = (slot: string) => {
+  const styles = { [slot]: CONTROL }
+  return { slots: [], variants: { variant: { outline: styles, subtle: styles } } }
+}
+const CARD_MARK = { itemIndicator: CONTROL }
+const SWITCH_OFF = { control: { bg: 'border.control' } }
 // core/tokens.ts checkboxRadius, as CSS: a larger radius turns a checkbox into a circle
 const CHECKBOX_SHAPE = { borderRadius: 'min({radii.l1}, 4px)' }
 
@@ -30,7 +37,11 @@ export const RECIPE_FIXES = {
     // the dialog stacks on the popover level by default, above other libraries' popups: back to
     // modal
     dialog: { slots: [], base: { backdrop: MODAL_Z, positioner: MODAL_Z, content: MODAL_Z } },
-    select: outlinedSlot('trigger'),
+    // Chakra's placeholder is this colour at 80%
+    select: {
+      ...outlinedSlot('trigger'),
+      base: { trigger: { _placeholderShown: { color: 'fg.muted' } } },
+    },
     numberInput: outlinedSlot('input'),
     nativeSelect: outlinedSlot('field'),
     pinInput: outlinedSlot('input'),
@@ -38,7 +49,15 @@ export const RECIPE_FIXES = {
     datePicker: outlinedSlot('input'),
     dateInput: outlinedSlot('segmentGroup'),
     tagsInput: outlinedSlot('control'),
-    radioGroup: outlinedSlot('itemControl'),
-    checkbox: { ...outlinedSlot('control'), base: { control: CHECKBOX_SHAPE } },
+    colorPicker: outlinedSlot('channelInput'),
+    radioGroup: outlinedMark('itemControl'),
+    radioCard: {
+      slots: [],
+      // dimmed by opacity, on a fill that leaves no room for it
+      base: { itemDescription: { opacity: '1' } },
+      variants: { variant: { subtle: CARD_MARK, solid: CARD_MARK } },
+    },
+    checkbox: { ...outlinedMark('control'), base: { control: CHECKBOX_SHAPE } },
+    switch: { slots: [], variants: { variant: { solid: SWITCH_OFF, raised: SWITCH_OFF } } },
   },
 }

@@ -152,6 +152,68 @@ export const theme = {
   },
   "semanticTokens": {
     "colors": {
+      "red": {
+        "solid": {
+          "value": {
+            "_light": "#c10007",
+            "_dark": "#ff6467"
+          }
+        },
+        "contrast": {
+          "value": {
+            "_light": "#ffffff",
+            "_dark": "#460809"
+          }
+        },
+        "fg": {
+          "value": {
+            "_light": "#c10007",
+            "_dark": "#ff6467"
+          }
+        },
+        "muted": {
+          "value": {
+            "_light": "#fef2f2",
+            "_dark": "#460809"
+          }
+        },
+        "subtle": {
+          "value": {
+            "_light": "#fef2f2",
+            "_dark": "#460809"
+          }
+        },
+        "emphasized": {
+          "value": {
+            "_light": "#ffc9c9",
+            "_dark": "#9f0712"
+          }
+        },
+        "focusRing": {
+          "value": {
+            "_light": "#155dfc",
+            "_dark": "#51a2ff"
+          }
+        },
+        "border": {
+          "value": {
+            "_light": "#c10007",
+            "_dark": "#ff6467"
+          }
+        },
+        "hover": {
+          "value": {
+            "_light": "#9f0712",
+            "_dark": "#ffa2a2"
+          }
+        },
+        "active": {
+          "value": {
+            "_light": "#82181a",
+            "_dark": "#ffc9c9"
+          }
+        }
+      },
       "primary": {
         "solid": {
           "value": {
@@ -185,8 +247,8 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#1447e6",
-            "_dark": "#8ec5ff"
+            "_light": "#bedbff",
+            "_dark": "#193cb8"
           }
         },
         "focusRing": {
@@ -247,8 +309,8 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#9f0712",
-            "_dark": "#ffa2a2"
+            "_light": "#ffc9c9",
+            "_dark": "#9f0712"
           }
         },
         "focusRing": {
@@ -294,6 +356,12 @@ export const theme = {
             "_light": "#f3f4f6",
             "_dark": "#1e2939"
           }
+        },
+        "emphasized": {
+          "value": {
+            "_light": "#e5e7eb",
+            "_dark": "#364153"
+          }
         }
       },
       "fg": {
@@ -304,6 +372,12 @@ export const theme = {
           }
         },
         "muted": {
+          "value": {
+            "_light": "#4a5565",
+            "_dark": "#99a1af"
+          }
+        },
+        "subtle": {
           "value": {
             "_light": "#4a5565",
             "_dark": "#99a1af"
@@ -466,4 +540,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 5c530eb53bb0
+// tw-fuse 10a6af2051e6

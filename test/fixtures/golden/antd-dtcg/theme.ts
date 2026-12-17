@@ -41,10 +41,15 @@ export const theme = {
       "colorSuccessHover": "#006045",
       "colorSuccessActive": "#004f3b",
       "colorSuccessBg": "#ecfdf5",
+      "colorInfo": "#155dfc",
+      "colorInfoHover": "#1447e6",
+      "colorInfoActive": "#193cb8",
+      "colorInfoBg": "#eff6ff",
       "colorLink": "#155dfc",
       "colorLinkHover": "#1447e6",
       "colorLinkActive": "#193cb8",
       "colorTextPlaceholder": "#4a5565",
+      "colorTextTertiary": "#4a5565",
       "colorTextDescription": "#4a5565",
       "colorTextLightSolid": "#ffffff"
     },
@@ -76,7 +81,9 @@ export const theme = {
       "Menu": {
         "colorTextLightSolid": "#ffffff",
         "darkItemSelectedColor": "#ffffff",
-        "darkDangerItemSelectedColor": "#ffffff"
+        "darkDangerItemSelectedColor": "#ffffff",
+        "darkDangerItemColor": "#ff637e",
+        "darkDangerItemHoverColor": "#ffa1ad"
       },
       "Avatar": {
         "colorTextLightSolid": "#ffffff",
@@ -88,7 +95,22 @@ export const theme = {
       "Segmented": {
         "trackBg": "#f3f4f6"
       },
+      "Switch": {
+        "colorTextQuaternary": "#6a7282"
+      },
+      "Progress": {
+        "colorWhite": "#ffffff"
+      },
       "Checkbox": {
+        "borderRadiusSM": 4
+      },
+      "Tree": {
+        "borderRadiusSM": 4
+      },
+      "TreeSelect": {
+        "borderRadiusSM": 4
+      },
+      "Cascader": {
         "borderRadiusSM": 4
       }
     }
@@ -130,10 +152,15 @@ export const theme = {
       "colorSuccessHover": "#00d492",
       "colorSuccessActive": "#5ee9b5",
       "colorSuccessBg": "#002c22",
+      "colorInfo": "#51a2ff",
+      "colorInfoHover": "#8ec5ff",
+      "colorInfoActive": "#bedbff",
+      "colorInfoBg": "#162456",
       "colorLink": "#51a2ff",
       "colorLinkHover": "#8ec5ff",
       "colorLinkActive": "#bedbff",
       "colorTextPlaceholder": "#d1d5dc",
+      "colorTextTertiary": "#d1d5dc",
       "colorTextDescription": "#d1d5dc",
       "colorTextLightSolid": "#162456"
     },
@@ -165,7 +192,9 @@ export const theme = {
       "Menu": {
         "colorTextLightSolid": "#ffffff",
         "darkItemSelectedColor": "#162456",
-        "darkDangerItemSelectedColor": "#4d0218"
+        "darkDangerItemSelectedColor": "#4d0218",
+        "darkDangerItemColor": "#ff637e",
+        "darkDangerItemHoverColor": "#ffa1ad"
       },
       "Avatar": {
         "colorTextLightSolid": "#ffffff",
@@ -177,7 +206,22 @@ export const theme = {
       "Segmented": {
         "trackBg": "#1e2939"
       },
+      "Switch": {
+        "colorTextQuaternary": "#d1d5dc"
+      },
+      "Progress": {
+        "colorWhite": "#162456"
+      },
       "Checkbox": {
+        "borderRadiusSM": 4
+      },
+      "Tree": {
+        "borderRadiusSM": 4
+      },
+      "TreeSelect": {
+        "borderRadiusSM": 4
+      },
+      "Cascader": {
         "borderRadiusSM": 4
       }
     }
@@ -307,4 +351,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 21ca165d1b90
+// tw-fuse 5ec95b703fc6

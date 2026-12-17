@@ -136,6 +136,10 @@ antd's alias tokens stay tw-fuse's there: with another `colorPrimary`, also set 
 the fill). For a dark section inside a light app, give the nested provider `inherit: false`. With MUI,
 Mantine and Chakra, don't nest a second provider of the library inside: it replaces tw-fuse's fixes.
 
+Chakra's status components ask for its own palettes: tw-fuse fills `red` with `danger`, and `green`, `orange` and `blue`
+with `success`, `warning` and `info` when the theme has them. With any library, a status colour missing from `colors`
+stays the library's own, which is not checked for contrast (antd's warning text is 1.8:1): set the ones you use.
+
 antd's static methods (`Modal.confirm()`, `message.success()`) render outside the React tree and miss the theme:
 use `App.useApp()` instead.
 
@@ -331,6 +335,8 @@ Library CSS outside any layer beats utilities whatever the order, with no messag
 
 With antd, the focus ring uses `colorPrimaryBorder`, so other parts that use that token (e.g. the Slider border) take the ring colour too.
 
+Mantine's `Progress.Label` picks its text colour in JS for light mode, so it is hard to read on a fill in dark mode.
+
 A utility also loses its colour silently when the colour is gone from the theme (`bg-success-subtle` after
 removing `success`): Tailwind drops an unknown class without a message.
 
@@ -349,6 +355,11 @@ button fade together. `prefers-reduced-motion` is up to each library and to your
 | `npm run e2e -- <lib> [--next]` | Playwright against the Vite fixture, or the Next.js one with `--next`                                         |
 | `npm run codegen`               | rewrites `src/runtime/mode-attributes.gen.ts` from the adapter manifests (runs before test, build, typecheck) |
 
+`npm run e2e -- <lib> gallery` opens nearly every component of a library in light and dark and checks that text is
+readable (axe), controls stand out (3:1) and checkboxes are not circles. What a library does on purpose is listed with
+its reason in `test/e2e/gallery.spec.ts`; a component it exports that the gallery lacks fails the test. `SHOTS=<folder>`
+keeps screenshots: look at them after a library update, the rules do not see everything.
+
 The lint rules (names of two letters or more, no magic numbers, functions up to 30 lines, no nested ternaries)
 are in `biome.json`.
 
@@ -364,7 +375,8 @@ script read the registry.
    there), the library's packages in `peerDependencies` + `peerDependenciesMeta` (optional), so the build keeps
    them external, and in `devDependencies` for the tests.
 4. `npm run codegen` if the manifest sets `modeAttributes`.
-5. An e2e kit: `test/e2e/fixtures/vite/src/kits/<lib>.tsx`.
+5. An e2e kit: `test/e2e/fixtures/vite/src/kits/<lib>.tsx`, and a gallery of its components:
+   `test/e2e/fixtures/vite/src/gallery/<lib>.tsx`.
 
 `test/unit/adapters/fifth-adapter.test.ts` shows a fifth library going through `generate` with only steps 1–2.
 

@@ -20,8 +20,25 @@ const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself. Each 
   }
   /* checkbox and radio outline at rest; Mantine's rules are (0,1,0) */
   .mantine-Checkbox-input.mantine-Checkbox-input:not(:checked, :disabled, [data-error], [data-indeterminate]),
-  .mantine-Radio-radio.mantine-Radio-radio:not(:checked, :disabled, [data-error]) {
+  .mantine-Radio-radio.mantine-Radio-radio:not(:checked, :disabled, [data-error]),
+  .mantine-CheckboxIndicator-indicator.mantine-CheckboxIndicator-indicator:not([data-checked], [data-disabled]),
+  .mantine-RadioIndicator-indicator.mantine-RadioIndicator-indicator:not([data-checked], [data-disabled]) {
     border-color: var(--fuse-input);
+  }
+  /* switch track when off, and the text on a filled track or segment */
+  .mantine-Switch-track.mantine-Switch-track {
+    --switch-bg: var(--fuse-input);
+    --switch-text-color: #fff;
+  }
+  .mantine-Switch-input:checked + .mantine-Switch-track.mantine-Switch-track {
+    --switch-bg: var(--switch-color);
+    --switch-text-color: var(--fuse-on-color);
+  }
+  .mantine-Switch-input:disabled + .mantine-Switch-track.mantine-Switch-track {
+    --switch-bg: var(--switch-disabled-color);
+  }
+  .mantine-SegmentedControl-label.mantine-SegmentedControl-label[data-active] {
+    color: var(--fuse-on-color, var(--fuse-foreground));
   }
   /* table lines; Mantine's rule is (0,1,0) */
   .mantine-Table-table.mantine-Table-table {
