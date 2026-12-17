@@ -3,9 +3,12 @@
 export const MANTINE_DARK = 'dark'
 export const MANTINE_GRAY = 'gray'
 const MANTINE_OWN = new Set([MANTINE_DARK, MANTINE_GRAY])
-const HOVER_TINT = '12%'
-// the step Mantine writes a colour with when there is no variant (a Menu item)
+const HOVER_TINT = '10%'
+// the step Mantine writes a colour with when there is no variant (a Menu item): it is the token, so
+// color="danger.6" means the same as color="danger"
 const TEXT_SHADE = '6'
+const TOKEN_STEP = new RegExp(`\\.${TEXT_SHADE}$`)
+export const tokenName = (color: string) => color.replace(TOKEN_STEP, '')
 
 // Gray avatars, badges and buttons: no --fuse-gray to read, so neutral fills that show on the page
 const GRAY_VARIANTS = {
@@ -44,15 +47,16 @@ export function variantVars(colors: string[]): Record<string, string> {
 type TextOn = (color: string | undefined) => string | undefined
 
 // Mantine picks the text of a fill in JS, from the light shade only: the token's foreground instead.
-// undefined for a colour that is not the theme's, or one step of it ('danger.3')
+// undefined for a colour that is not the theme's, or another step of it ('danger.3')
 export const filledText =
   (colors: string[], primaryColor: string): TextOn =>
-  (color = primaryColor) => {
-    if (color === MANTINE_GRAY) {
+  (given = primaryColor) => {
+    const color = tokenName(given)
+    if (given === MANTINE_GRAY) {
       return 'var(--fuse-background)'
     }
 
-    return colors.includes(color) && color !== MANTINE_DARK
+    return colors.includes(color) && !MANTINE_OWN.has(color)
       ? `var(--fuse-${color}-foreground)`
       : undefined
   }

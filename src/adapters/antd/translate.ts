@@ -1,7 +1,8 @@
 import { contrast } from '../../core/contrast.ts'
 import { checkboxRadius } from '../../core/tokens.ts'
-import { WHITE } from '../../core/pick.ts'
+import { strongTint, WHITE } from '../../core/pick.ts'
 import type { ColorSet, Issue, Mode, ResolvedTokens } from '../../types.ts'
+import { ownedWarnings } from '../owned.ts'
 import type { AntdTheme } from './theme-config.ts'
 
 // antd's own slots for status colours; other colour names only reach Tailwind and the hooks
@@ -48,7 +49,7 @@ function primarySlots(tokens: ResolvedTokens, mode: Mode) {
 
   return {
     colorPrimaryBg: primary.subtle,
-    colorPrimaryBgHover: scale[HOVER_STEPS[mode].background],
+    colorPrimaryBgHover: hoverTint(tokens, mode, 'primary'),
     colorPrimaryBorder: neutral.ring,
     colorPrimaryBorderHover: scale[HOVER_STEPS[mode].border],
     colorPrimaryHover: primary.hover,
@@ -76,22 +77,33 @@ function neutralSlots(neutral: ModeColors['neutral']) {
   }
 }
 
-// the fill, its hover / active and its tint, under antd's names for that status
-const statusSlot = (slot: string, set: ColorSet) => ({
+const statusSlot = (slot: string, set: ColorSet, tint: string) => ({
   [slot]: set.DEFAULT,
   [`${slot}Hover`]: set.hover,
   [`${slot}Active`]: set.active,
   [`${slot}Bg`]: set.subtle,
+  [`${slot}BgHover`]: tint,
+  [`${slot}BorderHover`]: set.hover,
 })
 
+// The ground of a hovered or pressed tint
+const hoverTint = (tokens: ResolvedTokens, mode: Mode, name: string) =>
+  strongTint(
+    tokens.color[mode].sets[name],
+    tokens.palettes[tokens.palette[name]][HOVER_STEPS[mode].background],
+    MIN_TEXT_CONTRAST,
+  )
+
 // antd's info is its primary blue (Progress, Tag and Badge read it): without one it follows primary
-const statusSlots = ({ info, ...sets }: ModeColors['sets']) => {
-  const statuses: Record<string, ColorSet> = { ...sets, info: info ?? sets.primary }
+const statusSlots = (tokens: ResolvedTokens, mode: Mode) => {
+  const { sets } = tokens.color[mode]
+  const source = (name: string) => (name === 'info' && !sets.info ? 'primary' : name)
   return Object.assign(
     {},
     ...Object.entries(STATUS_SLOTS)
-      .filter(([name]) => statuses[name])
-      .map(([name, slot]) => statusSlot(slot, statuses[name])),
+      .map(([name, slot]) => [source(name), slot])
+      .filter(([name]) => sets[name])
+      .map(([name, slot]) => statusSlot(slot, sets[name], hoverTint(tokens, mode, name))),
   )
 }
 
@@ -143,7 +155,11 @@ function componentTokens(tokens: ResolvedTokens, mode: Mode) {
       darkDangerItemHoverColor: dangerOnDark.hover,
     },
     Avatar: { colorTextLightSolid: WHITE, colorTextPlaceholder: avatarFill(tokens) },
-    Button: { dangerColor: sets.danger.foreground },
+    Button: {
+      dangerColor: sets.danger.foreground,
+      // a pressed text or filled button lies on it; its focus ring comes from the bridge CSS
+      colorPrimaryBorder: hoverTint(tokens, mode, 'primary'),
+    },
     // the track is drawn on the page: colorBgLayout would make it invisible
     Segmented: { trackBg: neutral.muted },
     Switch: { colorTextQuaternary: switchTrack(tokens.color[mode]) },
@@ -158,12 +174,16 @@ function componentTokens(tokens: ResolvedTokens, mode: Mode) {
 export function translateAntd(tokens: ResolvedTokens): AntdTheme {
   const modeTheme = (mode: Mode) => {
     const colors = tokens.color[mode]
+    const dangerTint = hoverTint(tokens, mode, 'danger')
     return {
       token: {
         ...sharedTokens(tokens),
         ...primarySlots(tokens, mode),
         ...neutralSlots(colors.neutral),
-        ...statusSlots(colors.sets),
+        ...statusSlots(tokens, mode),
+        // antd's two more danger tints, under the text of a filled or text button
+        colorErrorBgFilledHover: dangerTint,
+        colorErrorBgActive: dangerTint,
         ...textSlots(colors),
       },
       components: componentTokens(tokens, mode),
@@ -173,47 +193,12 @@ export function translateAntd(tokens: ResolvedTokens): AntdTheme {
   return { light: modeTheme('light'), dark: modeTheme('dark') }
 }
 
-const PROBE = '#010203'
-
-// The theme name an antd token comes from, for the override that changes antd and Tailwind together:
-// the one whose change reaches the token (two names can hold the same colour: ring and primary)
-function themeNameOf(tokens: ResolvedTokens, key: string): string | undefined {
-  const { neutral, sets } = tokens.color.light
-  const reaches = (light: ModeColors) =>
-    translateAntd({ ...tokens, color: { ...tokens.color, light } }).light.token[key] === PROBE
-  const setNames = Object.entries(sets).flatMap(([name, set]) =>
-    Object.keys(set).map(slot => ({ name, slot })),
-  )
-
-  const inNeutral = Object.keys(neutral).find(name =>
-    reaches({ sets, neutral: { ...neutral, [name]: PROBE } }),
-  )
-  const inSets = setNames.find(({ name, slot }) =>
-    reaches({ neutral, sets: { ...sets, [name]: { ...sets[name], [slot]: PROBE } } }),
-  )
-
-  return inNeutral ?? (inSets && `${inSets.name}.${inSets.slot}`)
-}
-
-// extensions.antd.token beats tw-fuse's value in antd only: Tailwind's classes keep the theme's
-export function checkAntdExtensions(
+export const checkAntdExtensions = (
   tokens: ResolvedTokens,
   extensions: Record<string, unknown> | undefined,
-): Issue[] {
-  const token = extensions?.token
-  if (typeof token !== 'object' || token === null) {
-    return []
-  }
-
-  const ours = translateAntd(tokens).light.token
-
-  return Object.keys(token)
-    .filter(key => key in ours)
-    .map(key => {
-      const name = themeNameOf(tokens, key)
-      const hint = name ? `; theme.override.<mode>.${name} changes both` : ''
-      const message = `tw-fuse sets it from the theme: antd takes yours, Tailwind's classes do not${hint}`
-
-      return { level: 'warning', path: `extensions.antd.token.${key}`, message }
-    })
-}
+): Issue[] =>
+  ownedWarnings(tokens, extensions, {
+    library: 'antd',
+    build: theme => ({ token: translateAntd(theme).light.token }),
+    outcome: "antd takes yours, Tailwind's classes do not",
+  })

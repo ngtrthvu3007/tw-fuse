@@ -2,7 +2,7 @@
 export default {
   library: process.env.LIB ?? 'antd',
   // radius 12: small controls must not turn into circles
-  theme: { colors: { success: 'emerald', warning: 'amber', info: 'sky' }, radius: 12, override: process.env.OVERRIDE ? JSON.parse(process.env.OVERRIDE) : undefined },
+  theme: process.env.THEME ? JSON.parse(process.env.THEME) : { colors: { success: 'emerald', warning: 'amber', info: 'sky' }, radius: 12, override: process.env.OVERRIDE ? JSON.parse(process.env.OVERRIDE) : undefined },
   layers: process.env.LAYERS ? JSON.parse(process.env.LAYERS) : undefined,
   // kept under src/ to exercise outDir; the default is tw-fuse/ at the root
   outDir: 'src/tw-fuse',

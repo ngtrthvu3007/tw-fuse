@@ -44,7 +44,6 @@ test('default theme: semantic tokens per mode, control border, radii and z', () 
   assert.equal(c.tokens.colors.primary['600'].value, '#155dfc')
   // Chakra's own bg.emphasized, fg.subtle … read its gray: the theme's, not zinc
   assert.equal(c.tokens.colors.gray['800'].value, tailwind.palettes.gray['800'])
-  assert.equal(c.semanticTokens.colors.gray, undefined)
   assert.deepEqual(
     c.semanticTokens.colors.border.emphasized,
     c.semanticTokens.colors.border.control,
@@ -72,4 +71,9 @@ test('emphasized is a tint that differs from muted: a chosen segment and a finis
     const tick = contrast(primary.fg.value[mode], primary.emphasized.value[mode])
     assert.ok(tick >= 3, `${mode} ${tick}`)
   }
+})
+
+test('a gray button shows focus with the ring, not with gray-400', () => {
+  const { gray, primary } = translateChakra(tokens!).semanticTokens.colors
+  assert.deepEqual(gray, { focusRing: primary.focusRing })
 })

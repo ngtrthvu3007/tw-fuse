@@ -62,6 +62,10 @@ type Generation = ThemeSources & {
 }
 
 const errorIssue = (path: string, message: string): Issue => ({ level: 'error', path, message })
+// git checks files out with CRLF on Windows
+const readGenerated = (ctx: Context, path: string) =>
+  ctx.fs.read(path)?.replaceAll('\r\n', '\n') ?? null
+
 const hasError = (issues: Issue[]) => issues.some(issue => issue.level === 'error')
 
 const issueLine = (issue: Issue) => `${issue.path.padEnd(ISSUE_PATH_WIDTH)} ${issue.message}`
@@ -121,6 +125,11 @@ export async function runInstall(io: Io, title: string, commands: string[]): Pro
   return 0
 }
 
+// false for a hex an override sets
+const isStep = (tokens: ResolvedTokens, mode: Mode, name: string) =>
+  tokens.palettes[tokens.palette[name]][tokens.step[mode][name]] ===
+  tokens.color[mode].sets[name].DEFAULT
+
 function pickedSummary(tokens: ResolvedTokens, mode: Mode): string {
   const paletteOf = (color: string) => tokens.palette[color]
   const grayStep = (hex: string) =>
@@ -128,7 +137,10 @@ function pickedSummary(tokens: ResolvedTokens, mode: Mode): string {
     hex
   const sets = Object.entries(tokens.color[mode].sets).map(([name, set]) => {
     const foreground = set.foreground === WHITE ? 'white' : `${paletteOf(name)}-950`
-    return `${name} ${paletteOf(name)}-${tokens.step[mode][name]} + ${foreground}`
+    const fill = isStep(tokens, mode, name)
+      ? `${paletteOf(name)}-${tokens.step[mode][name]}`
+      : set.DEFAULT
+    return `${name} ${fill} + ${foreground}`
   })
 
   const { neutral } = tokens.color[mode]
@@ -193,7 +205,7 @@ function prepare(
   const tailwind = parseTailwindTheme(project.tailwind!.themeCss)
   const read = readTokens({ theme: sources.theme, tailwind, extensions })
 
-  issues.push(...inThemeFile(config, read.issues), ...(adapter.validate?.(read.draft) ?? []))
+  issues.push(...inThemeFile(config, read.issues))
   if (!read.tokens || hasError(issues)) {
     report(ctx.io, issues)
     return null
@@ -255,7 +267,6 @@ function buildOutputs(generation: Generation, ssrCss: string): Map<string, strin
   ])
 }
 
-// The library the theme.ts on disk was generated for
 function previousLibrary({ dir, ctx, config }: Generation): string | null {
   const text = ctx.fs.read(join(resolve(dir, config.outDir ?? DEFAULT_OUT_DIR), OUTPUT_FILES.theme))
 
@@ -265,7 +276,7 @@ function previousLibrary({ dir, ctx, config }: Generation): string | null {
 function writeOutputs({ dir, ctx, config }: Generation, outputs: Map<string, string>) {
   ctx.fs.mkdir(resolve(dir, config.outDir ?? DEFAULT_OUT_DIR))
   for (const [path, text] of outputs) {
-    const old = ctx.fs.read(path)
+    const old = readGenerated(ctx, path)
     if (old !== null && editedByHand(old)) {
       ctx.io.log(
         `! ${relative(dir, path)} was edited by hand: replaced (change ${CONFIG_FILE} instead)`,
@@ -278,7 +289,7 @@ function writeOutputs({ dir, ctx, config }: Generation, outputs: Map<string, str
 
 // --check: what generate would write, against what is there; nothing is written
 function checkOutputs({ dir, ctx }: Generation, outputs: Map<string, string>): number {
-  const stale = [...outputs].filter(([path, text]) => ctx.fs.read(path) !== text)
+  const stale = [...outputs].filter(([path, text]) => readGenerated(ctx, path) !== text)
   for (const [path] of stale) {
     ctx.io.log(`✖ ${relative(dir, path)} is out of date: run npx tw-fuse generate`)
   }
@@ -299,7 +310,7 @@ function stepNotes(tokens: ResolvedTokens): string[] {
     }
 
     return (['light', 'dark'] as const)
-      .filter(mode => tokens.step[mode][name] !== MIDDLE_STEP)
+      .filter(mode => isStep(tokens, mode, name) && tokens.step[mode][name] !== MIDDLE_STEP)
       .map(
         mode =>
           `${name} uses ${palette}-${tokens.step[mode][name]} in ${mode}: ${palette}-${MIDDLE_STEP} is under 4.5:1 ` +

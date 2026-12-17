@@ -41,10 +41,11 @@ export function FuseProvider({ theme, extensions, tokens, options, children }: F
       // Chakra has no global primary: primary is the default palette; the page background follows
       // the token
       globalCss: { html: { colorPalette: 'primary', bg: 'var(--fuse-background)' } },
-      theme: { tokens: theme.tokens, semanticTokens: theme.semanticTokens, ...RECIPE_FIXES },
+      theme: { tokens: theme.tokens, semanticTokens: theme.semanticTokens },
     })
-    // the user's config first, ours last
-    return createSystem(defaultConfig, options ?? {}, extensions ?? {}, ours)
+    // how components look: under the user's own recipes
+    const defaults = defineConfig({ theme: RECIPE_FIXES })
+    return createSystem(defaultConfig, defaults, options ?? {}, extensions ?? {}, ours)
   }, [theme, extensions, options])
 
   return (

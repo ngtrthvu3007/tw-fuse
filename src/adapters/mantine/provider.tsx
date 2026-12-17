@@ -2,8 +2,6 @@
 // the app's import order
 import { useMemo, type ReactNode } from 'react'
 import {
-  Checkbox,
-  CheckboxIndicator,
   MantineProvider,
   Modal,
   Popover,
@@ -22,7 +20,7 @@ import {
 import { TokenProvider, useResolvedMode } from '../../runtime/index.ts'
 import type { Mode, Tokens } from '../../types.ts'
 import type { MantineTheme } from './shape.ts'
-import { filledText, filledTextVars, variantVars } from './variant-vars.ts'
+import { filledText, filledTextVars, tokenName, variantVars } from './variant-vars.ts'
 
 export type { MantineTheme } from './shape.ts'
 export type FuseOptions = Omit<
@@ -47,18 +45,17 @@ const roles = {
   '--mantine-color-disabled-border': 'var(--fuse-border)',
 }
 
-// The token roles plus every theme colour's filled / light / subtle / outline variables
 const tokenVariables = (colors: string[]): CSSVariablesResolver => {
   const variables = { ...roles, ...variantVars(colors) }
   return () => ({ variables: {}, light: variables, dark: variables })
 }
 
-// Buttons, badges and the like: the token's foreground on a filled theme colour
 const filledResolver =
   (textOn: ReturnType<typeof filledText>): VariantColorsResolver =>
-  input => {
+  given => {
+    const text = textOn(given.color)
+    const input = text && given.color ? { ...given, color: tokenName(given.color) } : given
     const colors = defaultVariantColorsResolver(input)
-    const text = textOn(input.color)
     if (text && input.variant === 'white') {
       // white in both modes: a dark step, not the token, which is light in dark mode
       return { ...colors, color: `var(--mantine-color-${input.color}-8)` }
@@ -86,20 +83,19 @@ function buildTheme(
     autoContrast: true,
     variantColorResolver: filledResolver(textOn),
     components: {
-      Checkbox: Checkbox.extend({ defaultProps: { radius: theme.checkboxRadius } }),
-      CheckboxIndicator: CheckboxIndicator.extend({
-        defaultProps: { radius: theme.checkboxRadius },
-      }),
       Modal: Modal.extend({ defaultProps: { zIndex: zIndex.modal } }),
       Select: Select.extend({ defaultProps: { comboboxProps: { zIndex: zIndex.popover } } }),
       Popover: Popover.extend({ defaultProps: { zIndex: zIndex.popover } }),
       Tooltip: Tooltip.extend({ defaultProps: { zIndex: zIndex.tooltip } }),
     },
   })
-  // vars is one function per component: under the user's, so theirs is not lost
-  const filled = { components: filledTextVars(textOn) } as MantineThemeOverride
-  // the user's theme first, ours last
-  return mergeThemeOverrides(filled, userTheme ?? {}, extensions ?? {}, ours)
+  const { Checkbox, ...filled } = filledTextVars(textOn)
+  const square = { defaultProps: { radius: theme.checkboxRadius } }
+  // how components look: under the user's own component settings
+  const defaults = {
+    components: { ...filled, Checkbox: { ...Checkbox, ...square }, CheckboxIndicator: square },
+  } as MantineThemeOverride
+  return mergeThemeOverrides(defaults, userTheme ?? {}, extensions ?? {}, ours)
 }
 
 export function FuseProvider({

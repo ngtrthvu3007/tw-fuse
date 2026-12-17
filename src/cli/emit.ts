@@ -21,7 +21,7 @@ export function header(library: string, version: string, style: 'line' | 'block'
   return lines.map(line => (style === 'line' ? `// ${line}` : `/* ${line} */`)).join('\n')
 }
 
-const SEAL = /\n(?:\/\/|\/\*) tw-fuse ([0-9a-f]{12})(?: \*\/)?\n/
+const SEAL = /\n(?:\/\/|\/\*) tw-fuse ([0-9a-f]{12})(?: \*\/)?(?:\n|$)/
 const SEAL_LENGTH = 12
 const digest = (text: string) =>
   createHash('sha256').update(text).digest('hex').slice(0, SEAL_LENGTH)

@@ -41,6 +41,16 @@ const CSS_CONFLICTS: [rule: string, found: RegExp, why: string][] = [
     /\bbody\s*\{[^}]*\b(?:background|color|font-family|font)\s*:/,
     'sets the page colours or font after tw-fuse',
   ],
+  [
+    ':root',
+    /:root\s*\{[^}]*[\s;{](?:background|color|font)\s*:/,
+    'sets colours or a font that html inherits before tw-fuse',
+  ],
+  [
+    'h1 … h6',
+    /\bh[1-6]\b[^{};]*\{[^}]*[\s;{](?:color|font|font-size)\s*:/,
+    "set colours or sizes that Tailwind's classes cannot change",
+  ],
 ]
 
 type Flags = { library?: string; primary?: string; css?: string }
@@ -55,7 +65,10 @@ const template = (
 
 export default {
   library: '${library}',
-  theme: { primary: '${primary}' },${next ? "\n  ssr: 'next'," : ''}
+  theme: {
+    primary: '${primary}',
+    colors: { success: 'green', warning: 'amber', info: 'sky' },
+  },${next ? "\n  ssr: 'next'," : ''}
 } satisfies Config
 `
 
@@ -103,7 +116,6 @@ async function askCssEntry(io: Io, entries: string[], names: string[]): Promise<
   return null
 }
 
-// The CSS file that imports Tailwind: --css, the only one, or the user's pick
 async function chooseCssEntry(dir: string, ctx: Context, given: string | undefined) {
   const entries = findCssEntries(ctx.fs, dir, resolve(dir, DEFAULT_OUT_DIR))
   if (given !== undefined) {
@@ -167,7 +179,6 @@ async function choosePrimary(io: Io, given: string | undefined): Promise<string>
   return answer.trim() || DEFAULT_PRIMARY
 }
 
-// The library and its primary colour, checked against the project's Tailwind palettes
 async function chooseTheme(ctx: Context, project: Project, flags: Flags) {
   const library = await chooseLibrary(ctx.io, flags.library, Object.keys(ctx.adapters))
   if (library === null) {

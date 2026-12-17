@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test'
 
 const PORT = 5199
+// BROWSER=webkit or firefox: run the same specs there (npx playwright install <name> first)
+const BROWSER = (process.env.BROWSER ?? 'chromium') as 'chromium' | 'firefox' | 'webkit'
 
 // Specs regenerate the fixture (layer orders): one worker, in file order
 export default defineConfig({
@@ -10,7 +12,7 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${PORT}`, browserName: 'chromium' },
+  use: { baseURL: `http://localhost:${PORT}`, browserName: BROWSER },
   webServer: {
     command: 'npx vite --config fixtures/vite/vite.config.ts',
     url: `http://localhost:${PORT}`,

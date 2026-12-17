@@ -4,15 +4,15 @@ import type { MappingAlgorithm, ThemeConfig } from 'antd'
 import type { Mode } from '../../types.ts'
 
 type Values = Record<string, string | number>
-export type AntdModeTheme = { token: Values; components: Record<string, Values> }
+type AntdModeTheme = { token: Values; components: Record<string, Values> }
 export type AntdTheme = Record<Mode, AntdModeTheme>
 
 // A fixed key: the prebuilt dark component variables are written for `.fuse.ant-<component>`
-export const CSS_VAR_KEY = 'fuse'
+const CSS_VAR_KEY = 'fuse'
 
 // A token set closer to the component (extensions, a nested ConfigProvider) wins, and for a seed so
 // do the tokens antd derives from it: colorPrimary set there drops ours for colorPrimaryHover too
-export function ownedTokens(token: Values, given: object, seeds: object): Values {
+function ownedTokens(token: Values, given: object, seeds: object): Values {
   const givenValues = new Map(Object.entries(given))
   const changed = Object.keys(token).filter(
     key => givenValues.has(key) && givenValues.get(key) !== token[key],
@@ -24,7 +24,7 @@ export function ownedTokens(token: Values, given: object, seeds: object): Values
 }
 
 // Runs last: darkAlgorithm (and any extra) re-derive the map tokens from the seed, ours go back on
-export const fuseAlgorithm =
+const fuseAlgorithm =
   (base: MappingAlgorithm, token: Values, seeds: object): MappingAlgorithm =>
   (given, map) => ({ ...(map ?? base(given)), ...ownedTokens(token, given, seeds) })
 

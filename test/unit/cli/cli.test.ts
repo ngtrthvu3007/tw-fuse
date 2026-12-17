@@ -276,13 +276,12 @@ const onlyDark = {
   950: '#1e3a8a',
 }
 
-test("the adapter's validate runs on generate: Mantine refuses a DEFAULT at 950, antd accepts it", async () => {
-  const mantine = project({ config: { library: 'mantine', theme: { primary: onlyDark } } })
-  const r = session(mantine)
-  assert.equal(await generate(mantine.dir, r.ctx), 1)
-  assert.match(r.text(), /Mantine's palette stops at 900/)
-  const antd = project({ config: { library: 'antd', theme: { primary: onlyDark } } })
-  assert.equal(await generate(antd.dir, session(antd).ctx), 0)
+test('a palette that is only readable at 950 works with every library, Mantine (10 shades) too', async () => {
+  for (const library of ['mantine', 'antd', 'mui', 'chakra']) {
+    const p = project({ config: { library, theme: { primary: onlyDark } } })
+    assert.equal(await generate(p.dir, session(p).ctx), 0, library)
+    assert.match(out(p, 'tw-fuse.css')!, /--fuse-primary: #1e3a8a;/)
+  }
 })
 
 test('react older than 19, or missing, stops generate before anything is written', async () => {
@@ -473,15 +472,6 @@ test('a theme path that cannot be read is an error at theme, not a crash', async
   assert.match(r.text(), /theme\s+cannot read \.\/folder: EISDIR/)
 })
 
-test("Mantine's step rule is listed together with the theme's other errors", async () => {
-  const theme = { primary: onlyDark, z: { popover: 1300 } }
-  const p = project({ config: { library: 'mantine', theme } })
-  const r = session(p)
-  assert.equal(await generate(p.dir, r.ctx), 1)
-  assert.match(r.text(), /theme\.z\.popover/)
-  assert.match(r.text(), /theme\.primary\s+primary's DEFAULT is step 950/)
-})
-
 test('with no outDir the files go to tw-fuse/ at the project root, and outDir moves them', async () => {
   const p = project({ config: { library: 'antd' } })
   const r = session(p)
@@ -537,6 +527,19 @@ test("an own palette's fill that is not its 500 is noted with the override that 
   assert.match(out(p, 'tw-fuse.css')!, /--color-brand-500: #7c63ff;/)
 })
 
+test('the note about the 500 is gone for a mode where an override already forces it', async () => {
+  const theme = {
+    palettes: { brand: '#7c63ff' },
+    primary: 'brand',
+    override: { light: { primary: { DEFAULT: 'brand.500' } } },
+  }
+  const p = project({ config: { library: 'antd', theme } })
+  const r = session(p)
+  await generate(p.dir, r.ctx)
+  assert.doesNotMatch(r.text(), /note: primary uses brand-\d+ in light/)
+  assert.match(r.text(), /note: primary uses brand-\d+ in dark/)
+})
+
 test('extensions on a token tw-fuse sets are a warning; a hand edit is reported before it is replaced', async () => {
   const p = project({
     config: { library: 'antd', extensions: { antd: { token: { colorBorder: '#f00' } } } },
@@ -561,4 +564,29 @@ test('defaultMode reaches the provider; a bad one is an error', async () => {
   const r = session(bad)
   assert.equal(await generate(bad.dir, r.ctx), 1)
   assert.match(r.text(), /defaultMode +expected one of system, light, dark; got "night"/)
+})
+
+test('files checked out with CRLF match, and are not hand edits', async () => {
+  const p = project({ config: { library: 'antd' } })
+  await generate(p.dir, session(p).ctx)
+  for (const file of ['tw-fuse.css', 'theme.ts', 'provider.tsx']) {
+    p.files.set(join(p.dir, 'tw-fuse', file), out(p, file)!.replaceAll('\n', '\r\n'))
+  }
+
+  assert.equal(await generate(p.dir, session(p).ctx, { check: true }), 0)
+  const again = session(p)
+  await generate(p.dir, again.ctx)
+  assert.doesNotMatch(again.text(), /edited by hand/)
+})
+
+test('the summary names the step or the colour an override sets', async () => {
+  const summary = async (DEFAULT: string) => {
+    const theme = { override: { light: { primary: { DEFAULT } } } }
+    const p = project({ config: { library: 'antd', theme } })
+    const r = session(p)
+    await generate(p.dir, r.ctx)
+    return r.text()
+  }
+  assert.match(await summary('blue.800'), /light {2}primary blue-800 \+/)
+  assert.match(await summary('#123456'), /light {2}primary #123456 \+/)
 })

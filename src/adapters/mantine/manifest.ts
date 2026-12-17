@@ -1,5 +1,5 @@
 import type { Adapter } from '../contract.ts'
-import { MODES, STEPS, type DraftTokens, type Issue } from '../../types.ts'
+import { ownedWarnings } from '../owned.ts'
 import type { MantineTheme } from './shape.ts'
 import { translateMantine } from './translate.ts'
 
@@ -14,8 +14,8 @@ const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself. Each 
   [data-mantine-color-scheme] .mantine-Input-input.mantine-Input-input[data-variant='default'] {
     --input-bg: var(--fuse-surface);
   }
-  /* input border at rest only: focus and error keep Mantine's */
-  [data-mantine-color-scheme] .mantine-Input-input.mantine-Input-input[data-variant='default']:not([data-error]):not(:focus) {
+  /* input border at rest only: focus (of the field inside, too) and error keep Mantine's */
+  [data-mantine-color-scheme] .mantine-Input-input.mantine-Input-input[data-variant='default']:not([data-error]):not(:focus-within) {
     --input-bd: var(--fuse-input);
   }
   /* checkbox and radio outline at rest; Mantine's rules are (0,1,0) */
@@ -28,17 +28,18 @@ const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself. Each 
   /* switch track when off, and the text on a filled track or segment */
   .mantine-Switch-track.mantine-Switch-track {
     --switch-bg: var(--fuse-input);
-    --switch-text-color: #fff;
+    --switch-text-color: var(--mantine-color-white);
   }
   .mantine-Switch-input:checked + .mantine-Switch-track.mantine-Switch-track {
     --switch-bg: var(--switch-color);
-    --switch-text-color: var(--fuse-on-color);
+    --switch-text-color: var(--fuse-on-color, var(--mantine-color-white));
   }
   .mantine-Switch-input:disabled + .mantine-Switch-track.mantine-Switch-track {
     --switch-bg: var(--switch-disabled-color);
+    --switch-text-color: var(--mantine-color-disabled-color);
   }
   .mantine-SegmentedControl-label.mantine-SegmentedControl-label[data-active] {
-    color: var(--fuse-on-color, var(--fuse-foreground));
+    color: var(--fuse-on-color, var(--sc-label-color, var(--fuse-foreground)));
   }
   /* table lines; Mantine's rule is (0,1,0) */
   .mantine-Table-table.mantine-Table-table {
@@ -49,25 +50,12 @@ const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself. Each 
     outline: var(--fuse-focus-width) solid var(--fuse-ring);
     outline-offset: var(--fuse-focus-offset);
   }
+  /* on a filled alert the ring colour can be the ground itself */
+  .mantine-Alert-closeButton.mantine-focus-auto.mantine-focus-auto:focus-visible {
+    outline-color: currentColor;
+  }
 }
 `
-
-const LAST_STEP = STEPS.indexOf('900') // Mantine's colour tuples stop at 900
-
-function validate(draft: DraftTokens): Issue[] {
-  const issues: Issue[] = []
-  for (const mode of MODES) {
-    const step = draft.step[mode]?.primary
-    if (step !== undefined && STEPS.indexOf(step) > LAST_STEP) {
-      const message =
-        `primary's DEFAULT is step ${step} in ${mode} mode; ` +
-        "Mantine's palette stops at 900, so pick a darker scale or override primary"
-      issues.push({ level: 'error', path: 'theme.primary', message })
-    }
-  }
-
-  return issues
-}
 
 export const mantineAdapter: Adapter<MantineTheme> = {
   name: 'mantine',
@@ -105,6 +93,11 @@ export const mantineAdapter: Adapter<MantineTheme> = {
   },
   runtimeEntry: { default: 'tw-fuse/mantine', next: 'tw-fuse/mantine/next' },
   css: { import: '@mantine/core/styles.layer.css', bridge: BRIDGE_CSS },
-  validate,
+  check: (tokens, extensions) =>
+    ownedWarnings(tokens, extensions, {
+      library: 'mantine',
+      build: translateMantine,
+      outcome: 'yours is ignored',
+    }),
   modeAttributes: ['data-mantine-color-scheme'],
 }

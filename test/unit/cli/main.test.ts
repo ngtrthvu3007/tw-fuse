@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { main } from '../../../src/cli/index.ts'
-import { fakeContext } from '../../helpers/fake-context.ts'
+import { ALL_LIBRARIES, fakeContext } from '../../helpers/fake-context.ts'
 
 const recorder = () => {
   const fake = fakeContext({ io: { isTTY: false } })
@@ -71,4 +71,11 @@ test('generate --check writes nothing and exits 1 until the files match', async 
   assert.equal(await main(['generate'], fake.ctx), 0)
   assert.equal(await main(['generate', '--check'], fake.ctx), 0)
   assert.match(fake.text(), /the generated files match the config/)
+})
+
+test('--check and --watch together are refused: one writes nothing, the other on every save', async () => {
+  const p = fakeContext({ config: { library: 'antd' }, packages: ALL_LIBRARIES })
+  assert.equal(await main(['generate', '--check', '--watch'], p.ctx), 1)
+  assert.match(p.text(), /--check .*--watch/)
+  assert.equal(p.files.get('/app/tw-fuse/theme.ts'), undefined)
 })

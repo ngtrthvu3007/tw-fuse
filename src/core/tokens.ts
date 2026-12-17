@@ -89,7 +89,7 @@ function nextEditRow(above: number[], sourceChar: string, target: string, rowInd
   return row
 }
 
-export function editDistance(source: string, target: string): number {
+function editDistance(source: string, target: string): number {
   let row = Array.from({ length: target.length + 1 }, (_, column) => column)
   for (let rowIndex = 1; rowIndex <= source.length; rowIndex++) {
     row = nextEditRow(row, source[rowIndex - 1], target, rowIndex)
@@ -99,7 +99,7 @@ export function editDistance(source: string, target: string): number {
 }
 
 /** " (did you mean 'x'?)" for the closest known name, or nothing. */
-export function suggestion(name: string, known: readonly string[]): string {
+function suggestion(name: string, known: readonly string[]): string {
   // a short name is close to everything: allow fewer edits
   const allowed = Math.min(MAX_SUGGESTION_DISTANCE, Math.floor(name.length / 2))
   const near = known.find(candidate => editDistance(candidate, name) <= allowed)
@@ -420,6 +420,20 @@ function setRings(theme: ThemeInput, color: DraftTokens['color']): void {
   }
 }
 
+// An override can move DEFAULT to another step; a hex outside the palette leaves the picked one
+function syncSteps(color: DraftTokens['color'], step: DraftTokens['step'], state: PaletteState) {
+  for (const mode of MODES) {
+    const steps = step[mode] ?? {}
+    for (const [name, { DEFAULT }] of Object.entries(color[mode]?.sets ?? {})) {
+      const scale = state.palettes[state.palette[name]]
+      const picked = steps[name]
+      if (picked && scale[picked] !== DEFAULT) {
+        steps[name] = STEPS.find(key => scale[key] === DEFAULT) ?? picked
+      }
+    }
+  }
+}
+
 export function readTokens(input: {
   theme: ThemeInput
   tailwind: Tailwind
@@ -440,6 +454,7 @@ export function readTokens(input: {
   const { color, step } = pickColors(colorNames, state)
   applyOverrides(theme, color, state)
   setRings(theme, color)
+  syncSteps(color, step, state)
 
   const draft: DraftTokens = {
     palettes: state.palettes,

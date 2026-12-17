@@ -1,6 +1,32 @@
 import type { Adapter } from '../contract.ts'
+import { ownedWarnings } from '../owned.ts'
 import type { MuiTheme } from './shape.ts'
 import { translateMui } from './translate.ts'
+
+// what provider.tsx puts last, in the shape of MUI's ThemeOptions
+const checkMuiExtensions: Adapter['check'] = (tokens, extensions) => {
+  const { palette, ...rest } = extensions ?? {}
+  return [
+    ...ownedWarnings(tokens, rest, {
+      library: 'mui',
+      build: theme => {
+        const { light, dark, borderRadius, fontFamily, ...own } = translateMui(theme)
+        return {
+          ...own,
+          colorSchemes: { light: { palette: light }, dark: { palette: dark } },
+          shape: { borderRadius },
+          typography: { fontFamily },
+        }
+      },
+      outcome: 'yours is ignored',
+    }),
+    ...ownedWarnings(tokens, palette ? { palette } : {}, {
+      library: 'mui',
+      build: theme => ({ palette: translateMui(theme).light }),
+      outcome: "MUI takes yours in light mode only, Tailwind's classes never",
+    }),
+  ]
+}
 
 export const muiAdapter: Adapter<MuiTheme> = {
   name: 'mui',
@@ -38,6 +64,6 @@ export const muiAdapter: Adapter<MuiTheme> = {
   },
   runtimeEntry: { default: 'tw-fuse/mui', next: 'tw-fuse/mui/next' },
   nextPackages: { '@mui/material-nextjs': '^9', '@emotion/cache': '^11' },
-  // its buttons' colour transition
+  check: checkMuiExtensions,
   motion: { duration: '250ms', easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
 }

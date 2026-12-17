@@ -40,7 +40,6 @@ function linearChannel(hex: string, offset: number): number {
 
 export type Rgb = { red: number; green: number; blue: number }
 
-/** The linear-light sRGB channels of a #rrggbb colour. */
 export const linearRgb = (hex: string): Rgb => ({
   red: linearChannel(hex, CHANNEL_OFFSETS.red),
   green: linearChannel(hex, CHANNEL_OFFSETS.green),
@@ -60,4 +59,17 @@ export function contrast(first: string, second: string): number {
   )
 
   return (lighter + FLARE) / (darker + FLARE)
+}
+
+export function halfway(first: string, second: string): string {
+  const channels = Object.values(CHANNEL_OFFSETS).map(offset => {
+    const [one, other] = [first, second].map(hex =>
+      parseInt(hex.slice(offset, offset + HEX_DIGITS), HEX_RADIX),
+    )
+    return Math.round((one + other) / 2)
+      .toString(HEX_RADIX)
+      .padStart(HEX_DIGITS, '0')
+  })
+
+  return `#${channels.join('')}`
 }

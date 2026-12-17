@@ -12,6 +12,9 @@ const DARK_ROLES = { muted: 2, surface: 6, background: 7 }
 // The gray step Mantine writes muted text with in light mode (a Notification's text)
 const GRAY_MUTED = 6
 
+// Mantine stops at 900; a fill at 950 still shows, since fills read the token
+const shadeOf = (step: Step) => Math.min(STEPS.indexOf(step), MANTINE_STEPS.length - 1)
+
 const toRem = (px: number) => `${px / PX_PER_REM}rem`
 
 function darkPalette(tokens: ResolvedTokens): string[] {
@@ -45,8 +48,8 @@ export function translateMantine(tokens: ResolvedTokens): MantineTheme {
     },
     primaryColor: 'primary',
     primaryShade: {
-      light: MANTINE_STEPS.indexOf(tokens.step.light.primary),
-      dark: MANTINE_STEPS.indexOf(tokens.step.dark.primary),
+      light: shadeOf(tokens.step.light.primary),
+      dark: shadeOf(tokens.step.dark.primary),
     },
     radius: {
       sm: toRem(tokens.radius.sm),

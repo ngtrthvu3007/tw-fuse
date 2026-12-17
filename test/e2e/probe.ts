@@ -84,3 +84,6 @@ export function regenerate(env: Record<string, string> = {}): number {
 }
 
 export const STORAGE_KEY = 'tw-fuse-mode'
+
+/** Safari's Tab skips buttons unless Option is held (its default setting). */
+export const TAB_BACK = process.env.BROWSER === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab'

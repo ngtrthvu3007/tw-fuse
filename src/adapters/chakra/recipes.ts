@@ -54,9 +54,17 @@ export const RECIPE_FIXES = {
     radioCard: {
       slots: [],
       // dimmed by opacity, on a fill that leaves no room for it
-      base: { itemDescription: { opacity: '1' } },
+      // and its focus is a tint at 20%: a ring, like every other control
+      base: { itemDescription: { opacity: '1' }, item: { focusVisibleRing: 'outside' } },
       variants: { variant: { subtle: CARD_MARK, solid: CARD_MARK } },
     },
+    // half transparent by default
+    slider: {
+      slots: [],
+      base: { thumb: { _focusVisible: { ringColor: 'colorPalette.focusRing' } } },
+    },
+    // on a solid tag the ring colour is the ground itself
+    tag: { slots: [], base: { closeTrigger: { focusRingColor: 'currentcolor' } } },
     checkbox: { ...outlinedMark('control'), base: { control: CHECKBOX_SHAPE } },
     switch: { slots: [], variants: { variant: { solid: SWITCH_OFF, raised: SWITCH_OFF } } },
   },

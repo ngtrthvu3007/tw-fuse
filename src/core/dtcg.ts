@@ -1,5 +1,5 @@
-// Step groups under `color` are palettes, aliases are roles; a step group no alias points at is a
-// colour of its own name
+// Step groups under `color` are palettes, aliases are roles; a step group is also a colour of its own
+// name when it is primary, danger or gray, or when no alias points at it
 import { CHANNEL_MAX, HEX_DIGITS, HEX_RADIX } from './contrast.ts'
 import { PX_PER_REM } from './css.ts'
 import { checkKeys } from './tokens.ts'
@@ -177,7 +177,8 @@ function readColors(colorGroup: Node, theme: ThemeInput, report: Report): void {
     }
   }
 
-  for (const name of Object.keys(palettes).filter(name => !referenced.has(name))) {
+  const isColor = (name: string) => PALETTE_KEYS.has(name) || !referenced.has(name)
+  for (const name of Object.keys(palettes).filter(isColor)) {
     assignColor(theme, colors, name, name)
   }
 

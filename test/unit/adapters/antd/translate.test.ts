@@ -102,7 +102,7 @@ test('extensions.antd.token on a token tw-fuse sets is a warning naming the over
   assert.deepEqual(checkAntdExtensions(tokens!, undefined), [])
   assert.match(
     checkAntdExtensions(tokens!, { token: { fontFamily: 'x' } })[0].message,
-    /Tailwind's classes do not$/,
+    /Tailwind's classes do not; set it in theme$/,
   )
 })
 
@@ -141,5 +141,17 @@ test('a Switch that is off has a track its text is readable on', () => {
 test('a danger item of a dark Menu is readable on the menu in both modes', () => {
   for (const { components } of Object.values(antdOf({}))) {
     assert.ok(contrast(components.Menu.darkDangerItemColor as string, '#001529') >= 4.5)
+  }
+})
+
+test('a pressed or hovered danger or primary button keeps its text readable', () => {
+  for (const { token, components } of Object.values(antdOf({}))) {
+    for (const tint of ['colorErrorBgHover', 'colorErrorBgFilledHover', 'colorErrorBgActive']) {
+      assert.ok(contrast(token.colorError as string, token[tint] as string) >= 4.5, tint)
+    }
+
+    const pressed = components.Button.colorPrimaryBorder as string
+    assert.ok(contrast(token.colorPrimaryActive as string, pressed) >= 4.5)
+    assert.equal(token.colorErrorBorderHover, token.colorErrorHover)
   }
 })

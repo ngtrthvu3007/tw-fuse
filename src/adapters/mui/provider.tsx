@@ -71,12 +71,11 @@ export function MuiThemeLayer({
       spacing: theme.spacing,
       typography: { fontFamily: theme.fontFamily },
       zIndex: theme.zIndex,
-      components: COMPONENT_OVERRIDES,
     }
-    // the user's options first, ours last: ours wins only on the keys it sets
-    return createTheme(
-      merge((options ?? {}) as Plain, (extensions ?? {}) as Plain, ours as Plain) as ThemeOptions,
-    )
+    // how components look: under the user's own component settings; the theme's values: over them
+    const defaults: ThemeOptions = { components: COMPONENT_OVERRIDES }
+    const sources = [defaults, options ?? {}, extensions ?? {}, ours] as Plain[]
+    return createTheme(merge(...sources) as ThemeOptions)
   }, [theme, extensions, options])
 
   return (

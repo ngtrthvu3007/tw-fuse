@@ -1,4 +1,5 @@
 import type { Both, ChakraTheme } from './shape.ts'
+import { strongTint } from '../../core/index.ts'
 import { STEPS, type Mode, type ResolvedTokens, type Step } from '../../types.ts'
 
 // The palettes Chakra's Alert, Toast and invalid states ask for, by the role that fills them
@@ -33,7 +34,8 @@ function rawTokens(tokens: ResolvedTokens, names: string[]): ChakraTheme['tokens
 }
 
 // one step from Chakra's tint, and from bg.muted: the chosen segment lies on that
-const TINT_STEPS = { light: '200', dark: '800' } as const
+const MIN_TICK_CONTRAST = 3
+const TINT_STEPS = { light: '200', dark: '900' } as const
 const NEUTRAL_STEPS = { light: '200', dark: '700' } as const
 
 const colorReader = (tokens: ResolvedTokens) => ({
@@ -44,7 +46,7 @@ const colorReader = (tokens: ResolvedTokens) => ({
 })
 
 function palettes(tokens: ResolvedTokens, names: string[]) {
-  const { set, neutral, step } = colorReader(tokens)
+  const { set, neutral } = colorReader(tokens)
   // Chakra's eight palette keys, filled from our five names, plus hover / active for the button
   // recipe
   const palette = (name: string) => ({
@@ -54,7 +56,13 @@ function palettes(tokens: ResolvedTokens, names: string[]) {
     muted: set(name, 'subtle'),
     subtle: set(name, 'subtle'),
     // a stronger tint, under text in the colour itself
-    emphasized: step(name, TINT_STEPS),
+    emphasized: both(mode =>
+      strongTint(
+        tokens.color[mode].sets[name],
+        tokens.palettes[tokens.palette[name]][TINT_STEPS[mode]],
+        MIN_TICK_CONTRAST,
+      ),
+    ),
     focusRing: neutral('ring'),
     border: set(name, 'DEFAULT'),
     hover: set(name, 'hover'),
@@ -76,6 +84,8 @@ function semanticColors(tokens: ResolvedTokens, names: string[]) {
 
   return {
     ...palettes(tokens, names),
+    // Chakra's gray-400 is too pale for a ring
+    gray: { focusRing: neutral('ring') },
     bg: {
       DEFAULT: neutral('surface'),
       panel: neutral('surface'),

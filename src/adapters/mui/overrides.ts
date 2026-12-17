@@ -1,5 +1,10 @@
 import type { ThemeOptions } from '@mui/material/styles'
 
+const FOCUS_RING = {
+  outline: 'var(--fuse-focus-width) solid var(--fuse-ring)',
+  outlineOffset: 'var(--fuse-focus-offset)',
+}
+
 // MUI draws these from fixed alphas / lighten(divider) rather than the palette, and shows keyboard
 // focus as a ripple only
 export const COMPONENT_OVERRIDES: ThemeOptions['components'] = {
@@ -30,12 +35,15 @@ export const COMPONENT_OVERRIDES: ThemeOptions['components'] = {
     },
   },
   MuiTableCell: { styleOverrides: { root: { borderBottomColor: 'var(--fuse-border)' } } },
+  // a halo at 16% by default
+  MuiSlider: { styleOverrides: { thumb: { '&.Mui-focusVisible': FOCUS_RING } } },
   MuiButtonBase: {
     styleOverrides: {
       root: {
-        '&.Mui-focusVisible': {
-          outline: 'var(--fuse-focus-width) solid var(--fuse-ring)',
-          outlineOffset: 'var(--fuse-focus-offset)',
+        '&.Mui-focusVisible': FOCUS_RING,
+        // in an AppBar, a filled Alert or a Snackbar the ring colour can be the ground itself
+        '&.Mui-focusVisible:is(.MuiButton-colorInherit, .MuiIconButton-colorInherit)': {
+          outlineColor: 'currentColor',
         },
       },
     },

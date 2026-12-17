@@ -1,29 +1,53 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 beta (2026-12-17)
 
-- antd: the selected item of a dark Menu is readable in dark mode again (white on the light primary since 0.2.0).
-- `generate` after a switch to antd with `ssr: 'next'` installs antd before it prebuilds the CSS, instead of failing
-  with "Cannot find module 'antd'".
-- Next.js with `cacheComponents` (on in create-next-app) and antd: `init` and `generate` print how to render the
-  provider at request time, which keeps the server HTML complete.
-- Mantine: every filled theme colour reads its token and foreground (danger was white on red-500 in dark mode); gray
-  follows the theme's; checkbox and radio outlines use `input`; the default Avatar has a visible fill.
-- MUI: Dialog, Menu and other raised surfaces keep the surface colour in dark mode (no white overlay).
-- Chakra: every outlined field, checkbox and radio uses `input`; Chakra's own neutral tokens follow the theme's gray.
-- antd: without `colors.info`, Progress, the processing Tag and Badge follow `primary` (they were antd's blue); a Switch
-  that is off, Descriptions labels, text in a Progress bar and danger items of a dark Menu are readable.
-- Chakra: Alert, Toast and invalid states use the theme's `danger`, `success`, `warning` and `info` (they were Chakra's
-  red, green, orange and blue): `colorPalette="red"` is `danger` now, and the other three when the theme has them.
-- MUI: the default Avatar and a selected ToggleButton are readable. Mantine: danger Menu items, the `white` variant, gray
-  badges, Switch labels and coloured SegmentedControls are readable.
-- Mantine and Chakra: a Switch that is off stands out on the page.
-- `<html>` gets a `light` class in light mode: Chakra's `_light` styles did nothing without it, yours included. The chosen
-  segment of a SegmentGroup and the tick of a finished subtle Step show again; so does the tick of Mantine's outlined
-  Checkbox.
-- antd, Mantine, Chakra: a large `radius` no longer turns checkboxes into circles.
-- `generate`: text added after the end of a generated file counts as a hand edit; the override named for
-  `extensions.antd.token` is the one that changes the token; no Node warning about a package without `"type"`.
+Run `npx tw-fuse generate` after updating. Nearly every component of the four libraries is now checked in light and
+dark, under the pointer, with keyboard focus and with several themes; most of the list below comes from that.
+
+### Changed: look at these in your app
+
+- Chakra: Alert, Toast and invalid states use the theme's colours. `colorPalette="red"` is `danger`; `green`, `orange` and
+  `blue` are `success`, `warning` and `info` when the theme has them.
+- Chakra: styles under `_light` apply, yours included: `<html>` now gets a `light` class in light mode.
+- antd: without an `info` colour, Progress, the processing Tag and Badge follow `primary` instead of antd's blue.
+- MUI: dialogs, menus and other raised surfaces keep the surface colour in dark mode, without the white overlay.
+- Mantine: `color="gray"` and Mantine's neutrals follow the theme's `gray`. Chakra's neutrals do too.
+- antd, Mantine and Chakra: a Switch that is off has a darker track; a large `radius` no longer turns checkboxes into
+  circles.
+
+### Added
+
+- `generate` warns when `extensions` sets something tw-fuse already sets, for MUI, Mantine and Chakra as for antd, and
+  names the `override` to use.
+- `init` writes `success`, `warning` and `info` colours: the libraries' own can be hard to read.
+- Next.js with `cacheComponents` and antd: `init` and `generate` print how to render the provider at request time, which
+  keeps the server HTML complete.
+- Tested in Firefox and WebKit as well as Chromium.
+- MUI, Mantine and Chakra: your own component settings win over the looks tw-fuse gives a component, also when a
+  `styleOverrides` slot is a function.
+- Mantine accepts a palette that is only readable at step 950.
+
+### Fixed
+
+- `generate` after a switch to antd with `ssr: 'next'` installs antd before it needs it, instead of failing with "Cannot
+  find module 'antd'".
+- antd: readable text in the selected and danger items of a dark Menu (the first was broken by 0.2.0), a Switch that is
+  off, a Progress bar, Descriptions labels, and hovered or pressed danger and primary buttons.
+- MUI: readable default Avatar and selected ToggleButton; focus shows on the Slider, and on buttons in an AppBar, a
+  filled Alert or a Snackbar.
+- Mantine: readable danger buttons and Menu items, `white` variant, gray badges, Notification text, Switch labels and
+  coloured SegmentedControls; focus shows on PasswordInput, MultiSelect, TagsInput and PillsInput; the tick of an
+  outlined Checkbox shows in light mode; the default Avatar has a visible fill.
+- Chakra: every field, checkbox and radio has an outline that stands out; the chosen segment and the tick of a finished
+  step show; focus shows on gray buttons, RadioCard, Slider and the close button of a Tag.
+- Token file: `primary`, `danger` and `gray` written as 11 steps stay the role's own when another colour points at them
+  (they fell back to Tailwind's blue, red and gray without a word).
+- `generate --check` passes on files checked out with CRLF (Windows). `--check` with `--watch` is refused: it wrote the
+  files.
+- `generate`: text added after the end of a generated file counts as a hand edit; warnings about `extensions.antd.token`
+  name the override that changes the token; no note about step 500 where an override already forces it; no Node warning
+  about a package without `"type"`.
 
 ## 0.2.0 (2026-12-15)
 

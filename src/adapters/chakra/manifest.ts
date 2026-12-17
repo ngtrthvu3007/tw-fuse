@@ -1,4 +1,5 @@
 import type { Adapter } from '../contract.ts'
+import { ownedWarnings } from '../owned.ts'
 import type { ChakraTheme } from './shape.ts'
 import { translateChakra } from './translate.ts'
 
@@ -34,6 +35,11 @@ export const chakraAdapter: Adapter<ChakraTheme> = {
   },
   runtimeEntry: { default: 'tw-fuse/chakra', next: 'tw-fuse/chakra/next' },
   nextPackages: { '@emotion/cache': '^11' },
-  // its buttons' colour transition
+  check: (tokens, extensions) =>
+    ownedWarnings(tokens, extensions, {
+      library: 'chakra',
+      build: theme => ({ theme: translateChakra(theme) }),
+      outcome: 'yours is ignored',
+    }),
   motion: { duration: '200ms', easing: 'ease' },
 }

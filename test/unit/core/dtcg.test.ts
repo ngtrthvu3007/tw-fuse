@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DTCG_GROUPS, dtcgPath, readDtcg } from '../../../src/core/dtcg.ts'
+import { STEPS } from '../../../src/types.ts'
 
 const doc = JSON.parse(
   readFileSync(new URL('../../fixtures/design.dtcg.json', import.meta.url), 'utf8'),
@@ -217,4 +218,15 @@ test('the JSON schema allows the groups the parser reads, and no step alias', ()
       ?.primary?.['600'] ?? '',
     /^\{/,
   )
+})
+
+test("a role's own palette stays its own when another colour points at it", () => {
+  const steps = Object.fromEntries(STEPS.map(step => [step, { $value: '#7c3aed' }]))
+  const { theme, issues } = readDtcg({
+    color: { primary: steps, danger: steps, info: { $value: '{color.primary}' } },
+  })
+  assert.deepEqual(issues, [])
+  assert.equal(theme.primary, 'primary')
+  assert.equal(theme.danger, 'danger')
+  assert.deepEqual(theme.colors, { info: 'primary' })
 })

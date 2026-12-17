@@ -35,10 +35,12 @@ test('a select opened inside a modal is on top', async ({ page }) => {
   await page.click('#open-modal')
   const option = page.locator(SEL.option).filter({ visible: true }).first()
   await expect(option).toBeVisible()
-  const onTop = await option.evaluate(el => {
-    const r = el.getBoundingClientRect()
-    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
-    return Boolean(hit && (hit === el || el.contains(hit)))
-  })
-  expect(onTop).toBe(true)
+  const isOnTop = () =>
+    option.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      return Boolean(hit && (hit === el || el.contains(hit)))
+    })
+  // both open with an animation
+  await expect.poll(isOnTop).toBe(true)
 })

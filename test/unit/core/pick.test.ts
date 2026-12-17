@@ -9,6 +9,7 @@ import {
   pickColorSet,
   pickNeutral,
   stepOrder,
+  strongTint,
 } from '../../../src/core/pick.ts'
 import { readTokens } from '../../../src/core/tokens.ts'
 import { STEPS, type Scale } from '../../../src/types.ts'
@@ -168,4 +169,11 @@ test('contrastFailures: an override that makes text unreadable is named with its
     failures.some(line => /^dark input #101828 on surface #101828: 1(\.0+)?:1 < 3:1$/.test(line)),
     failures.join('\n'),
   )
+})
+
+test('strongTint takes the step while the colour is readable on it, else halfway, else subtle', () => {
+  const set = { DEFAULT: '#155dfc', foreground: '', hover: '', active: '', subtle: '#eff6ff' }
+  assert.equal(strongTint(set, '#dbeafe', 4), '#dbeafe')
+  assert.equal(strongTint(set, '#dbeafe', 4.5), '#e5f0ff')
+  assert.equal(strongTint(set, '#155dfc', 4.5), '#eff6ff')
 })

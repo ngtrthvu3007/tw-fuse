@@ -11,3 +11,7 @@ test/.tmp-*
 test/e2e/fixtures/next/tw-fuse/
 test/e2e/fixtures/next/next-env.d.ts
 test/e2e/fixtures/next/.next/
+
+# local notes and tool settings
+.impeccable/
+.DS_Store

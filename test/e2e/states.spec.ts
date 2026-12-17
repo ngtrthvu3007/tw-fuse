@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { SEL, expected, rgb, style } from './probe'
+import { SEL, expected, rgb, style, TAB_BACK } from './probe'
 
 const t = expected.light.color
 
@@ -14,7 +14,7 @@ test('hover takes primary.hover', async ({ page }) => {
 test('keyboard focus draws a 2px ring in the ring colour', async ({ page }) => {
   await page.goto('/')
   await page.focus('#btn-secondary')
-  await page.keyboard.press('Shift+Tab') // keyboard navigation, so :focus-visible applies
+  await page.keyboard.press(TAB_BACK) // keyboard navigation, so :focus-visible applies
   await expect.poll(() => style(page, '#btn-primary', 'outline-width')).toBe('2px')
   expect(await style(page, '#btn-primary', 'outline-color')).toBe(rgb(t.ring))
 })

@@ -46,7 +46,7 @@ const partOf = (element: Element | null | undefined, only: string) => element?.c
 const size = (element: Element) => element.getBoundingClientRect()
 const shown = (element: Element) => size(element).width > 8 && size(element).height > 8 && !(element instanceof SVGElement) && getComputedStyle(element).opacity !== '0'
 
-async function textProblems(only: string): Promise<string[]> {
+async function textProblems(only: string, minimum: number): Promise<string[]> {
   const { violations, incomplete } = await axe.run(document, { runOnly: ['color-contrast'] })
   const onGradient = (node: NodeResult) => node.any[0]?.data?.messageKey === 'bgGradient'
   const nodes = [...violations.flatMap(rule => rule.nodes), ...incomplete.flatMap(rule => rule.nodes).filter(onGradient)]
@@ -54,6 +54,7 @@ async function textProblems(only: string): Promise<string[]> {
     const element = document.querySelector(String(node.target[0]))
     if (element?.closest(OFF)) return []
     const { contrastRatio, fgColor, bgColor } = node.any[0].data
+    if (!onGradient(node) && contrastRatio >= minimum) return []
     const told = onGradient(node) ? 'is on a gradient' : `${fgColor} on ${bgColor} is ${contrastRatio}`
     return [`${partOf(element, only)}: "${element?.textContent?.trim().slice(0, 24)}" ${told}`]
   })
@@ -116,11 +117,49 @@ function controlProblem(control: Element, only: string): string[] {
   return [...(best < MIN_OUTLINE ? [`${name} stands out ${best.toFixed(2)}`] : []), ...(isCircle ? [`${name} is a circle`] : [])]
 }
 
-export async function measure(): Promise<string[]> {
+/** minimum: text contrast; 4.5 at rest, less under a pointer, where libraries lay a translucent tint over */
+export async function measure(minimum = 4.5): Promise<string[]> {
   const only = new URLSearchParams(location.search).get('only') ?? 'page'
   // an overlay that never opened would pass every rule
   const pictures = [...document.querySelectorAll('input, img, svg, [class*=oader]')]
   if (!document.body.innerText.trim() && !pictures.some(picture => size(picture).width > 8)) return [`${only}: shows nothing`]
   const controls = [...document.querySelectorAll(CONTROLS)].flatMap(control => controlProblem(control, only))
-  return [...new Set([...(await textProblems(only)), ...controls, ...stateProblems(only)])].sort()
+  return [...new Set([...(await textProblems(only, minimum)), ...controls, ...stateProblems(only)])].sort()
+}
+
+// Keyboard focus shows as a change in what an element, or a box around it, draws besides its text
+function drawn(box: Element): string[] {
+  const colors: string[] = []
+  for (const pseudo of [null, '::before', '::after']) {
+    const style = getComputedStyle(box, pseudo)
+    if (pseudo && style.content === 'none') continue
+    if (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) colors.push(`outline ${style.outlineColor}`)
+    for (const [, color, size] of style.boxShadow.matchAll(/(\w+\([^)]+\)) 0px 0px 0px (\d+)/g)) if (Number(size) > 0) colors.push(`ring ${color}`)
+    for (const side of ['Top', 'Bottom'] as const) if (style[`border${side}Width`] !== '0px') colors.push(`border ${style[`border${side}Width`]} ${style.transform} ${style[`border${side}Color`]}`)
+    if (parse(style.backgroundColor)[3] > 0) colors.push(`fill ${style.backgroundColor}`)
+  }
+  return colors
+}
+const colorOf = (line: string) => line.slice(line.search(/(\w+\([^()]*\)|#\w+)$/))
+const around = (control: Element): Element[] => {
+  const label = control.closest('label')
+  const parents = [control.parentElement, control.parentElement?.parentElement, control.parentElement?.parentElement?.parentElement]
+  return [...new Set([control, ...control.querySelectorAll('*'), ...(label?.querySelectorAll('*') ?? []), ...parents.filter(parent => parent && !parent.matches('[data-gallery], main')), ...(control.parentElement?.children ?? [])])].filter(box => box !== null && box !== undefined) as Element[]
+}
+const atRest = new Map<Element, string[]>()
+export function rememberRest() {
+  for (const box of document.querySelectorAll('[data-gallery] *')) atRest.set(box, drawn(box))
+}
+export function focusProblem(): string | null {
+  const control = document.activeElement
+  if (!control?.closest('[data-gallery]')) return null
+  const told = around(control).flatMap(box => {
+    const rest = atRest.get(box) ?? []
+    const under = ground(box.parentElement)
+    return drawn(box).filter(line => !rest.includes(line)).map(line => ratio(over(parse(colorOf(line)), under), under))
+  })
+  const best = Math.max(1, ...told)
+  const text = control.getAttribute('aria-label') ?? control.getAttribute('placeholder') ?? control.textContent ?? ''
+  const name = `${partOf(control, '')}: ${control.getAttribute('role') ?? control.tagName.toLowerCase()} "${text.trim().slice(0, 20)}" ${String(control.className).split(' ').filter(part => /[A-Za-z]{4}/.test(part)).slice(-2).join('.')}`
+  return best < MIN_OUTLINE ? `${name} shows focus at ${best.toFixed(2)}` : null
 }

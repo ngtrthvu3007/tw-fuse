@@ -120,4 +120,6 @@ test('a sealed file is recognised until it is edited by hand; an unsealed one ne
   assert.match(ts, /\/\/ tw-fuse [0-9a-f]{12}\n$/)
   assert.equal(editedByHand(ts), false)
   assert.equal(editedByHand('export const a = 1\n'), false)
+  assert.equal(editedByHand(css.trimEnd()), false, 'an editor that strips the last newline')
+  assert.equal(editedByHand(css.replace('body', 'main').trimEnd()), true)
 })

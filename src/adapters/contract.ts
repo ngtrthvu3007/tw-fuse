@@ -1,4 +1,4 @@
-import type { DraftTokens, Issue, ResolvedTokens } from '../types.ts'
+import type { Issue, ResolvedTokens } from '../types.ts'
 
 export type Coverage = 'mapped' | 'derived' | 'unsupported'
 
@@ -16,14 +16,12 @@ export interface Adapter<Theme = unknown> {
    * written into tw-fuse.css after the layer statement, so the app's import order cannot put the
    * library first
    */
-  css?: { import: string; bridge: string }
+  css?: { import?: string; bridge: string }
   /**
    * extra CSS a server-rendered page needs before hydration (antd: its token variables); build time
    * only. extensions: the config's extensions for this library, with the provider's precedence
    */
   ssrCss?(theme: Theme, projectDir: string, extensions?: Record<string, unknown>): Promise<string>
-  // runs on the draft even when the theme has other errors, so all errors come out together
-  validate?(draft: DraftTokens): Issue[]
   /** warnings on the finished theme and the config's extensions for this library */
   check?(tokens: ResolvedTokens, extensions: Record<string, unknown> | undefined): Issue[]
   modeAttributes?: string[]

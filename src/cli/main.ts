@@ -35,6 +35,11 @@ async function generateOrWatch(
   context: Context,
   values: Parsed['values'],
 ): Promise<number> {
+  if (values.check && values.watch) {
+    context.io.log('✖ --check writes nothing and --watch writes on every save: use one of them')
+    return 1
+  }
+
   if (!values.watch) {
     return generate(cwd, context, { check: values.check })
   }

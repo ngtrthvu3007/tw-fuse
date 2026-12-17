@@ -34,6 +34,8 @@ test('text on a filled colour is its foreground; a colour of Mantine or a single
   assert.equal(textOn('danger'), 'var(--fuse-danger-foreground)')
   assert.equal(textOn(undefined), 'var(--fuse-primary-foreground)')
   assert.equal(textOn('gray'), 'var(--fuse-background)')
+  // the step Mantine writes a Menu item with: a name for the token too
+  assert.equal(textOn('danger.6'), 'var(--fuse-danger-foreground)')
   for (const color of ['grape', 'danger.3', '#ff0000', 'dark']) {
     assert.equal(textOn(color), undefined, color)
   }

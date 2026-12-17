@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { expected, regenerate, rgb, style } from './probe'
+import { expected, regenerate, rgb, style, TAB_BACK } from './probe'
 
 const t = expected.light.color
 test.describe.configure({ mode: 'serial' })
@@ -44,12 +44,14 @@ test('an override of primary reaches the button and the focus ring', async ({ pa
     .poll(
       async () => {
         await page.goto('/')
-        return style(page, '#btn-primary', 'background-color')
+        // theme.ts colours the button and tw-fuse.css the ring: wait for both
+        const fill = await style(page, '#btn-primary', 'background-color')
+        return [fill, await style(page, 'html', '--fuse-ring')]
       },
       { timeout: 15_000 },
     )
-    .toBe(rgb(violet))
+    .toEqual([rgb(violet), violet])
   await page.focus('#btn-secondary')
-  await page.keyboard.press('Shift+Tab') // keyboard navigation, so :focus-visible applies
+  await page.keyboard.press(TAB_BACK) // keyboard navigation, so :focus-visible applies
   await expect.poll(() => style(page, '#btn-primary', 'outline-color')).toBe(rgb(violet))
 })

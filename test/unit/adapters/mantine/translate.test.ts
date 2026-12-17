@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { parseTailwindTheme } from '../../../../src/core/palettes.ts'
 import { readTokens } from '../../../../src/core/tokens.ts'
 import { translateMantine } from '../../../../src/adapters/mantine/translate.ts'
+import { STEPS } from '../../../../src/types.ts'
 
 const tailwind = parseTailwindTheme(
   readFileSync(new URL('../../../fixtures/tailwind-theme.css', import.meta.url), 'utf8'),
@@ -47,4 +48,11 @@ test('a large radius does not round a checkbox into a circle', () => {
   const { tokens: round } = readTokens({ theme: { radius: 16 }, tailwind })
   assert.equal(translateMantine(round!).radius.sm, '0.75rem')
   assert.equal(translateMantine(round!).checkboxRadius, '0.25rem')
+})
+
+test('a fill at 950 takes the last of the ten shades', () => {
+  const pale = Object.fromEntries(STEPS.map(step => [step, step === '950' ? '#1e3a8a' : '#fef9c3']))
+  const { tokens: dark } = readTokens({ theme: { primary: pale }, tailwind })
+  assert.equal(dark!.step.light.primary, '950')
+  assert.equal(translateMantine(dark!).primaryShade.light, 9)
 })

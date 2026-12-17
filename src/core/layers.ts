@@ -1,12 +1,6 @@
 import type { Issue } from '../types.ts'
 
-export const DEFAULT_LAYERS: readonly string[] = [
-  'theme',
-  'base',
-  'library',
-  'components',
-  'utilities',
-]
+const DEFAULT_LAYERS: readonly string[] = ['theme', 'base', 'library', 'components', 'utilities']
 
 const PLACEHOLDER = 'library'
 

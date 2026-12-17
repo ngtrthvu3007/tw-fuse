@@ -1,4 +1,4 @@
-import { contrast } from './contrast.ts'
+import { contrast, halfway } from './contrast.ts'
 import {
   MODES,
   STEPS,
@@ -182,4 +182,13 @@ export function contrastFailures(tokens: ResolvedTokens): string[] {
           `${ratio.toFixed(RATIO_DECIMALS)}:1 < ${minimum}:1`,
       )
   })
+}
+
+/**
+ * A stronger tint than subtle, for a hover or a finished step: the palette step, or halfway to it when
+ * the colour itself would be hard to read there.
+ */
+export function strongTint({ DEFAULT, subtle }: ColorSet, step: string, minimum: number): string {
+  const candidates = [step, halfway(step, subtle)]
+  return candidates.find(tint => contrast(DEFAULT, tint) >= minimum) ?? subtle
 }

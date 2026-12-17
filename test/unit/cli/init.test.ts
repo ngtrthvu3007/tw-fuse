@@ -23,7 +23,7 @@ test('init sets everything up: config, install, generated files, the CSS entry, 
   assert.equal(await init(p.dir, p.ctx, { library: 'antd', primary: 'indigo' }), 0)
   assert.match(p.files.get(CONFIG)!, /library: 'antd'/)
   assert.match(p.files.get(CONFIG)!, /primary: 'indigo'/)
-  assert.match(p.text(), /npm install antd@\^6 @ant-design\/cssinjs@\^2 tw-fuse@\^0\.2\.0/)
+  assert.match(p.text(), /npm install antd@\^6 @ant-design\/cssinjs@\^2 tw-fuse@\^0\.3\.0/)
   assert.deepEqual(p.runs, [])
   assert.ok(p.files.has('/app/tw-fuse/theme.ts'))
   assert.equal(p.files.get(CSS_ENTRY), '@import "../tw-fuse/tw-fuse.css";\n\nbody { margin: 0 }\n')
@@ -163,12 +163,9 @@ test('a failing install is reported, init still finishes and returns its exit co
 
 test('when generate fails after the config is written, init prints every step left', async () => {
   const { adapter } = fakeAdapter()
-  const failing = {
-    ...adapter,
-    validate: () => [{ level: 'error' as const, path: 'theme.primary', message: 'not for fifth' }],
-  }
-  const p = setup()
-  const ctx = { ...p.ctx, adapters: { ...p.ctx.adapters, fifth: failing } }
+  // a Next.js app, and a library without a Next.js entry
+  const p = setup({ deps: { tailwindcss: '^4.3.5', next: '^16' } })
+  const ctx = { ...p.ctx, adapters: { ...p.ctx.adapters, fifth: adapter } }
   assert.equal(await init(p.dir, ctx, { library: 'fifth' }), 1)
   assert.equal(p.files.get(CSS_ENTRY), PLAIN_CSS)
   assert.match(
@@ -190,7 +187,8 @@ test('the written config loads where tw-fuse is not installed yet (npx, --no-ins
   const file = join(folder, 'tw-fuse.config.ts')
   writeFileSync(file, p.files.get(CONFIG)!)
   const loaded = await import(pathToFileURL(file).href)
-  assert.deepEqual(loaded.default, { library: 'antd', theme: { primary: 'teal' } })
+  const colors = { success: 'green', warning: 'amber', info: 'sky' }
+  assert.deepEqual(loaded.default, { library: 'antd', theme: { primary: 'teal', colors } })
 })
 
 test('a Next.js app gets ssr next and the Next.js companion packages', async () => {
@@ -294,8 +292,36 @@ test('with cacheComponents, the last step renders antd at request time; other li
   }
 })
 
+test("the Vite template's :root colours and heading rules are named too; variables alone are not", async () => {
+  const css = (rules: string) => ({ '/app/src/index.css': `@import "tailwindcss";\n${rules}` })
+  const vite = setup({
+    css: css(
+      ':root {\n  --text: #666;\n  color: var(--text);\n}\nh1,\nh2 {\n  color: #08060d;\n}\n',
+    ),
+  })
+  await init(vite.dir, vite.ctx, { library: 'mantine' })
+  assert.match(vite.text(), /! src\/index\.css: :root sets/)
+  assert.match(vite.text(), /! src\/index\.css: h1 … h6 set/)
+
+  const fine = setup({
+    css: css(':root {\n  --text-color: #666;\n  --background: #fff;\n}\nh1 {\n  margin: 0;\n}\n'),
+  })
+  await init(fine.dir, fine.ctx, { library: 'mantine' })
+  assert.doesNotMatch(fine.text(), /! src\/index\.css/)
+})
+
 test('a body rule without colours or fonts is not a conflict', async () => {
   const p = setup()
   assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 0)
   assert.doesNotMatch(p.text(), /! src\/index\.css: body/)
+})
+
+test('the config init writes names the status colours, so warning and success text is readable', async () => {
+  const p = setup()
+  assert.equal(await init(p.dir, p.ctx, { library: 'antd', primary: 'indigo' }), 0)
+  assert.match(
+    p.files.get('/app/tw-fuse.config.ts')!,
+    /primary: 'indigo',\n {4}colors: \{ success: 'green', warning: 'amber', info: 'sky' \},/,
+  )
+  assert.match(p.files.get('/app/tw-fuse/tw-fuse.css')!, /--fuse-warning-subtle/)
 })

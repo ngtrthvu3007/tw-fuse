@@ -1,8 +1,8 @@
 // Every component of the library under test, in light and dark: readable text, controls that stand out, checkboxes
 // that look like checkboxes. src/gallery/<lib>.tsx of the Vite fixture holds the components, measure.ts the rules.
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
-import { LIB, STORAGE_KEY } from './probe'
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { LIB, STORAGE_KEY, regenerate } from './probe'
 
 // What the library does on purpose, or gives no way to change. One that no longer matches fails the test: remove it
 const KNOWN: Record<string, { problem: RegExp; why: string }[]> = {
@@ -36,6 +36,43 @@ const KNOWN: Record<string, { problem: RegExp; why: string }[]> = {
     },
   ],
 }
+// The same for an element under the pointer, pressed or focused
+const KNOWN_STATES: Record<string, { problem: RegExp; why: string }[]> = {
+  antd: [{ problem: /focus (Carousel|Calendar):/, why: 'antd draws no focus there' }],
+  mui: [{ problem: /focus Table: combobox/, why: 'the rows-per-page select only takes a tint' }],
+  mantine: [
+    {
+      problem: /focus Select: combobox ""/,
+      why: 'an invalid field keeps its red border: the caret tells',
+    },
+    { problem: /focus TextInput: input/, why: 'the same, and the unstyled variant' },
+  ],
+  chakra: [{ problem: /focus Listbox:/, why: 'the focus shows on an item, after an arrow key' }],
+}
+// Hard ones: a yellow, no hue at all, a bright hex colour; square and very round corners; warm and cool grays
+const THEMES = {
+  yellow: {
+    primary: 'yellow',
+    gray: 'stone',
+    colors: { success: 'lime', warning: 'orange', info: 'cyan' },
+  },
+  zinc: {
+    primary: 'zinc',
+    gray: 'zinc',
+    danger: 'rose',
+    colors: { success: 'green', warning: 'yellow', info: 'indigo' },
+    radius: 0,
+  },
+  pink: {
+    primary: '#ff4fa3',
+    gray: 'slate',
+    colors: { success: 'teal', warning: 'amber', info: 'violet' },
+    radius: 20,
+  },
+}
+// Hover and pressed: libraries lay a translucent tint over, so a little less than the 4.5 at rest
+const MIN_UNDER_POINTER = 4
+const FOCUS_STOPS = 260
 // Not in the gallery: nothing of their own to see
 const UNSEEN: Record<string, RegExp> = {
   antd: /^(BorderBeam|Listy|BackTop|Grid)$/,
@@ -52,23 +89,38 @@ const PACKAGES = {
   chakra: '@chakra-ui/react',
 }
 
-async function problemsOf(page: Page, mode: string, path: string): Promise<string[]> {
+async function openGallery(browser: Browser, baseURL: string | undefined, mode: string) {
+  const context = await browser.newContext({ baseURL })
+  await context.addInitScript(
+    ([key, value]) => localStorage.setItem(key, value),
+    [STORAGE_KEY, mode],
+  )
+  const page = await context.newPage()
+  return { context, page }
+}
+
+async function show(page: Page, path: string) {
   await page.goto(path)
   await page.locator('[data-gallery]').first().waitFor({ state: 'attached' })
   // popups open with an animation
   await page.waitForTimeout(700)
+}
+
+async function problemsOf(page: Page, mode: string, path: string): Promise<string[]> {
+  await show(page, path)
   if (process.env.SHOTS) {
     const file = `${LIB}-${mode}${path.replace(/\W+/g, '-')}.png`
-    await page.screenshot({
-      path: `${process.env.SHOTS}/${file}`,
-      fullPage: !path.includes('only'),
-    })
+    const fullPage = !path.includes('only')
+    await page.screenshot({ path: `${process.env.SHOTS}/${file}`, fullPage })
   }
 
   const problems = await page.evaluate(() => window.__measure())
 
   return problems.map(problem => `${mode}: ${problem}`)
 }
+
+const matches = (known: { problem: RegExp }[], line: string) =>
+  known.some(entry => entry.problem.test(line))
 
 test('every component is readable and its controls stand out, in light and dark', async ({
   browser,
@@ -78,12 +130,7 @@ test('every component is readable and its controls stand out, in light and dark'
   const problems: string[] = []
   const errors: string[] = []
   for (const mode of ['light', 'dark']) {
-    const context = await browser.newContext({ baseURL })
-    await context.addInitScript(
-      ([key, value]) => localStorage.setItem(key, value),
-      [STORAGE_KEY, mode],
-    )
-    const page = await context.newPage()
+    const { context, page } = await openGallery(browser, baseURL, mode)
     page.on('pageerror', error => errors.push(String(error).slice(0, 200)))
     problems.push(...(await problemsOf(page, mode, '/gallery')))
     for (const name of await page.evaluate(() => window.__overlays)) {
@@ -95,9 +142,8 @@ test('every component is readable and its controls stand out, in light and dark'
 
   const known = KNOWN[LIB]
   expect(errors, 'errors in the page').toEqual([])
-  const isKnown = (problem: string) => known.some(entry => entry.problem.test(problem))
   const isGone = (entry: { problem: RegExp }) => !problems.some(line => entry.problem.test(line))
-  expect(problems.filter(problem => !isKnown(problem))).toEqual([])
+  expect(problems.filter(problem => !matches(known, problem))).toEqual([])
   const fixed = known.filter(isGone)
   expect(fixed, 'known problems that are gone').toEqual([])
 })
@@ -121,3 +167,94 @@ test('the gallery shows every component the library exports', async () => {
   )
   expect(missing, 'add them to the gallery, or to UNSEEN').toEqual([])
 })
+
+/** :hover or :active on every element at once; Chromium only (DevTools protocol). */
+async function forceStates(context: BrowserContext, page: Page, states: string[]) {
+  const devtools = await context.newCDPSession(page)
+  await devtools.send('DOM.enable')
+  await devtools.send('CSS.enable')
+  const { root } = await devtools.send('DOM.getDocument', { depth: 0 })
+  const query = { nodeId: root.nodeId, selector: 'main *' }
+  const { nodeIds } = await devtools.send('DOM.querySelectorAll', query)
+  for (const nodeId of nodeIds) {
+    // an element can be gone by now: MUI removes its ripples
+    const force = { nodeId, forcedPseudoClasses: states }
+    await devtools.send('CSS.forcePseudoState', force).catch(() => {})
+  }
+
+  return () => devtools.detach()
+}
+
+async function pointerProblems(context: BrowserContext, page: Page): Promise<string[]> {
+  const problems: string[] = []
+  for (const states of [['hover'], ['hover', 'active']]) {
+    const release = await forceStates(context, page, states)
+    const found = await page.evaluate(minimum => window.__measure(minimum), MIN_UNDER_POINTER)
+    problems.push(...found.map(problem => `${states.at(-1)} ${problem}`))
+    await release()
+  }
+
+  return problems
+}
+
+async function focusProblems(page: Page): Promise<string[]> {
+  await page.evaluate(() => window.__rest())
+  const problems = new Set<string>()
+  for (let stop = 0; stop < FOCUS_STOPS; stop++) {
+    await page.keyboard.press('Tab')
+    // libraries in JS set their focus class a tick later
+    await page.waitForTimeout(50)
+    const problem = await page.evaluate(() => window.__focus())
+    if (problem) {
+      problems.add(`focus ${problem}`)
+    }
+  }
+
+  return [...problems]
+}
+
+const NO_TRANSITIONS = '*, *::before, *::after { transition: none !important }'
+
+test('text stays readable under the pointer, and every control shows keyboard focus', async ({
+  browser,
+  baseURL,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'forces :hover through the DevTools protocol')
+  test.setTimeout(180_000)
+  const problems: string[] = []
+  for (const mode of ['light', 'dark']) {
+    const { context, page } = await openGallery(browser, baseURL, mode)
+    await show(page, '/gallery')
+    await page.addStyleTag({ content: NO_TRANSITIONS })
+    const found = [...(await focusProblems(page)), ...(await pointerProblems(context, page))]
+    problems.push(...found.map(problem => `${mode}: ${problem}`))
+    await context.close()
+  }
+
+  const known = [...KNOWN[LIB], ...KNOWN_STATES[LIB]]
+  expect(problems.filter(problem => !matches(known, problem))).toEqual([])
+})
+
+async function useTheme(env: Record<string, string> = {}) {
+  expect(regenerate(env)).toBe(0)
+  // the dev server sees the new files a moment later
+  await new Promise(done => setTimeout(done, 1500))
+}
+
+for (const [name, theme] of Object.entries(THEMES)) {
+  test(`the ${name} theme is as readable as the default one`, async ({ browser, baseURL }) => {
+    test.setTimeout(120_000)
+    await useTheme({ THEME: JSON.stringify(theme) })
+    const problems: string[] = []
+    for (const mode of ['light', 'dark']) {
+      const { context, page } = await openGallery(browser, baseURL, mode)
+      problems.push(...(await problemsOf(page, mode, '/gallery')))
+      await context.close()
+    }
+
+    expect(problems.filter(problem => !matches(KNOWN[LIB], problem))).toEqual([])
+  })
+}
+
+test.afterAll(() => useTheme())
