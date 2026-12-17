@@ -38,6 +38,7 @@ export const antdAdapter: Adapter<ReturnType<typeof translateAntd>> = {
   },
   runtimeEntry: { default: 'tw-fuse/antd', next: 'tw-fuse/antd/next' },
   nextPackages: { '@ant-design/nextjs-registry': '^1' },
+  rendersAtRequest: true,
   ssrCss: antdSsrCss,
   check: checkAntdExtensions,
   // its buttons' colour transition

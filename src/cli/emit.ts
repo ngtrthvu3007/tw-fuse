@@ -21,7 +21,7 @@ export function header(library: string, version: string, style: 'line' | 'block'
   return lines.map(line => (style === 'line' ? `// ${line}` : `/* ${line} */`)).join('\n')
 }
 
-const SEAL = /\n(?:\/\/|\/\*) tw-fuse ([0-9a-f]+)(?: \*\/)?\n$/
+const SEAL = /\n(?:\/\/|\/\*) tw-fuse ([0-9a-f]{12})(?: \*\/)?\n/
 const SEAL_LENGTH = 12
 const digest = (text: string) =>
   createHash('sha256').update(text).digest('hex').slice(0, SEAL_LENGTH)
@@ -33,7 +33,12 @@ export const seal = (text: string, style: 'line' | 'block') =>
 /** A sealed file whose content no longer matches its hash; files from before the seal pass. */
 export function editedByHand(text: string): boolean {
   const match = SEAL.exec(text)
-  return match !== null && digest(text.slice(0, match.index + 1)) !== match[1]
+  if (!match) {
+    return false
+  }
+
+  const added = text.length > match.index + match[0].length
+  return added || digest(text.slice(0, match.index + 1)) !== match[1]
 }
 
 export function readHeaderLibrary(content: string, libraries: string[]): string | null {

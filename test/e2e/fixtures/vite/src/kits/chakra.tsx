@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Button, Card, Dialog, Input, Portal, Select, Table, createListCollection } from '@chakra-ui/react'
+import { Button, Card, Checkbox, Dialog, Input, Portal, Select, Table, createListCollection } from '@chakra-ui/react'
 import { OPTIONS, ROWS, type Kit } from './types'
 
 function ChakraSelect({ open }: { id: string; open: boolean }) {
@@ -24,9 +24,10 @@ export const kit: Kit = {
   TextButton: ({ id, children }) => <Button id={id} variant="ghost" colorPalette="primary">{children}</Button>,
   Card: ({ id, children }) => <Card.Root id={id}><Card.Body>{children}</Card.Body></Card.Root>,
   Button: ({ id, variant = 'primary', className, children }) => (
-    <Button id={id} className={className} variant={variant === 'primary' ? 'solid' : 'outline'}>{children}</Button>
+    <Button id={id} className={className} variant={variant === 'secondary' ? 'outline' : 'solid'} colorPalette={variant === 'danger' ? 'danger' : undefined}>{children}</Button>
   ),
   Input: ({ id, invalid, disabled }) => <Input id={id} placeholder="Name" aria-invalid={invalid || undefined} disabled={disabled} width="200px" />,
+  Checkbox: ({ id }) => <Checkbox.Root><Checkbox.HiddenInput /><Checkbox.Control id={id} /></Checkbox.Root>,
   Select: ChakraSelect,
   Modal: ({ id, open, onClose, children }) => (
     <Dialog.Root open={open} onOpenChange={e => { if (!e.open) onClose() }}>

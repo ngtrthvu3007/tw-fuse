@@ -16,7 +16,8 @@ function rawTokens(tokens: ResolvedTokens, names: string[]): ChakraTheme['tokens
   const zIndex = Object.entries(tokens.z).map(([layer, value]) => [layer, { value }])
 
   return {
-    colors: Object.fromEntries(names.map(name => [name, scale(name)])),
+    // gray too: Chakra's own semantic tokens (bg.emphasized, fg.subtle …) read it
+    colors: Object.fromEntries([...names, 'gray'].map(name => [name, scale(name)])),
     radii: {
       sm: { value: `${tokens.radius.sm}px` },
       md: { value: `${tokens.radius.md}px` },
@@ -51,7 +52,13 @@ function semanticColors(tokens: ResolvedTokens, names: string[]) {
     ...Object.fromEntries(names.map(name => [name, palette(name)])),
     bg: { DEFAULT: neutral('surface'), panel: neutral('surface'), muted: neutral('muted') },
     fg: { DEFAULT: neutral('foreground'), muted: neutral('mutedForeground'), error: danger },
-    border: { DEFAULT: neutral('border'), error: danger, control: neutral('input') },
+    border: {
+      DEFAULT: neutral('border'),
+      error: danger,
+      control: neutral('input'),
+      // Chakra outlines its checkboxes and radios with this one
+      emphasized: neutral('input'),
+    },
   }
 }
 

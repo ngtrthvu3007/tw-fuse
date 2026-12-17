@@ -1,24 +1,35 @@
 import type { MantineTheme } from './shape.ts'
 import { STEPS, type ResolvedTokens, type Step } from '../../types.ts'
-import { PX_PER_REM } from '../../core/index.ts'
-import { MANTINE_DARK } from './variant-vars.ts'
+import { checkboxRadius, PX_PER_REM } from '../../core/index.ts'
+import { MANTINE_DARK, MANTINE_GRAY } from './variant-vars.ts'
 
 const MANTINE_STEPS = STEPS.slice(0, 10) // Mantine tuples are 10 shades: 50 … 900
 
 // Mantine's own `dark` palette paints dark-mode surfaces (Card, Paper, SegmentedControl): the theme
 // gray instead, light text to dark ground, with the token surface and background where Mantine uses them
 const DARK_STEPS: Step[] = ['300', '400', '500', '600', '700', '800', '900', '950', '950', '950']
-const DARK_ROLES = { surface: 6, background: 7 }
+const DARK_ROLES = { muted: 2, surface: 6, background: 7 }
+// The gray step Mantine writes muted text with in light mode (a Notification's text)
+const GRAY_MUTED = 6
 
 const toRem = (px: number) => `${px / PX_PER_REM}rem`
 
 function darkPalette(tokens: ResolvedTokens): string[] {
   const gray = tokens.palettes[tokens.palette.gray]
   const dark = DARK_STEPS.map(step => gray[step])
+  dark[DARK_ROLES.muted] = tokens.color.dark.neutral.mutedForeground
   dark[DARK_ROLES.surface] = tokens.color.dark.neutral.surface
   dark[DARK_ROLES.background] = tokens.color.dark.neutral.background
 
   return dark
+}
+
+// Mantine's own gray draws hovers, tracks and secondary text in light mode
+function grayPalette(tokens: ResolvedTokens): string[] {
+  const gray = MANTINE_STEPS.map(step => tokens.palettes[tokens.palette.gray][step])
+  gray[GRAY_MUTED] = tokens.color.light.neutral.mutedForeground
+
+  return gray
 }
 
 export function translateMantine(tokens: ResolvedTokens): MantineTheme {
@@ -29,6 +40,7 @@ export function translateMantine(tokens: ResolvedTokens): MantineTheme {
   return {
     colors: {
       ...Object.fromEntries(names.map(name => [name, scaleOf(name)])),
+      [MANTINE_GRAY]: grayPalette(tokens),
       [MANTINE_DARK]: darkPalette(tokens),
     },
     primaryColor: 'primary',
@@ -42,6 +54,7 @@ export function translateMantine(tokens: ResolvedTokens): MantineTheme {
       lg: toRem(tokens.radius.lg),
     },
     defaultRadius: 'md',
+    checkboxRadius: toRem(checkboxRadius(tokens.radius)),
     fontFamily: tokens.font.sans,
     // Mantine's own values (modal 200, popover 300) are JS constants; the provider sets these per
     // component

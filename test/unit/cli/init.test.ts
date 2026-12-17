@@ -270,6 +270,30 @@ test('a Next.js app: the last step adds ModeScript and suppressHydrationWarning,
   )
 })
 
+test('with cacheComponents, the last step renders antd at request time; other libraries need nothing', async () => {
+  const nextApp = (nextConfig: string) =>
+    setup({
+      deps: { tailwindcss: '^4.3.5', next: '^16' },
+      files: { '/app/app/layout.tsx': '// root', '/app/next.config.ts': nextConfig },
+    })
+  const on = 'export default {\n  cacheComponents: true,\n}\n'
+  const antd = nextApp(on)
+  await init(antd.dir, antd.ctx, { library: 'antd' })
+  assert.match(antd.text(), /await connection\(\)/)
+  assert.match(antd.text(), /<Suspense><AtRequest><FuseProvider>/)
+
+  const cases = [
+    { library: 'mui', config: on },
+    { library: 'antd', config: 'export default {\n  // cacheComponents: true,\n}\n' },
+    { library: 'antd', config: 'export default { cacheComponents: false }\n' },
+  ]
+  for (const { library, config } of cases) {
+    const p = nextApp(config)
+    await init(p.dir, p.ctx, { library })
+    assert.doesNotMatch(p.text(), /connection\(\)/, `${library} ${config}`)
+  }
+})
+
 test('a body rule without colours or fonts is not a conflict', async () => {
   const p = setup()
   assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 0)

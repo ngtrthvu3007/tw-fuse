@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- antd: the selected item of a dark Menu is readable in dark mode again (white on the light primary since 0.2.0).
+- `generate` after a switch to antd with `ssr: 'next'` installs antd before it prebuilds the CSS, instead of failing
+  with "Cannot find module 'antd'".
+- Next.js with `cacheComponents` (on in create-next-app) and antd: `init` and `generate` print how to render the
+  provider at request time, which keeps the server HTML complete.
+- Mantine: every filled theme colour reads its token and foreground (danger was white on red-500 in dark mode); gray
+  follows the theme's; checkbox and radio outlines use `input`; the default Avatar has a visible fill.
+- MUI: Dialog, Menu and other raised surfaces keep the surface colour in dark mode (no white overlay).
+- Chakra: every outlined field, checkbox and radio uses `input`; Chakra's own neutral tokens follow the theme's gray.
+- antd, Mantine, Chakra: a large `radius` no longer turns checkboxes into circles.
+- `generate`: text added after the end of a generated file counts as a hand edit; the override named for
+  `extensions.antd.token` is the one that changes the token; no Node warning about a package without `"type"`.
+
 ## 0.2.0 (2026-12-15)
 
 - antd in dark mode: text on surfaces that stay dark (dark Menu, Tooltip, Avatar, Layout trigger, Image and Upload

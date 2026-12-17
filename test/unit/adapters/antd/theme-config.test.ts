@@ -66,6 +66,7 @@ test('component tokens: ours first, extensions win per key; the css variable key
   }
   const config = antdThemeConfig(ours.dark, extensions, base)
   assert.deepEqual(config.components?.Menu, {
+    ...ours.dark.components.Menu,
     colorTextLightSolid: '#eeeeee',
     darkItemBg: '#000000',
   })

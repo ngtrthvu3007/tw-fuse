@@ -22,6 +22,8 @@ const SELECTORS: Record<
     tableCell: string
     inputBorder: string
     invalidBorder: string
+    /** null: drawn as an icon, not as a box */
+    checkbox: string | null
   }
 > = {
   antd: {
@@ -30,6 +32,7 @@ const SELECTORS: Record<
     tableCell: '#table tbody td',
     inputBorder: '#input',
     invalidBorder: '#input-invalid',
+    checkbox: '.ant-checkbox',
   },
   mui: {
     option: '.MuiMenuItem-root',
@@ -37,6 +40,7 @@ const SELECTORS: Record<
     tableCell: '#table tbody td',
     inputBorder: '#input ~ fieldset', // MUI draws the outline with a sibling <fieldset>
     invalidBorder: '#input-invalid ~ fieldset',
+    checkbox: null,
   },
   mantine: {
     option: '.mantine-Select-option',
@@ -44,6 +48,7 @@ const SELECTORS: Record<
     tableCell: '#table tbody td',
     inputBorder: '#input',
     invalidBorder: '#input-invalid',
+    checkbox: '#checkbox',
   },
   chakra: {
     option: '[role=option]',
@@ -51,6 +56,7 @@ const SELECTORS: Record<
     tableCell: '#table tbody td',
     inputBorder: '#input',
     invalidBorder: '#input-invalid',
+    checkbox: '#checkbox',
   },
 }
 export const SEL = SELECTORS[LIB]

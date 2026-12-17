@@ -27,3 +27,32 @@ test("the recipe fixes keep the user's own recipe changes and Chakra's defaults"
     defaultConfig.theme!.slotRecipes!.dialog.slots.length,
   )
 })
+
+test('every outlined field reads the control border', () => {
+  const { recipes, slotRecipes } = createSystem(defaultConfig, { theme: RECIPE_FIXES })._config
+    .theme!
+  type Outline = { variants: { variant: { outline: Record<string, unknown> } } }
+  const outline = (recipe: unknown) => (recipe as Outline).variants.variant.outline
+  for (const name of ['input', 'textarea']) {
+    assert.equal(outline(recipes![name]).borderColor, 'border.control', name)
+  }
+
+  const slots = {
+    select: 'trigger',
+    numberInput: 'input',
+    nativeSelect: 'field',
+    pinInput: 'input',
+    combobox: 'input',
+    datePicker: 'input',
+    dateInput: 'segmentGroup',
+    tagsInput: 'control',
+    checkbox: 'control',
+    radioGroup: 'itemControl',
+  }
+  for (const [name, slot] of Object.entries(slots)) {
+    const recipe = slotRecipes![name]
+    const styles = outline(recipe)[slot] as { borderColor: string }
+    assert.equal(styles.borderColor, 'border.control', name)
+    assert.equal(recipe.slots.length, defaultConfig.theme!.slotRecipes![name].slots.length, name)
+  }
+})

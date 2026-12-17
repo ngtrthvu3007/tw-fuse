@@ -27,6 +27,11 @@ export interface Adapter<Theme = unknown> {
   /** warnings on the finished theme and the config's extensions for this library */
   check?(tokens: ResolvedTokens, extensions: Record<string, unknown> | undefined): Issue[]
   modeAttributes?: string[]
+  /**
+   * its components read Math.random() or the clock while rendering, which Next refuses to prerender
+   * (cacheComponents): the CLI then says how to render them at request time
+   */
+  rendersAtRequest?: boolean
   /** the library's colour transition, which Tailwind's transition utilities then follow */
   motion?: { duration: string; easing: string }
 }

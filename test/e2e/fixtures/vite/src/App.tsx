@@ -21,10 +21,12 @@ export function App() {
       <div id="success" className="bg-success size-4" />
       <kit.Button id="btn-primary">Save</kit.Button>
       <kit.Button id="btn-secondary" variant="secondary">Cancel</kit.Button>
+      <kit.Button id="btn-danger" variant="danger">Delete</kit.Button>
       <kit.Button id="btn-util" className="bg-danger rounded-none">Utility</kit.Button>
       <kit.Input id="input" />
       <kit.Input id="input-invalid" invalid />
       <kit.Input id="input-disabled" disabled />
+      <kit.Checkbox id="checkbox" />
       <kit.Table id="table" />
       <kit.TextButton id="btn-text">Details</kit.TextButton>
       <kit.Card id="card">In a card</kit.Card>

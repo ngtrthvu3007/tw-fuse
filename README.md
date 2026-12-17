@@ -279,9 +279,25 @@ export default function RootLayout({ children }) {
   change to `extensions`, and an `algorithm` passed in `options` does not reach them.
 - On the server the mode is unknown, so `useToken` returns light values until hydration. Use `dark:` classes or
   `t.cssVar` for markup that differs by mode; a control that shows the stored mode is corrected at hydration.
-- **`cacheComponents: true` (antd):** `next build` fails, because antd's style registry calls `Math.random()`
-  while rendering. Wrap `<FuseProvider>` in `<Suspense>`: the build passes, but the server HTML stays empty until
-  the client renders, so server rendering is lost for that tree.
+- **`cacheComponents: true` (antd):** create-next-app turns it on, and `next build` then fails: every antd component
+  reads `Math.random()` or the clock while rendering, which Next refuses to prerender. Render the provider at request
+  time (`init`, and `generate` after a switch to antd, print this step):
+
+  ```tsx
+  import { Suspense } from 'react'
+  import { connection } from 'next/server'
+
+  async function AtRequest({ children }) {
+    await connection()
+    return children
+  }
+
+  // in <body>
+  <Suspense><AtRequest><FuseProvider>{children}</FuseProvider></AtRequest></Suspense>
+  ```
+
+  The server HTML stays complete, but pages are rendered per request instead of prerendered. With `<Suspense>` alone
+  the build passes too, but the server HTML is empty. MUI, Mantine and Chakra need none of this.
 
 Next 16 only (the MUI entry uses `@mui/material-nextjs/v16-appRouter`). Tested with Next 16 and four libraries, both
 with dark stored and with light stored on a dark OS: right layer order, no hydration errors, and every element of
@@ -290,7 +306,7 @@ the test page (button, input, table) has the same colours before and after hydra
 ## Switching library
 
 1. Change `library` in the config.
-2. Run `npx tw-fuse generate`. It removes the old library's packages and installs the new one's, after one question. Say no, and the next `generate` asks again for as long as the old packages are in `package.json`.
+2. Run `npx tw-fuse generate`. It removes the old library's packages and installs the new one's, after one question, then writes the files. Say no, and the next `generate` asks again for as long as the old packages are in `package.json`.
 3. `tsc` now points at every place that still imports the old library.
 
 `useToken`, `useTheme` and the Tailwind classes keep working across the switch.
@@ -305,6 +321,8 @@ Each library keeps its own design for:
 - Chakra's disabled style (opacity only);
 - the look of secondary buttons;
 - which element `className` lands on (MUI and Mantine put it on a wrapper of the input).
+
+Checkboxes keep a corner of at most 4px, so a large `radius` does not turn them into circles.
 
 Library CSS outside any layer beats utilities whatever the order, with no message:
 

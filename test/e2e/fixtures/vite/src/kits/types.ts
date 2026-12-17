@@ -2,8 +2,9 @@ import type { ReactElement, ReactNode } from 'react'
 
 // The components the e2e specs measure, with one prop shape for every library
 export type Kit = {
-  Button(p: { id: string; variant?: 'primary' | 'secondary'; className?: string; children: ReactNode }): ReactElement
+  Button(p: { id: string; variant?: 'primary' | 'secondary' | 'danger'; className?: string; children: ReactNode }): ReactElement
   Input(p: { id: string; invalid?: boolean; disabled?: boolean }): ReactElement
+  Checkbox(p: { id: string }): ReactElement
   Select(p: { id: string; open: boolean }): ReactElement
   Modal(p: { id: string; open: boolean; onClose(): void; children: ReactNode }): ReactElement
   Table(p: { id: string }): ReactElement

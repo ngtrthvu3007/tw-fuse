@@ -42,10 +42,22 @@ export const theme = {
       "#006045",
       "#004f3b"
     ],
-    "dark": [
+    "gray": [
+      "#f9fafb",
+      "#f3f4f6",
+      "#e5e7eb",
       "#d1d5dc",
       "#99a1af",
       "#6a7282",
+      "#4a5565",
+      "#364153",
+      "#1e2939",
+      "#101828"
+    ],
+    "dark": [
+      "#d1d5dc",
+      "#99a1af",
+      "#d1d5dc",
       "#4a5565",
       "#364153",
       "#1e2939",
@@ -66,6 +78,7 @@ export const theme = {
     "lg": "0.75rem"
   },
   "defaultRadius": "md",
+  "checkboxRadius": "0.25rem",
   "fontFamily": "Inter, \"Helvetica Neue\", sans-serif",
   "zIndex": {
     "modal": 1400,
@@ -197,4 +210,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 15691d73860d
+// tw-fuse a4cffcff6a51

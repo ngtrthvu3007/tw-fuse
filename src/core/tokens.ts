@@ -128,6 +128,11 @@ function checkThemeKeys(theme: ThemeInput, warn: Report) {
 const pickKeys = <Value>(value: Partial<Record<string, Value>> | undefined, keys: string[]) =>
   Object.fromEntries(keys.filter(key => value?.[key] !== undefined).map(key => [key, value?.[key]]))
 
+const CHECKBOX_RADIUS_MAX = 4
+
+/** A checkbox is 16 to 20px: a larger radius turns it into a circle, which reads as a radio. */
+export const checkboxRadius = (radius: { sm: number }) => Math.min(radius.sm, CHECKBOX_RADIUS_MAX)
+
 export function radiusFrom(value: ThemeInput['radius']): { sm: number; md: number; lg: number } {
   if (value === undefined) {
     return { ...DEFAULT_RADIUS }

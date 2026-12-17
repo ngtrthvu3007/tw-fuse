@@ -17,8 +17,16 @@ for (const mode of ['light', 'dark'] as const) {
     expect(await style(page, '#success', 'background-color')).toBe(rgb(t.success.DEFAULT))
     expect(await style(page, '#btn-text', 'color')).toBe(rgb(t.primary.DEFAULT))
     expect(await style(page, '#card', 'background-color')).toBe(rgb(t.surface))
+    expect(await style(page, '#btn-danger', 'background-color')).toBe(rgb(t.danger.DEFAULT))
+    expect(await style(page, '#btn-danger', 'color')).toBe(rgb(t.danger.foreground))
+    if (SEL.checkbox) {
+      expect(await style(page, SEL.checkbox, 'border-top-color')).toBe(rgb(t.input))
+      const radius = parseFloat(await style(page, SEL.checkbox, 'border-top-left-radius'))
+      expect(radius, 'a checkbox is not a circle').toBeLessThanOrEqual(4)
+    }
     await page.click('#open-modal')
     await expect.poll(() => style(page, SEL.modalSurface, 'background-color')).toBe(rgb(t.surface))
+    expect(await style(page, SEL.modalSurface, 'background-image'), 'no overlay').toBe('none')
   })
 }
 

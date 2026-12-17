@@ -33,3 +33,23 @@ test('nodeContext imports a real config file', async t => {
   const ctx = nodeContext({ cwd: dir, yes: false, install: false })
   assert.deepEqual(await ctx.importConfig(join(dir, 'tw-fuse.config.ts')), { library: 'mui' })
 })
+
+test('a config in a package without "type" loads without Node\'s reparsing warning', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'tw-fuse-'))
+  const warnings: string[] = []
+  const onWarning = (warning: Error) => warnings.push(warning.message)
+  process.on('warning', onWarning)
+  t.after(() => {
+    process.off('warning', onWarning)
+    rmSync(dir, { recursive: true, force: true })
+  })
+  writeFileSync(join(dir, 'package.json'), '{"name":"app"}')
+  writeFileSync(join(dir, 'tw-fuse.config.ts'), "export default { library: 'mui' }\n")
+  const ctx = nodeContext({ cwd: dir, yes: false, install: false })
+  await ctx.importConfig(join(dir, 'tw-fuse.config.ts'))
+  await new Promise(done => setImmediate(done))
+  assert.deepEqual(warnings, [])
+  process.emitWarning('still heard')
+  await new Promise(done => setImmediate(done))
+  assert.deepEqual(warnings, ['still heard'])
+})

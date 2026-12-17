@@ -1,11 +1,15 @@
 // Walks up node_modules folders (hoisted monorepos, pnpm links); versions come from the installed
 // package, not a range
 import { dirname, join } from 'node:path'
-import type { Fs } from './context.ts'
+import type { Context, Fs } from './context.ts'
+import type { Adapter } from '../adapters/index.ts'
 
 const LOCKFILES = ['pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', 'package-lock.json']
 const REQUIRED_MAJOR = { tailwindcss: 4, react: 19 } as const
 const TAILWIND_THEME_FILE = 'theme.css'
+const NEXT_CONFIGS = ['next.config.ts', 'next.config.mts', 'next.config.mjs', 'next.config.js']
+// not commented out, not false; a variable counts as on
+const CACHE_COMPONENTS = /^[^/\n]*\bcacheComponents\s*:(?!\s*false\b)/m
 export const TAILWIND_GUIDE = 'https://tailwindcss.com/docs/installation'
 
 function* upwards(dir: string) {
@@ -79,4 +83,24 @@ export function prerequisites(project: Project): string[] {
   }
 
   return problems
+}
+
+/** create-next-app turns cacheComponents on, and `next build` then fails for such a library. */
+export function printRequestTimeStep(dir: string, ctx: Context, adapter: Adapter) {
+  const on = NEXT_CONFIGS.some(name => CACHE_COMPONENTS.test(ctx.fs.read(join(dir, name)) ?? ''))
+  if (!on || !adapter.rendersAtRequest) {
+    return
+  }
+
+  const lines = [
+    `! next.config: with cacheComponents, next build refuses ${adapter.name} (it reads Math.random() and`,
+    '  the clock while rendering). In app/layout.tsx, render the provider at request time:',
+    "  import { Suspense } from 'react'",
+    "  import { connection } from 'next/server'",
+    '  async function AtRequest({ children }) { await connection(); return children }',
+    '  <Suspense><AtRequest><FuseProvider>{children}</FuseProvider></AtRequest></Suspense>',
+  ]
+  for (const line of lines) {
+    ctx.io.log(line)
+  }
 }

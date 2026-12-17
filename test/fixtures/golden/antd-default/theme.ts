@@ -51,9 +51,6 @@ export const theme = {
       "Layout": {
         "colorTextLightSolid": "#ffffff"
       },
-      "Menu": {
-        "colorTextLightSolid": "#ffffff"
-      },
       "Image": {
         "colorTextLightSolid": "#ffffff"
       },
@@ -72,6 +69,11 @@ export const theme = {
       "Dropdown": {
         "colorTextLightSolid": "#ffffff"
       },
+      "Menu": {
+        "colorTextLightSolid": "#ffffff",
+        "darkItemSelectedColor": "#ffffff",
+        "darkDangerItemSelectedColor": "#ffffff"
+      },
       "Avatar": {
         "colorTextLightSolid": "#ffffff",
         "colorTextPlaceholder": "#4a5565"
@@ -81,6 +83,9 @@ export const theme = {
       },
       "Segmented": {
         "trackBg": "#f3f4f6"
+      },
+      "Checkbox": {
+        "borderRadiusSM": 4
       }
     }
   },
@@ -131,9 +136,6 @@ export const theme = {
       "Layout": {
         "colorTextLightSolid": "#ffffff"
       },
-      "Menu": {
-        "colorTextLightSolid": "#ffffff"
-      },
       "Image": {
         "colorTextLightSolid": "#ffffff"
       },
@@ -152,6 +154,11 @@ export const theme = {
       "Dropdown": {
         "colorTextLightSolid": "#460809"
       },
+      "Menu": {
+        "colorTextLightSolid": "#ffffff",
+        "darkItemSelectedColor": "#162456",
+        "darkDangerItemSelectedColor": "#460809"
+      },
       "Avatar": {
         "colorTextLightSolid": "#ffffff",
         "colorTextPlaceholder": "#4a5565"
@@ -161,6 +168,9 @@ export const theme = {
       },
       "Segmented": {
         "trackBg": "#1e2939"
+      },
+      "Checkbox": {
+        "borderRadiusSM": 4
       }
     }
   }
@@ -275,4 +285,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 6f286dfe1a72
+// tw-fuse 52c42ef7b2e2

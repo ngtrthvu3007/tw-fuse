@@ -85,13 +85,34 @@ function nodeIo(cwd: string, yes: boolean, install: boolean): Io {
 }
 /* node:coverage enable */
 
+const TYPELESS_PACKAGE = 'MODULE_TYPELESS_PACKAGE_JSON'
+
+// Node warns that a package without "type" is slower to load, and advises adding "module": noise on
+// every run in a new Next.js app, and a change that could break the app's other config files
+async function withoutTypelessWarning<Result>(load: () => Promise<Result>): Promise<Result> {
+  const { emitWarning } = process
+  process.emitWarning = ((...args: unknown[]) => {
+    const isTypeless = args.some(
+      arg => (arg as { code?: string } | undefined)?.code === TYPELESS_PACKAGE,
+    )
+    return isTypeless ? undefined : Reflect.apply(emitWarning, process, args)
+  }) as typeof emitWarning
+  try {
+    return await load()
+  } finally {
+    process.emitWarning = emitWarning
+  }
+}
+
 export function nodeContext(opts: { cwd: string; yes: boolean; install: boolean }): Context {
   return {
     io: nodeIo(opts.cwd, opts.yes, opts.install),
     fs: nodeFs,
     // the query defeats the module cache, so --watch sees every edit
-    importConfig: async path =>
-      (await import(`${pathToFileURL(path).href}?t=${Date.now()}`)).default,
+    importConfig: path =>
+      withoutTypelessWarning(
+        async () => (await import(`${pathToFileURL(path).href}?t=${Date.now()}`)).default,
+      ),
     adapters,
   }
 }

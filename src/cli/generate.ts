@@ -23,7 +23,14 @@ import {
 } from './emit.ts'
 import { detectPackageManager, installCommands } from './install.ts'
 import type { Context, Io } from './context.ts'
-import { findInstalled, inRange, prerequisites, readProject, type Project } from './project.ts'
+import {
+  findInstalled,
+  inRange,
+  prerequisites,
+  printRequestTimeStep,
+  readProject,
+  type Project,
+} from './project.ts'
 import type { Adapter } from '../adapters/index.ts'
 import type { Config } from '../config.ts'
 import type { Issue, Mode, ResolvedTokens, ThemeInput } from '../types.ts'
@@ -248,14 +255,14 @@ function buildOutputs(generation: Generation, ssrCss: string): Map<string, strin
   ])
 }
 
-// Writes the files; returns the library the previous theme.ts was generated for
-function writeOutputs({ dir, ctx, config }: Generation, outputs: Map<string, string>) {
-  const previousText = ctx.fs.read(
-    join(resolve(dir, config.outDir ?? DEFAULT_OUT_DIR), OUTPUT_FILES.theme),
-  )
-  const previous =
-    previousText === null ? null : readHeaderLibrary(previousText, Object.keys(ctx.adapters))
+// The library the theme.ts on disk was generated for
+function previousLibrary({ dir, ctx, config }: Generation): string | null {
+  const text = ctx.fs.read(join(resolve(dir, config.outDir ?? DEFAULT_OUT_DIR), OUTPUT_FILES.theme))
 
+  return text === null ? null : readHeaderLibrary(text, Object.keys(ctx.adapters))
+}
+
+function writeOutputs({ dir, ctx, config }: Generation, outputs: Map<string, string>) {
   ctx.fs.mkdir(resolve(dir, config.outDir ?? DEFAULT_OUT_DIR))
   for (const [path, text] of outputs) {
     const old = ctx.fs.read(path)
@@ -267,8 +274,6 @@ function writeOutputs({ dir, ctx, config }: Generation, outputs: Map<string, str
 
     ctx.fs.write(path, text)
   }
-
-  return previous
 }
 
 // --check: what generate would write, against what is there; nothing is written
@@ -375,8 +380,9 @@ function reportWritten(
 }
 
 // Names the packages that are missing or out of range; true when one is missing
-function checkInstalled(generation: Generation, needed: Record<string, string>): boolean {
+function checkInstalled(generation: Generation): boolean {
   const { dir, ctx, project } = generation
+  const needed = neededPackages(generation)
   const found = Object.entries(needed).map(([name, range]) => ({
     name,
     range,
@@ -402,12 +408,15 @@ function checkInstalled(generation: Generation, needed: Record<string, string>):
   return absent.length > 0
 }
 
-// Exit 1 while the library is not installed, so CI stops instead of building without it
-async function offerPackages(generation: Generation, previous: string | null): Promise<number> {
-  const { ctx, project, config, adapter } = generation
-  const nextPackages: Record<string, string> | undefined =
-    config.ssr === 'next' ? adapter.nextPackages : {}
-  const needed = { ...adapter.packages, ...nextPackages }
+const neededPackages = ({ config, adapter }: Generation): Record<string, string> => ({
+  ...adapter.packages,
+  ...(config.ssr === 'next' ? adapter.nextPackages : {}),
+})
+
+// After a library switch: the old packages out, the new ones in; 0 when there is nothing to swap
+async function swapPackages(generation: Generation, previous: string | null): Promise<number> {
+  const { ctx, project, config } = generation
+  const needed = neededPackages(generation)
   // read from package.json, not the header, so a declined or failed removal is offered again
   const others = Object.values(ctx.adapters)
     .filter(other => other.name !== config.library)
@@ -417,20 +426,19 @@ async function offerPackages(generation: Generation, previous: string | null): P
   )
 
   if (!leftover.length) {
-    return checkInstalled(generation, needed) ? 1 : 0
+    return 0
   }
 
   const title =
     previous && previous !== config.library
       ? `Library changed: ${previous} → ${config.library}`
       : `Packages of another library are still installed (${config.library} is in use):`
-  const commands = installCommands(detectPackageManager(project.files), needed, leftover)
-  const code = await runInstall(ctx.io, title, commands)
-  if (code !== 0) {
-    return code
-  }
 
-  return checkInstalled(generation, needed) ? 1 : 0
+  return runInstall(
+    ctx.io,
+    title,
+    installCommands(detectPackageManager(project.files), needed, leftover),
+  )
 }
 
 // Everything generate reads, checked; null once the problems are printed
@@ -455,8 +463,20 @@ export async function generate(
   { afterInit = false, check = false }: { afterInit?: boolean; check?: boolean } = {},
 ): Promise<number> {
   const generation = await load(dir, ctx)
-  const ssrCss = generation && (await prebuildSsrCss(generation))
-  if (!generation || ssrCss === null) {
+  if (!generation) {
+    return 1
+  }
+
+  // before anything is built: antd's server-render CSS needs the antd the switch installs
+  const previous = previousLibrary(generation)
+  const swapped = afterInit || check ? 0 : await swapPackages(generation, previous)
+  if (swapped !== 0) {
+    return swapped
+  }
+
+  const ssrCss = await prebuildSsrCss(generation)
+  if (ssrCss === null) {
+    checkInstalled(generation)
     return 1
   }
 
@@ -466,12 +486,16 @@ export async function generate(
     return checkOutputs(generation, outputs)
   }
 
-  const previous = writeOutputs(generation, outputs)
+  writeOutputs(generation, outputs)
   reportTheme(generation)
   reportCoverage(generation)
   reportWritten(generation, previous, afterInit)
+  if (!afterInit && previous !== generation.config.library) {
+    printRequestTimeStep(dir, ctx, generation.adapter)
+  }
 
-  return afterInit ? 0 : offerPackages(generation, previous)
+  // exit 1 while the library is missing, so CI stops instead of building without it
+  return !afterInit && checkInstalled(generation) ? 1 : 0
 }
 
 // watches folders, not files, so rename-on-save is seen

@@ -2,6 +2,7 @@
 // the app's import order
 import { useMemo, type ReactNode } from 'react'
 import {
+  Checkbox,
   MantineProvider,
   Modal,
   Popover,
@@ -20,7 +21,7 @@ import {
 import { TokenProvider, useResolvedMode } from '../../runtime/index.ts'
 import type { Mode, Tokens } from '../../types.ts'
 import type { MantineTheme } from './shape.ts'
-import { variantVars } from './variant-vars.ts'
+import { filledText, filledTextVars, variantVars } from './variant-vars.ts'
 
 export type { MantineTheme } from './shape.ts'
 export type FuseOptions = Omit<
@@ -43,27 +44,21 @@ const roles = {
   '--mantine-color-disabled': 'var(--fuse-muted)',
   '--mantine-color-disabled-color': 'var(--fuse-disabled-foreground)',
   '--mantine-color-disabled-border': 'var(--fuse-border)',
-  // filled primary (buttons, switches, checkboxes) reads the token, so an override reaches it; the
-  // tuple shade would not
-  '--mantine-color-primary-filled': 'var(--fuse-primary)',
-  '--mantine-color-primary-filled-hover': 'var(--fuse-primary-hover)',
 }
 
-// The token roles plus every theme colour's light / subtle / outline variables
+// The token roles plus every theme colour's filled / light / subtle / outline variables
 const tokenVariables = (colors: string[]): CSSVariablesResolver => {
   const variables = { ...roles, ...variantVars(colors) }
   return () => ({ variables: {}, light: variables, dark: variables })
 }
 
-// autoContrast decides the text colour in JS from the light shade only; filled primary reads the
-// token instead
-const filledPrimaryResolver =
-  (primaryColor: string): VariantColorsResolver =>
+// Buttons, badges and the like: the token's foreground on a filled theme colour
+const filledResolver =
+  (textOn: ReturnType<typeof filledText>): VariantColorsResolver =>
   input => {
     const colors = defaultVariantColorsResolver(input)
-    return input.variant === 'filled' && input.color === primaryColor
-      ? { ...colors, color: 'var(--fuse-primary-foreground)' }
-      : colors
+    const text = input.variant === 'filled' ? textOn(input.color) : undefined
+    return text ? { ...colors, color: text } : colors
   }
 
 function buildTheme(
@@ -72,6 +67,7 @@ function buildTheme(
   userTheme: MantineThemeOverride | undefined,
 ) {
   const zIndex = theme.zIndex
+  const textOn = filledText(Object.keys(theme.colors), theme.primaryColor)
   const ours = createTheme({
     colors: Object.fromEntries(
       Object.entries(theme.colors).map(([name, shades]) => [name, colorsTuple(shades)]),
@@ -82,16 +78,19 @@ function buildTheme(
     defaultRadius: theme.defaultRadius,
     fontFamily: theme.fontFamily,
     autoContrast: true,
-    variantColorResolver: filledPrimaryResolver(theme.primaryColor),
+    variantColorResolver: filledResolver(textOn),
     components: {
+      Checkbox: Checkbox.extend({ defaultProps: { radius: theme.checkboxRadius } }),
       Modal: Modal.extend({ defaultProps: { zIndex: zIndex.modal } }),
       Select: Select.extend({ defaultProps: { comboboxProps: { zIndex: zIndex.popover } } }),
       Popover: Popover.extend({ defaultProps: { zIndex: zIndex.popover } }),
       Tooltip: Tooltip.extend({ defaultProps: { zIndex: zIndex.tooltip } }),
     },
   })
+  // vars is one function per component: under the user's, so theirs is not lost
+  const filled = { components: filledTextVars(textOn) } as MantineThemeOverride
   // the user's theme first, ours last
-  return mergeThemeOverrides(userTheme ?? {}, extensions ?? {}, ours)
+  return mergeThemeOverrides(filled, userTheme ?? {}, extensions ?? {}, ours)
 }
 
 export function FuseProvider({

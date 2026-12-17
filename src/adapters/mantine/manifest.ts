@@ -3,9 +3,8 @@ import { MODES, STEPS, type DraftTokens, type Issue } from '../../types.ts'
 import type { MantineTheme } from './shape.ts'
 import { translateMantine } from './translate.ts'
 
-const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself (input border gray-4 / dark-4, input bg dark-6, table lines
-   gray-3 / dark-4, body from --mantine-color-body). Each rule here points one of them at the tw-fuse variables and
-   beats Mantine's own selector by specificity (repeated class / extra type selector): import order is not enough. */
+const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself. Each rule points one at the tw-fuse variables and beats
+   Mantine's selector by specificity (a repeated class): import order is not enough. */
 @layer mantine {
   /* page background: Mantine's body rule is (0,0,1) */
   html body {
@@ -18,6 +17,11 @@ const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself (input
   /* input border at rest only: focus and error keep Mantine's */
   [data-mantine-color-scheme] .mantine-Input-input.mantine-Input-input[data-variant='default']:not([data-error]):not(:focus) {
     --input-bd: var(--fuse-input);
+  }
+  /* checkbox and radio outline at rest; Mantine's rules are (0,1,0) */
+  .mantine-Checkbox-input.mantine-Checkbox-input:not(:checked, :disabled, [data-error], [data-indeterminate]),
+  .mantine-Radio-radio.mantine-Radio-radio:not(:checked, :disabled, [data-error]) {
+    border-color: var(--fuse-input);
   }
   /* table lines; Mantine's rule is (0,1,0) */
   .mantine-Table-table.mantine-Table-table {

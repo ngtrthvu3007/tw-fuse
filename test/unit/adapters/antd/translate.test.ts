@@ -68,6 +68,14 @@ test('text on surfaces that stay dark is white in both modes; on the danger fill
   }
 })
 
+test('a selected item of a dark Menu is readable on its primary or danger fill', () => {
+  for (const { token, components } of Object.values(antdOf({}))) {
+    const { darkItemSelectedColor, darkDangerItemSelectedColor } = components.Menu
+    assert.ok(contrast(darkItemSelectedColor as string, token.colorPrimary as string) >= 4.5)
+    assert.ok(contrast(darkDangerItemSelectedColor as string, token.colorError as string) >= 4.5)
+  }
+})
+
 test('the Segmented track is the muted colour, not the page background', () => {
   const { light, dark } = antdOf({})
   assert.equal(light.components.Segmented.trackBg, light.token.colorBgContainerDisabled)
@@ -96,4 +104,20 @@ test('extensions.antd.token on a token tw-fuse sets is a warning naming the over
     checkAntdExtensions(tokens!, { token: { fontFamily: 'x' } })[0].message,
     /Tailwind's classes do not$/,
   )
+})
+
+test('the override named for a token is the one that changes it, when two have the same colour', () => {
+  const { tokens } = readTokens({ theme: {}, tailwind })
+  const messageFor = (key: string) =>
+    checkAntdExtensions(tokens!, { token: { [key]: '#ff00ff' } })[0].message
+  assert.equal(tokens!.color.light.neutral.ring, tokens!.color.light.sets.primary.DEFAULT)
+  assert.match(messageFor('colorLink'), /override\.<mode>\.primary\.DEFAULT changes both/)
+  assert.match(messageFor('colorPrimaryBorder'), /override\.<mode>\.ring changes both/)
+})
+
+test('a large radius does not round a checkbox into a circle', () => {
+  const { light } = antdOf({ radius: 16 })
+  assert.equal(light.token.borderRadiusSM, 12)
+  assert.equal(light.components.Checkbox.borderRadiusSM, 4)
+  assert.equal(antdOf({ radius: { sm: 2 } }).light.components.Checkbox.borderRadiusSM, 2)
 })

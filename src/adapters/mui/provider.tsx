@@ -79,6 +79,9 @@ export function MuiThemeLayer({
             notchedOutline: { borderColor: 'var(--fuse-input)' },
           },
         },
+        // in dark mode MUI lightens a raised surface (Dialog, Menu) with a white gradient: the surface
+        // token is what the text colours were picked for
+        MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
         MuiTableCell: { styleOverrides: { root: { borderBottomColor: 'var(--fuse-border)' } } },
         MuiButtonBase: {
           styleOverrides: {

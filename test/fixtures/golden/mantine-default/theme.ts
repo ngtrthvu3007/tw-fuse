@@ -30,10 +30,22 @@ export const theme = {
       "#9f0712",
       "#82181a"
     ],
-    "dark": [
+    "gray": [
+      "#f9fafb",
+      "#f3f4f6",
+      "#e5e7eb",
       "#d1d5dc",
       "#99a1af",
       "#6a7282",
+      "#4a5565",
+      "#364153",
+      "#1e2939",
+      "#101828"
+    ],
+    "dark": [
+      "#d1d5dc",
+      "#99a1af",
+      "#99a1af",
       "#4a5565",
       "#364153",
       "#1e2939",
@@ -54,6 +66,7 @@ export const theme = {
     "lg": "0.5rem"
   },
   "defaultRadius": "md",
+  "checkboxRadius": "0.25rem",
   "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
   "zIndex": {
     "modal": 1400,
@@ -171,4 +184,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse c902649e57aa
+// tw-fuse 881221e91bd2

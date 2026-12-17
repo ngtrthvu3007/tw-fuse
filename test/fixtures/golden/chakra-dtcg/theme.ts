@@ -111,6 +111,41 @@ export const theme = {
         "950": {
           "value": "#002c22"
         }
+      },
+      "gray": {
+        "50": {
+          "value": "#f9fafb"
+        },
+        "100": {
+          "value": "#f3f4f6"
+        },
+        "200": {
+          "value": "#e5e7eb"
+        },
+        "300": {
+          "value": "#d1d5dc"
+        },
+        "400": {
+          "value": "#99a1af"
+        },
+        "500": {
+          "value": "#6a7282"
+        },
+        "600": {
+          "value": "#4a5565"
+        },
+        "700": {
+          "value": "#364153"
+        },
+        "800": {
+          "value": "#1e2939"
+        },
+        "900": {
+          "value": "#101828"
+        },
+        "950": {
+          "value": "#030712"
+        }
       }
     },
     "radii": {
@@ -396,6 +431,12 @@ export const theme = {
             "_light": "#6a7282",
             "_dark": "#6a7282"
           }
+        },
+        "emphasized": {
+          "value": {
+            "_light": "#6a7282",
+            "_dark": "#6a7282"
+          }
         }
       }
     },
@@ -536,4 +577,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse a705368a3b2e
+// tw-fuse 7f1a1b0b3122

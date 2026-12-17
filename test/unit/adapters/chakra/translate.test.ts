@@ -41,4 +41,12 @@ test('default theme: semantic tokens per mode, control border, radii and z', () 
   assert.equal(c.tokens.radii.md.value, '6px')
   assert.equal(c.tokens.zIndex.modal.value, 1400)
   assert.equal(c.tokens.colors.primary['600'].value, '#155dfc')
+  // Chakra's own bg.emphasized, fg.subtle … read its gray: the theme's, not zinc
+  assert.equal(c.tokens.colors.gray['800'].value, tailwind.palettes.gray['800'])
+  assert.equal(c.semanticTokens.colors.gray, undefined)
+  assert.deepEqual(
+    c.semanticTokens.colors.border.emphasized,
+    c.semanticTokens.colors.border.control,
+    'checkboxes and radios outline with it',
+  )
 })

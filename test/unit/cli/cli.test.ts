@@ -364,6 +364,58 @@ test('a failing server-rendering prebuild stops generate and names the library',
   assert.equal(out(p, 'theme.ts'), undefined)
 })
 
+// antd's server-render CSS is built with the project's own antd, which a switch has yet to install
+function switchToPrebuilt(over: Partial<Io>) {
+  const p = project({ deps: withAntd, config: { library: 'fifth', ssr: 'next' } })
+  const { adapter } = fakeAdapter()
+  const ready = { installed: false }
+  const prebuilt = {
+    ...adapter,
+    runtimeEntry: { default: 'fifth-ui/fuse', next: 'fifth-ui/fuse/next' },
+    ssrCss: async () => {
+      if (!ready.installed) {
+        throw new Error("Cannot find module 'fifth-ui'")
+      }
+
+      return '/* prebuilt */'
+    },
+  }
+  const run = async (command: string) => {
+    ready.installed ||= command.includes('npm install')
+    for (const name of Object.keys(adapter.packages)) {
+      p.files.set(join(p.dir, 'node_modules', name, 'package.json'), '{"version":"1.0.0"}')
+    }
+
+    return 0
+  }
+  const r = session(p, { run, ...over })
+  const ctx = { ...r.ctx, adapters: { ...p.ctx.adapters, fifth: prebuilt } }
+
+  return { p, r, ctx, packages: Object.keys(adapter.packages) }
+}
+
+test('a switch installs the new library before its server-render CSS is prebuilt with it', async () => {
+  const { p, r, ctx } = switchToPrebuilt({ install: true, yes: true })
+  assert.equal(await generate(p.dir, ctx), 0, r.text())
+  assert.match(out(p, 'tw-fuse.css')!, /\/\* prebuilt \*\//)
+})
+
+test('a switch to a library that cannot be prerendered names the cacheComponents step, once', async () => {
+  const { p, r, ctx } = switchToPrebuilt({ install: true, yes: true })
+  ctx.adapters.fifth.rendersAtRequest = true
+  p.files.set(join(p.dir, 'next.config.mjs'), 'export default { cacheComponents: true }\n')
+  await generate(p.dir, ctx)
+  assert.equal(r.text().split('await connection()').length - 1, 1)
+  await generate(p.dir, ctx)
+  assert.equal(r.text().split('await connection()').length - 1, 1, 'not on every generate')
+})
+
+test('a prebuild that fails because the library is missing prints the command that installs it', async () => {
+  const { p, r, ctx, packages } = switchToPrebuilt({ install: false })
+  assert.equal(await generate(p.dir, ctx), 1)
+  assert.ok(r.text().includes(`! ${packages.join(', ')} not installed:`), r.text())
+})
+
 test('the summary shows an overridden neutral that is not a gray step as its hex', async () => {
   const theme = { override: { light: { mutedForeground: '#123456' } } }
   const p = project({ config: { library: 'antd', theme } })

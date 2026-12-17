@@ -5,7 +5,13 @@ import { cssImportPath, findCssEntries, relativeImport, rewriteCssEntry } from '
 import { DEFAULT_OUT_DIR, generate, runInstall, VERSION } from './generate.ts'
 import { detectPackageManager, installCommands } from './install.ts'
 import type { Context, Io } from './context.ts'
-import { prerequisites, readProject, TAILWIND_GUIDE, type Project } from './project.ts'
+import {
+  prerequisites,
+  printRequestTimeStep,
+  readProject,
+  TAILWIND_GUIDE,
+  type Project,
+} from './project.ts'
 
 const DEFAULT_PRIMARY = 'blue'
 const ASK_ATTEMPTS = 3
@@ -253,6 +259,7 @@ async function writeAndGenerate(dir: string, ctx: Context, project: Project, cho
   rewireCssEntry(dir, ctx, choice.cssEntry, generated === 0)
   warnCssConflicts(dir, ctx, choice.cssEntry)
   printProviderStep(dir, ctx, next)
+  printRequestTimeStep(dir, ctx, ctx.adapters[choice.library])
 
   return generated === 0 ? installed : generated
 }

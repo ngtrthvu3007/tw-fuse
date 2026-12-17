@@ -1,4 +1,5 @@
 import { contrast } from '../../core/contrast.ts'
+import { checkboxRadius } from '../../core/tokens.ts'
 import { WHITE } from '../../core/pick.ts'
 import type { ColorSet, Issue, Mode, ResolvedTokens } from '../../types.ts'
 import type { AntdTheme } from './theme-config.ts'
@@ -13,7 +14,7 @@ const STATUS_SLOTS = {
 
 // antd draws white text with colorTextLightSolid on surfaces that stay dark in both modes (and on the
 // Avatar, below); the global token is primary's foreground, which is dark in dark mode
-const ALWAYS_DARK_SURFACES = ['Tooltip', 'Layout', 'Menu', 'Image', 'Upload', 'Spin', 'BackTop']
+const ALWAYS_DARK_SURFACES = ['Tooltip', 'Layout', 'Image', 'Upload', 'Spin', 'BackTop']
 // and on the danger fill (Badge count, Dropdown danger item)
 const DANGER_SURFACES = ['Badge', 'Dropdown']
 
@@ -117,6 +118,12 @@ function componentTokens({ neutral, sets }: ModeColors, avatar: string) {
   return {
     ...solid(ALWAYS_DARK_SURFACES, WHITE),
     ...solid(DANGER_SURFACES, sets.danger.foreground),
+    // the selected item is the exception on a dark Menu: it sits on the primary or danger fill
+    Menu: {
+      colorTextLightSolid: WHITE,
+      darkItemSelectedColor: sets.primary.foreground,
+      darkDangerItemSelectedColor: sets.danger.foreground,
+    },
     Avatar: { colorTextLightSolid: WHITE, colorTextPlaceholder: avatar },
     Button: { dangerColor: sets.danger.foreground },
     // the track is drawn on the page: colorBgLayout would make it invisible
@@ -135,20 +142,36 @@ export function translateAntd(tokens: ResolvedTokens): AntdTheme {
         ...statusSlots(colors.sets),
         ...textSlots(colors),
       },
-      components: componentTokens(colors, avatarFill(tokens)),
+      components: {
+        ...componentTokens(colors, avatarFill(tokens)),
+        Checkbox: { borderRadiusSM: checkboxRadius(tokens.radius) },
+      },
     }
   }
 
   return { light: modeTheme('light'), dark: modeTheme('dark') }
 }
 
-// The theme name that holds a value, for the override that changes antd and Tailwind together
-function themeNameOf({ neutral, sets }: ModeColors, value: unknown): string | undefined {
-  const setEntries = Object.entries(sets).flatMap(([name, set]) =>
-    Object.entries(set).map(([key, color]) => [`${name}.${key}`, color]),
+const PROBE = '#010203'
+
+// The theme name an antd token comes from, for the override that changes antd and Tailwind together:
+// the one whose change reaches the token (two names can hold the same colour: ring and primary)
+function themeNameOf(tokens: ResolvedTokens, key: string): string | undefined {
+  const { neutral, sets } = tokens.color.light
+  const reaches = (light: ModeColors) =>
+    translateAntd({ ...tokens, color: { ...tokens.color, light } }).light.token[key] === PROBE
+  const setNames = Object.entries(sets).flatMap(([name, set]) =>
+    Object.keys(set).map(slot => ({ name, slot })),
   )
 
-  return [...Object.entries(neutral), ...setEntries].find(([, color]) => color === value)?.[0]
+  const inNeutral = Object.keys(neutral).find(name =>
+    reaches({ sets, neutral: { ...neutral, [name]: PROBE } }),
+  )
+  const inSets = setNames.find(({ name, slot }) =>
+    reaches({ neutral, sets: { ...sets, [name]: { ...sets[name], [slot]: PROBE } } }),
+  )
+
+  return inNeutral ?? (inSets && `${inSets.name}.${inSets.slot}`)
 }
 
 // extensions.antd.token beats tw-fuse's value in antd only: Tailwind's classes keep the theme's
@@ -166,7 +189,7 @@ export function checkAntdExtensions(
   return Object.keys(token)
     .filter(key => key in ours)
     .map(key => {
-      const name = themeNameOf(tokens.color.light, ours[key])
+      const name = themeNameOf(tokens, key)
       const hint = name ? `; theme.override.<mode>.${name} changes both` : ''
       const message = `tw-fuse sets it from the theme: antd takes yours, Tailwind's classes do not${hint}`
 

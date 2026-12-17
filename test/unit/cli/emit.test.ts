@@ -115,6 +115,7 @@ test('a sealed file is recognised until it is edited by hand; an unsealed one ne
   assert.match(css, /\/\* tw-fuse [0-9a-f]{12} \*\/\n$/)
   assert.equal(editedByHand(css), false)
   assert.equal(editedByHand(css.replace('body', 'main')), true)
+  assert.equal(editedByHand(`${css}.mine {}\n`), true, 'added after the seal')
   const ts = seal('export const a = 1\n', 'line')
   assert.match(ts, /\/\/ tw-fuse [0-9a-f]{12}\n$/)
   assert.equal(editedByHand(ts), false)
