@@ -29,7 +29,7 @@ test("Mantine's dark palette follows the theme gray: dark-6 is the surface, dark
   assert.ok(tokens)
   const dark = translateMantine(tokens).colors.dark
   assert.equal(dark.length, 10)
-  assert.equal(dark[0], tailwind.palettes.gray['300'])
+  assert.equal(dark[0], tailwind.palettes.stone['300'])
   assert.equal(dark[6], tokens.color.dark.neutral.surface)
   assert.equal(dark[7], tokens.color.dark.neutral.background)
 })
@@ -39,7 +39,7 @@ test("Mantine's gray follows the theme gray, and the steps it writes muted text 
   const { gray, dark } = translateMantine(tokens).colors
   const { light: lightMode, dark: darkMode } = tokens.color
   assert.equal(gray.length, 10)
-  assert.equal(gray[1], tailwind.palettes.gray['100'])
+  assert.equal(gray[1], tailwind.palettes.stone['100'])
   assert.equal(gray[6], lightMode.neutral.mutedForeground) // a Notification's text in light mode
   assert.equal(dark[2], darkMode.neutral.mutedForeground) // and in dark mode
 })
@@ -55,4 +55,12 @@ test('a fill at 950 takes the last of the ten shades', () => {
   const { tokens: dark } = readTokens({ theme: { primary: pale }, tailwind })
   assert.equal(dark!.step.light.primary, '950')
   assert.equal(translateMantine(dark!).primaryShade.light, 9)
+})
+
+test('reduced motion is respected; theme.motion reaches Collapse only, under the user theme', () => {
+  assert.deepEqual(translateMantine(tokens!).defaults, { respectReducedMotion: true })
+  const moving = readTokens({ theme: { motion: { duration: 300, easing: 'linear' } }, tailwind })
+  assert.deepEqual(translateMantine(moving.tokens!).defaults.components, {
+    Collapse: { defaultProps: { transitionDuration: 300, transitionTimingFunction: 'linear' } },
+  })
 })

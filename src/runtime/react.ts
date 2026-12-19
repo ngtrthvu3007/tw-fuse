@@ -2,6 +2,8 @@ import {
   createContext,
   createElement,
   useContext,
+  useLayoutEffect,
+  useReducer,
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
@@ -38,9 +40,14 @@ export type CssVarTree = {
   color: CssVars<RegisteredTokens extends { color: infer Colors } ? Colors : Tokens['color']>
 }
 
-// the server cannot know the mode: it renders light, the client corrects after hydration
-export const useResolvedMode = (): Mode =>
-  useSyncExternalStore(subscribeMode, readMode, () => 'light' as const)
+// The server renders light, the client corrects after hydration; inside <Suspense> React may paint
+// before that (a light flash), so a layout effect re-renders first
+export function useResolvedMode(): Mode {
+  const mode = useSyncExternalStore(subscribeMode, readMode, () => 'light' as const)
+  const [, rerender] = useReducer((count: number) => count + 1, 0)
+  useLayoutEffect(() => (readMode() === mode ? undefined : rerender()), [mode])
+  return mode
+}
 
 export function useTheme(): { mode: ModeChoice; resolvedMode: Mode; setMode: typeof setMode } {
   const mode = useSyncExternalStore(subscribeChoice, getChoice, () => 'system' as const)

@@ -1,4 +1,4 @@
-// Runs the TypeScript compiler on a generated theme.ts, the way the user's project will (needs antd installed).
+// Runs tsc on a generated theme.ts, as the user's project will (needs antd installed)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

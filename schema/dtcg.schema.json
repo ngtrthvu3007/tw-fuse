@@ -300,6 +300,63 @@
       },
       "additionalProperties": false
     },
+    "motion": {
+      "type": "object",
+      "description": "the library's transitions and Tailwind's default one; a token left out keeps the library's",
+      "properties": {
+        "duration": {
+          "type": "object",
+          "required": ["$value"],
+          "properties": {
+            "$type": {
+              "const": "duration"
+            },
+            "$value": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[\\d.]+(ms|s)$"
+                },
+                {
+                  "type": "object",
+                  "required": ["value", "unit"],
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "unit": {
+                      "enum": ["ms", "s"]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "easing": {
+          "type": "object",
+          "required": ["$value"],
+          "properties": {
+            "$type": {
+              "const": "cubicBezier"
+            },
+            "$value": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          }
+        }
+      },
+      "patternProperties": {
+        "^\\$": {}
+      },
+      "additionalProperties": false
+    },
     "override": {
       "type": "object",
       "properties": {

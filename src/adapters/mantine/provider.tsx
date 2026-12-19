@@ -1,5 +1,4 @@
-// Mantine's CSS is not imported here: tw-fuse.css carries it after the layer statement, whatever
-// the app's import order
+// Mantine's CSS is in tw-fuse.css, after the layer statement, whatever the app's import order
 import { useMemo, type ReactNode } from 'react'
 import {
   MantineProvider,
@@ -28,8 +27,7 @@ export type FuseOptions = Omit<
   'theme' | 'forceColorScheme' | 'cssVariablesResolver' | 'children'
 > & { theme?: MantineThemeOverride }
 
-// Mantine's text, borders and dark surfaces come from its palettes: point them at the token roles
-// (they follow data-mode)
+// Mantine's text, borders and dark surfaces come from its palettes: these follow data-mode
 const roles = {
   '--mantine-color-body': 'var(--fuse-surface)',
   '--mantine-color-text': 'var(--fuse-foreground)',
@@ -91,11 +89,20 @@ function buildTheme(
   })
   const { Checkbox, ...filled } = filledTextVars(textOn)
   const square = { defaultProps: { radius: theme.checkboxRadius } }
+  // without a colour or a variant these skip the variantColorResolver: white text on any fill
+  const filledByDefault = { defaultProps: { variant: 'filled' } }
   // how components look: under the user's own component settings
   const defaults = {
-    components: { ...filled, Checkbox: { ...Checkbox, ...square }, CheckboxIndicator: square },
+    components: {
+      ...filled,
+      Badge: filledByDefault,
+      Chip: filledByDefault,
+      ThemeIcon: filledByDefault,
+      Checkbox: { ...Checkbox, ...square },
+      CheckboxIndicator: square,
+    },
   } as MantineThemeOverride
-  return mergeThemeOverrides(defaults, userTheme ?? {}, extensions ?? {}, ours)
+  return mergeThemeOverrides(defaults, theme.defaults, userTheme ?? {}, extensions ?? {}, ours)
 }
 
 export function FuseProvider({

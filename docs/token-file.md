@@ -18,6 +18,10 @@ two are shown here:
   "spacing": { "$value": "4px" },
   "focus": { "width": { "$value": "2px" }, "offset": { "$value": "2px" } },
   "z": { "modal": { "$value": 1400 }, "popover": { "$value": 1500 } },
+  "motion": {
+    "duration": { "$type": "duration", "$value": "200ms" },
+    "easing": { "$type": "cubicBezier", "$value": [0.4, 0, 0.2, 1] }
+  },
   "override": { "dark": { "mutedForeground": { "$value": "{color.gray.300}" } } }
 }
 ```
@@ -26,6 +30,8 @@ two are shown here:
   colour. A step group no alias points at is a colour of its own name: `color.success` as 11 steps gives
   `bg-success`.
 - `radius` is three sizes, or one (`{ "$value": "12px" }`), which means the same as `radius: 12` in the config.
+- `motion` is `theme.motion`: `duration` in `ms` or `s`, `easing` a `cubicBezier` of four numbers. A keyword such as
+  `ease` works only in the config.
 - Refused with an error: a colour that points at one step (`{color.brand.600}`), nested groups, a step that
   aliases another step, `oklch` colours.
 - Errors and warnings name the path in the file (`design.dtcg.json: color.brand.100`).
@@ -33,7 +39,8 @@ two are shown here:
 ## Moving a theme from the config to a file
 
 `theme` takes one or the other, never both. Replace the whole object with the path and move every field: what you
-leave out falls back to the default. `library`, `extensions`, `layers`, `ssr` and `defaultMode` stay in the config.
+leave out falls back to the default. `library`, `extensions`, `layers`, `ssr`, `defaultMode` and `breakpoints` stay in
+the config.
 
 | In the config                        | In the file                                                        |
 | ------------------------------------ | ------------------------------------------------------------------ |
@@ -42,6 +49,7 @@ leave out falls back to the default. `library`, `extensions`, `layers`, `ssr` an
 | `colors: { success: 'emerald' }`     | `"color": { "success": { "$value": "emerald" } }`                  |
 | `radius: 12`                         | `"radius": { "$value": "12px" }`                                   |
 | `font: 'Inter, sans-serif'`          | `"font": { "sans": { "$value": ["Inter", "sans-serif"] } }`        |
+| `motion: { duration: 200 }`          | `"motion": { "duration": { "$value": "200ms" } }`                  |
 | `override: { dark: { input: '…' } }` | `"override": { "dark": { "input": { "$value": "…" } } }`           |
 
 One hex colour works on the colour itself: `"primary": { "$value": "#7c63ff" }` gives 11 steps with yours at 500, as

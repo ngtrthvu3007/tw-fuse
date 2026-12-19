@@ -12,6 +12,13 @@ export default {
 } satisfies Config
 ```
 
+- `extensions` takes only the key of the library in use, typed by the library's own theme options: antd `ThemeConfig`,
+  MUI `ThemeOptions`, Mantine `MantineThemeOverride`, Chakra `SystemConfig`.
+- After a change of `library`, the old key is a type error in `tw-fuse.config.ts`, and `generate` refuses to write
+  until you move what still applies and delete it.
+- The types come from the library's own package. With `skipLibCheck: false`, a project that has not installed all four
+  libraries sees errors inside tw-fuse's `.d.ts`. The Vite and Next.js templates set `skipLibCheck: true`.
+
 When `extensions` sets something tw-fuse already sets from the theme, `generate` warns and names the `override` that
 changes the library and Tailwind together. Your settings for single components always win. For the theme's values:
 
@@ -22,8 +29,27 @@ changes the library and Tailwind together. Your settings for single components a
 
 ## antd
 
+- Base text is 14px, Tailwind's 16px. For 16px: `extensions.antd.token.fontSize: 16`.
 - `Modal.confirm()`, `message.success()` and the other static methods render outside the React tree and miss the theme.
-  Use `App.useApp()`.
+  Put antd's `<App>` inside `FuseProvider` and use `App.useApp()`:
+
+  ```tsx
+  import { App as AntdApp } from 'antd'
+
+  <FuseProvider>
+    <AntdApp>
+      <App />
+    </AntdApp>
+  </FuseProvider>
+
+  // in a component
+  const { message } = AntdApp.useApp()
+  ```
+
+- Buttons are flat, like the other libraries. For antd's shadow:
+  `extensions.antd.components.Button: { defaultShadow, primaryShadow, dangerShadow }`.
+- `Progress`, the processing `Tag` and the processing `Badge` use `primary`, even when the theme has `info`. `Alert`,
+  `message` and `notification` still use `info`.
 - A nested `ConfigProvider` wins in its subtree for the tokens it sets and what antd derives from them. With another
   `colorPrimary`, also set `colorTextLightSolid`, the text on the fill. For a dark section in a light app, give it
   `inherit: false`.
@@ -53,14 +79,55 @@ changes the library and Tailwind together. Your settings for single components a
 
 ## MUI, Mantine and Chakra
 
-- Don't nest a second provider of the library inside `FuseProvider`: it replaces tw-fuse's fixes.
-- **MUI:** `secondary` keeps MUI's purple: set it in `extensions.mui.colorSchemes`. In dark mode raised surfaces keep the
+Don't nest a second provider of the library inside `FuseProvider`: it replaces tw-fuse's fixes.
+
+### MUI
+
+- `secondary` keeps MUI's purple: set it in `extensions.mui.colorSchemes`. In dark mode raised surfaces keep the
   surface colour, without MUI's white overlay.
-- **Mantine:** your colour names are Mantine colours: `<Button color="danger">`, and `danger.6` means the
-  same. `hidden-from` and `visible-from` sit outside every layer.
-- **Chakra:** your colour names are palettes: `colorPalette="danger"`. Alert, Toast and invalid states ask for Chakra's
-  own palettes, so tw-fuse fills `red` with `danger`, and `green`, `orange` and `blue` with `success`, `warning` and
-  `info` when the theme has them.
+- MUI's `useColorScheme().setMode` and tw-fuse's `setMode` do the same thing: the mode is stored, shown, and kept on
+  reload. Two limits: `useColorScheme().mode` is never `'system'`, and calling MUI's `setMode` with the mode already on
+  screen changes nothing while tw-fuse is on `system`.
+- `useMediaQuery('(prefers-color-scheme: dark)')` reads the OS, not the app: use tw-fuse's `useTheme().resolvedMode`
+  or MUI's `useColorScheme().mode`.
+- With CSS variables, MUI's `useTheme().palette` stays on the light scheme: `palette.mode` is `'light'` and
+  `palette.primary.main` the light colour in dark mode. Use `theme.vars.palette.primary.main` or `useToken()`.
+- `useMediaQuery` and `useColorScheme` give server defaults until hydration, so layout that depends on them flashes
+  once. Prefer `md:` and `dark:` classes. `theme.breakpoints.up('md')` matches Tailwind's `md:` only with
+  `breakpoints: 'library'`.
+
+### Mantine
+
+- Your colour names are Mantine colours: `<Button color="danger">`, and `danger.6` means the same.
+- `Badge`, `Chip` and `ThemeIcon` default to `variant: 'filled'`, so their text on the fill is readable. Options
+  reached with the arrow keys show the primary foreground on the primary fill.
+- tw-fuse sets the colour scheme: `useMantineColorScheme().colorScheme` is never `'auto'`, and `setColorScheme` does
+  nothing. Change the mode with tw-fuse's `setMode`.
+- Mantine's breakpoint names sit one step off Tailwind's: Mantine's `sm` is 768px, Tailwind's `md`.
+- `hidden-from` and `visible-from` sit outside every layer.
+
+### Chakra
+
+- Your colour names are palettes: `colorPalette="danger"`. Alert, Toast and invalid states ask for Chakra's own
+  palettes, so tw-fuse fills `red` with `danger`, and `green`, `orange` and `blue` with `success`, `warning` and `info`
+  when the theme has them.
+- `useChakraContext().token()` returns `var(--chakra-…)` strings. A canvas needs a real colour: `useToken().color`.
+- Chakra ignores the OS setting for reduced motion: tw-fuse sets Chakra's durations to 0s then.
+- The indicators of `Tabs` and `SegmentGroup` carry a shadow. To drop it (Chakra's type asks for `slots`; an empty
+  list keeps Chakra's):
+
+  ```ts
+  extensions: {
+    chakra: {
+      theme: {
+        slotRecipes: {
+          tabs: { slots: [], base: { root: { '--tabs-indicator-shadow': 'none' } } },
+          segmentGroup: { slots: [], base: { root: { '--segment-indicator-shadow': 'none' } } },
+        },
+      },
+    },
+  },
+  ```
 
 ## Layer order
 
@@ -71,8 +138,9 @@ is refused, because Tailwind's preflight would wipe it.
 
 ## Limits
 
-**Each library keeps its own** font size and breakpoints (antd 14px text and `lg` at 992px, Tailwind 16px and 1024px),
-control heights, look of secondary buttons, and the element `className` lands on (a wrapper for MUI and Mantine inputs).
+**Each library keeps its own** font size, control heights, look of secondary buttons, and the element `className` lands
+on (a wrapper for MUI and Mantine inputs). Breakpoints too, unless you set
+[`breakpoints: 'library'`](theme.md#breakpoints).
 
 **Known to be hard to read:**
 
@@ -85,5 +153,5 @@ control heights, look of secondary buttons, and the element `className` lands on
 - a class names a colour that left the theme (`bg-success` after removing `success`): Tailwind drops it;
 - a checkbox ignores a large `radius`: its corner stays at 4px or less, or it would look like a radio.
 
-**Not tested yet:** Windows, a strict Content-Security-Policy, and apps that also use `next-themes` (both set the class
-on `<html>`, so use one).
+**Not tested yet:** a real app on Windows (the tests run on Windows), a strict Content-Security-Policy, and apps that
+also use `next-themes` (both set the class on `<html>`, so use one).

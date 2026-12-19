@@ -20,10 +20,10 @@ test('default theme: palettes per mode; primary.dark is the hover colour', () =>
   assert.deepEqual(t.light.primary, { main: '#155dfc', dark: '#1447e6', contrastText: '#ffffff' })
   assert.deepEqual(t.dark.primary, { main: '#51a2ff', dark: '#8ec5ff', contrastText: '#162456' })
   assert.equal(t.light.error.main, '#c10007')
-  assert.equal(t.light.divider, '#e5e7eb')
-  assert.deepEqual(t.light.background, { default: '#f9fafb', paper: '#ffffff' })
-  assert.deepEqual(t.light.text, { primary: '#101828', secondary: '#4a5565', disabled: '#99a1af' })
-  assert.deepEqual(t.light.action, { disabledBackground: '#f3f4f6', disabled: '#99a1af' })
+  assert.equal(t.light.divider, '#e7e5e4')
+  assert.deepEqual(t.light.background, { default: '#fafaf9', paper: '#ffffff' })
+  assert.deepEqual(t.light.text, { primary: '#1c1917', secondary: '#57534d', disabled: '#a6a09b' })
+  assert.deepEqual(t.light.action, { disabledBackground: '#f5f5f4', disabled: '#a6a09b' })
   assert.equal(t.borderRadius, 6)
   assert.equal(t.spacing, 4)
   assert.deepEqual(t.zIndex, { modal: 1400, snackbar: 1700, tooltip: 1800 })
@@ -34,4 +34,12 @@ test('success / warning / info fill MUI palette slots', () => {
     muiOf({ colors: { success: 'emerald' } }).light.success?.main,
     tailwind.palettes.emerald['700'],
   )
+})
+
+test('theme.motion sets the mid durations and easeInOut; without it MUI keeps its own', () => {
+  assert.equal(muiOf({}).transitions, undefined)
+  assert.deepEqual(muiOf({ motion: { duration: 300, easing: 'linear' } }).transitions, {
+    duration: { short: 300, standard: 300, enteringScreen: 300, leavingScreen: 300 },
+    easing: { easeInOut: 'linear' },
+  })
 })

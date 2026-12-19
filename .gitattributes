@@ -1,0 +1,2 @@
+# biome and the golden files expect LF; Windows checkouts would otherwise get CRLF
+* text=auto eol=lf

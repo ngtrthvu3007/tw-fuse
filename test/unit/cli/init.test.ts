@@ -42,7 +42,7 @@ test('tw-fuse already in package.json is not installed again', async () => {
   assert.equal(await init(p.dir, p.ctx, { library: 'mui' }), 0)
   assert.match(
     p.text(),
-    /npm install @mui\/material@\^9 @emotion\/react@\^11 @emotion\/styled@\^11\n/,
+    /npm install @mui\/material@\^9\.1 @emotion\/react@\^11 @emotion\/styled@\^11\n/,
   )
   assert.doesNotMatch(p.text(), /tw-fuse@/)
 })
@@ -74,7 +74,7 @@ test('several CSS entries: stop without a terminal, --css picks one, a terminal 
   assert.match(flag.files.get('/app/src/b.css')!, /tw-fuse\.css/)
   assert.equal(flag.files.get('/app/src/a.css'), PLAIN_CSS)
 
-  const asked = setup({ css, answers: ['2', ''] })
+  const asked = setup({ css, answers: ['src/b.css'] })
   assert.equal(await init(asked.dir, asked.ctx, { library: 'antd' }), 0)
   assert.match(asked.files.get('/app/src/b.css')!, /tw-fuse\.css/)
 })
@@ -92,7 +92,7 @@ test('an import with options is left alone, and init says why instead of asking 
   assert.equal(p.files.get(CSS_ENTRY), '@import "tailwindcss" prefix(tw);\n')
   assert.match(
     p.text(),
-    /src\/index\.css: @import "tailwindcss" prefix\(tw\); has options tw-fuse does not support yet/,
+    /src\/index\.css {2}@import "tailwindcss" prefix\(tw\); has options tw-fuse does not support yet/,
   )
   assert.doesNotMatch(p.text(), /replace @import "tailwindcss" prefix/)
 })
@@ -128,7 +128,7 @@ test('no terminal and no --library stops and asks for --library', async () => {
 })
 
 test('a terminal is asked for the library and the primary colour; Enter keeps blue', async () => {
-  const p = setup({ answers: ['chakra-ish', 'antd', ''] })
+  const p = setup({ answers: ['antd'] })
   assert.equal(await init(p.dir, p.ctx, {}), 0)
   assert.match(p.files.get(CONFIG)!, /library: 'antd'/)
   assert.match(p.files.get(CONFIG)!, /primary: 'blue'/)
@@ -158,7 +158,8 @@ test('a failing install is reported, init still finishes and returns its exit co
   assert.equal(await init(p.dir, p.ctx, { library: 'antd' }), 2)
   assert.ok(p.files.has(join(p.dir, 'tw-fuse', 'theme.ts')))
   assert.match(p.files.get(CSS_ENTRY)!, /tw-fuse\.css/)
-  assert.match(p.text(), /install failed: run it yourself/)
+  assert.match(p.text(), /"npm install antd@\^6 .*" failed \(exit 2\)/)
+  assert.match(p.text(), /Next steps\n {2}1\. npm install antd@\^6/)
 })
 
 test('when generate fails after the config is written, init prints every step left', async () => {
@@ -170,11 +171,11 @@ test('when generate fails after the config is written, init prints every step le
   assert.equal(p.files.get(CSS_ENTRY), PLAIN_CSS)
   assert.match(
     p.text(),
-    /fix the errors above in tw-fuse\.config\.ts, then run npx tw-fuse generate/,
+    /Fix the errors above in tw-fuse\.config\.ts, then run npx tw-fuse generate/,
   )
   assert.match(
     p.text(),
-    /src\/index\.css: replace @import "tailwindcss"; with @import "\.\.\/tw-fuse\/tw-fuse\.css";/,
+    /In src\/index\.css, replace @import "tailwindcss"; with @import "\.\.\/tw-fuse\/tw-fuse\.css";/,
   )
   assert.match(p.text(), /<FuseProvider>/)
 })
@@ -203,15 +204,37 @@ test('a Next.js app gets ssr next and the Next.js companion packages', async () 
   assert.match(p.files.get('/app/tw-fuse/provider.tsx')!, /tw-fuse\/mui\/next/)
 })
 
-test('a wrong answer to the CSS entry question is asked again, then stops with a message', async () => {
+test('a cancelled prompt (Ctrl+C) stops init before anything is written', async () => {
   const css = { '/app/src/a.css': PLAIN_CSS, '/app/src/b.css': PLAIN_CSS }
-  const retried = setup({ css, answers: ['9', '1', ''] })
-  assert.equal(await init(retried.dir, retried.ctx, { library: 'antd' }), 0)
-  assert.match(retried.text(), /'9' is not one of 1, 2/)
-  assert.match(retried.files.get('/app/src/a.css')!, /tw-fuse\.css/)
-  const wrong = setup({ css, answers: ['x', 'y', 'z'] })
-  assert.equal(await init(wrong.dir, wrong.ctx, { library: 'antd' }), 1)
-  assert.match(wrong.text(), /✖ no CSS entry picked: pass --css <path>/)
+  for (const flags of [
+    { library: 'antd' },
+    { css: 'src/a.css' },
+    { library: 'antd', css: 'src/a.css' },
+  ]) {
+    const p = setup({ css, io: { select: async () => null } })
+    assert.equal(await init(p.dir, p.ctx, flags), 1)
+    assert.equal(p.files.get(CONFIG), undefined)
+    assert.equal(p.files.get('/app/src/a.css'), PLAIN_CSS)
+  }
+})
+
+test('the primary can be your own hex colour, asked again until it is one', async () => {
+  const p = setup({ answers: ['antd', 'my own colour (#hex)', 'green-ish', '#32a885'] })
+  assert.equal(await init(p.dir, p.ctx, {}), 0)
+  assert.match(p.text(), /'green-ish' is not a #hex colour/)
+  assert.match(p.files.get(CONFIG)!, /primary: '#32a885'/)
+  assert.match(p.text(), /primary +your colour #32a885 +step 700 \+ white/)
+  assert.match(p.text(), /note: primary uses step 700 in light: step 500 is under 4\.5:1/)
+  const wrong = setup({ answers: ['antd', 'my own colour (#hex)', 'x', 'y', 'z'] })
+  assert.equal(await init(wrong.dir, wrong.ctx, {}), 1)
+  assert.match(wrong.text(), /✖ no colour picked: pass --primary <palette or #hex>/)
+  assert.equal(wrong.files.get(CONFIG), undefined)
+})
+
+test('--primary takes a hex colour too', async () => {
+  const p = setup()
+  assert.equal(await init(p.dir, p.ctx, { library: 'mui', primary: '#32a885' }), 0)
+  assert.match(p.files.get(CONFIG)!, /primary: '#32a885'/)
 })
 
 // what create-next-app writes into app/globals.css
@@ -259,7 +282,14 @@ test('a Next.js app: the last step adds ModeScript and suppressHydrationWarning,
     '@media (prefers-color-scheme: dark)',
     'body',
   ]) {
-    assert.ok(p.text().includes(`! app/globals.css: ${rule}`), rule)
+    const warned = p
+      .text()
+      .split('\n')
+      .filter(line => line.startsWith('  ! app/globals.css:'))
+    assert.ok(
+      warned.some(line => line.includes(`  ${rule} `)),
+      rule,
+    )
   }
   assert.equal(
     p.files.get('/app/app/globals.css')!.includes('--font-sans'),
@@ -300,8 +330,8 @@ test("the Vite template's :root colours and heading rules are named too; variabl
     ),
   })
   await init(vite.dir, vite.ctx, { library: 'mantine' })
-  assert.match(vite.text(), /! src\/index\.css: :root sets/)
-  assert.match(vite.text(), /! src\/index\.css: h1 … h6 set/)
+  assert.match(vite.text(), /! src\/index\.css:2 {2}:root sets/)
+  assert.match(vite.text(), /! src\/index\.css:6 {2}h1 … h6 set/)
 
   const fine = setup({
     css: css(':root {\n  --text-color: #666;\n  --background: #fff;\n}\nh1 {\n  margin: 0;\n}\n'),
@@ -324,4 +354,39 @@ test('the config init writes names the status colours, so warning and success te
     /primary: 'indigo',\n {4}colors: \{ success: 'green', warning: 'amber', info: 'sky' \},/,
   )
   assert.match(p.files.get('/app/tw-fuse/tw-fuse.css')!, /--fuse-warning-subtle/)
+})
+
+test('output: init has the sections of generate, then its warnings and numbered next steps', async () => {
+  const p = setup({
+    css: { [CSS_ENTRY]: '@import "tailwindcss";\n\nbody {\n  color: #213547;\n}\n' },
+    files: { '/app/src/main.tsx': '// root' },
+  })
+  assert.equal(await init(p.dir, p.ctx, { library: 'mantine', primary: 'teal' }), 0)
+  const headings = p
+    .text()
+    .split('\n')
+    .filter(line => /^\S/.test(line))
+  assert.deepEqual(headings, [
+    'Project',
+    'Packages for mantine',
+    'Theme',
+    'Layers',
+    'Coverage for mantine',
+    'Files',
+    'CSS entry',
+    'Warnings',
+    'Next steps',
+  ])
+  assert.equal(
+    p.text().split('\nWarnings\n')[1],
+    [
+      '  ! src/index.css:3  body sets the page colours or font after tw-fuse: remove it',
+      '',
+      'Next steps',
+      '  1. npm install @mantine/core@^9 @mantine/hooks@^9 tw-fuse@^0.3.0',
+      '  2. Wrap your app root in src/main.tsx once:',
+      "       import { FuseProvider } from '../tw-fuse/provider'",
+      '       <FuseProvider><App /></FuseProvider>',
+    ].join('\n'),
+  )
 })

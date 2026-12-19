@@ -114,37 +114,37 @@ export const theme = {
       },
       "gray": {
         "50": {
-          "value": "#f9fafb"
+          "value": "#fafaf9"
         },
         "100": {
-          "value": "#f3f4f6"
+          "value": "#f5f5f4"
         },
         "200": {
-          "value": "#e5e7eb"
+          "value": "#e7e5e4"
         },
         "300": {
-          "value": "#d1d5dc"
+          "value": "#d6d3d1"
         },
         "400": {
-          "value": "#99a1af"
+          "value": "#a6a09b"
         },
         "500": {
-          "value": "#6a7282"
+          "value": "#79716b"
         },
         "600": {
-          "value": "#4a5565"
+          "value": "#57534d"
         },
         "700": {
-          "value": "#364153"
+          "value": "#44403b"
         },
         "800": {
-          "value": "#1e2939"
+          "value": "#292524"
         },
         "900": {
-          "value": "#101828"
+          "value": "#1c1917"
         },
         "950": {
-          "value": "#030712"
+          "value": "#0c0a09"
         }
       }
     },
@@ -182,6 +182,11 @@ export const theme = {
       },
       "tooltip": {
         "value": 1800
+      }
+    },
+    "durations": {
+      "moderate": {
+        "value": "300ms"
       }
     }
   },
@@ -509,45 +514,45 @@ export const theme = {
         "DEFAULT": {
           "value": {
             "_light": "#ffffff",
-            "_dark": "#101828"
+            "_dark": "#1c1917"
           }
         },
         "panel": {
           "value": {
             "_light": "#ffffff",
-            "_dark": "#101828"
+            "_dark": "#1c1917"
           }
         },
         "muted": {
           "value": {
-            "_light": "#f3f4f6",
-            "_dark": "#1e2939"
+            "_light": "#f5f5f4",
+            "_dark": "#292524"
           }
         },
         "emphasized": {
           "value": {
-            "_light": "#e5e7eb",
-            "_dark": "#364153"
+            "_light": "#e7e5e4",
+            "_dark": "#44403b"
           }
         }
       },
       "fg": {
         "DEFAULT": {
           "value": {
-            "_light": "#101828",
-            "_dark": "#f9fafb"
+            "_light": "#1c1917",
+            "_dark": "#fafaf9"
           }
         },
         "muted": {
           "value": {
-            "_light": "#4a5565",
-            "_dark": "#d1d5dc"
+            "_light": "#57534d",
+            "_dark": "#d6d3d1"
           }
         },
         "subtle": {
           "value": {
-            "_light": "#4a5565",
-            "_dark": "#d1d5dc"
+            "_light": "#57534d",
+            "_dark": "#d6d3d1"
           }
         },
         "error": {
@@ -566,8 +571,8 @@ export const theme = {
       "border": {
         "DEFAULT": {
           "value": {
-            "_light": "#e5e7eb",
-            "_dark": "#1e2939"
+            "_light": "#e7e5e4",
+            "_dark": "#292524"
           }
         },
         "error": {
@@ -578,14 +583,14 @@ export const theme = {
         },
         "control": {
           "value": {
-            "_light": "#6a7282",
-            "_dark": "#6a7282"
+            "_light": "#79716b",
+            "_dark": "#79716b"
           }
         },
         "emphasized": {
           "value": {
-            "_light": "#6a7282",
-            "_dark": "#6a7282"
+            "_light": "#79716b",
+            "_dark": "#79716b"
           }
         }
       }
@@ -601,6 +606,12 @@ export const theme = {
         "value": "{radii.lg}"
       }
     }
+  },
+  "globalCss": {
+    "[class*='chakra-']": {
+      "transitionTimingFunction": "cubic-bezier(0.2, 0, 0, 1)",
+      "animationTimingFunction": "cubic-bezier(0.2, 0, 0, 1)"
+    }
   }
 } satisfies ChakraTheme
 
@@ -614,14 +625,14 @@ export const layers = '@layer theme, base, chakra, components, utilities;'
 export const tokens = {
   "light": {
     "color": {
-      "background": "#f9fafb",
+      "background": "#fafaf9",
       "surface": "#ffffff",
-      "foreground": "#101828",
-      "muted": "#f3f4f6",
-      "mutedForeground": "#4a5565",
-      "border": "#e5e7eb",
-      "input": "#6a7282",
-      "disabledForeground": "#99a1af",
+      "foreground": "#1c1917",
+      "muted": "#f5f5f4",
+      "mutedForeground": "#57534d",
+      "border": "#e7e5e4",
+      "input": "#79716b",
+      "disabledForeground": "#a6a09b",
       "ring": "#155dfc",
       "primary": {
         "DEFAULT": "#155dfc",
@@ -668,14 +679,14 @@ export const tokens = {
   },
   "dark": {
     "color": {
-      "background": "#030712",
-      "surface": "#101828",
-      "foreground": "#f9fafb",
-      "muted": "#1e2939",
-      "mutedForeground": "#d1d5dc",
-      "border": "#1e2939",
-      "input": "#6a7282",
-      "disabledForeground": "#4a5565",
+      "background": "#0c0a09",
+      "surface": "#1c1917",
+      "foreground": "#fafaf9",
+      "muted": "#292524",
+      "mutedForeground": "#d6d3d1",
+      "border": "#292524",
+      "input": "#79716b",
+      "disabledForeground": "#57534d",
       "ring": "#51a2ff",
       "primary": {
         "DEFAULT": "#51a2ff",
@@ -727,4 +738,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse fd1a90c8f168
+// tw-fuse f693a2a682bc

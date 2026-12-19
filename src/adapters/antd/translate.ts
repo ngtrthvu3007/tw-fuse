@@ -13,13 +13,11 @@ const STATUS_SLOTS = {
   info: 'colorInfo',
 } as const
 
-// antd draws white text with colorTextLightSolid on surfaces that stay dark in both modes (and on the
-// Avatar, below); the global token is primary's foreground, which is dark in dark mode
+// Dark in both modes, so white colorTextLightSolid: the global one is primary's foreground
 const ALWAYS_DARK_SURFACES = ['Tooltip', 'Layout', 'Image', 'Upload', 'Spin', 'BackTop']
 // they draw a checkbox from their own tokens
 const CHECKBOX_OWNERS = ['Checkbox', 'Tree', 'TreeSelect', 'Cascader']
-// and on the danger fill (Badge count, Dropdown danger item)
-const DANGER_SURFACES = ['Badge', 'Dropdown']
+const NONE = 'none'
 
 const HOVER_STEPS = {
   light: { background: '100', border: '300' },
@@ -37,11 +35,14 @@ function sharedTokens(tokens: ResolvedTokens) {
     fontFamily: tokens.font.sans,
     // antd has one base: Modal = base, popups = base + 50, tooltip = base + 70
     zIndexPopupBase: tokens.z.modal,
+    ...(tokens.motion && {
+      motionDurationMid: `${tokens.motion.duration}ms`,
+      motionEaseInOut: tokens.motion.easing,
+    }),
   }
 }
 
-// the 10 primary slots; slot 3 is the ring because antd draws its focus outline with
-// colorPrimaryBorder
+// colorPrimaryBorder is the ring: antd draws its focus outline with it
 function primarySlots(tokens: ResolvedTokens, mode: Mode) {
   const { neutral, sets } = tokens.color[mode]
   const primary = sets.primary
@@ -86,7 +87,6 @@ const statusSlot = (slot: string, set: ColorSet, tint: string) => ({
   [`${slot}BorderHover`]: set.hover,
 })
 
-// The ground of a hovered or pressed tint
 const hoverTint = (tokens: ResolvedTokens, mode: Mode, name: string) =>
   strongTint(
     tokens.color[mode].sets[name],
@@ -94,7 +94,7 @@ const hoverTint = (tokens: ResolvedTokens, mode: Mode, name: string) =>
     MIN_TEXT_CONTRAST,
   )
 
-// antd's info is its primary blue (Progress, Tag and Badge read it): without one it follows primary
+// antd's info is its primary blue; without one it follows primary
 const statusSlots = (tokens: ResolvedTokens, mode: Mode) => {
   const { sets } = tokens.color[mode]
   const source = (name: string) => (name === 'info' && !sets.info ? 'primary' : name)
@@ -121,30 +121,48 @@ const textSlots = ({ neutral, sets }: ModeColors) => ({
 const AVATAR_STEPS = ['600', '700', '800', '900'] as const
 const MIN_TEXT_CONTRAST = 4.5
 
-// antd fills an Avatar with colorTextPlaceholder, which is mutedForeground here: the gray step that
-// keeps its white text readable
+// antd fills an Avatar with colorTextPlaceholder: a gray step that keeps its white text readable
 function avatarFill(tokens: ResolvedTokens): string {
   const gray = tokens.palettes[tokens.palette.gray]
   const step = AVATAR_STEPS.find(candidate => contrast(WHITE, gray[candidate]) >= MIN_TEXT_CONTRAST)
   return gray[step ?? '950']
 }
 
-// The track of a Switch that is off: it stands out on the page, and its text (antd has one colour for
-// both states) is readable
+// An off Switch's track: visible on the page, and its text (one colour for both states) readable
 const switchTrack = ({ neutral, sets }: ModeColors) =>
   contrast(sets.primary.foreground, neutral.input) >= MIN_TEXT_CONTRAST
     ? neutral.input
     : neutral.mutedForeground
+
+// A plain Progress and a processing Tag or Badge read antd's info: primary instead, info set or not
+function primaryAsInfo(tokens: ResolvedTokens, mode: Mode) {
+  const primary = tokens.color[mode].sets.primary
+  const scale = tokens.palettes[tokens.palette.primary]
+  return {
+    Progress: { defaultColor: primary.DEFAULT, colorWhite: primary.foreground },
+    Tag: {
+      colorInfo: primary.DEFAULT,
+      colorInfoBg: primary.subtle,
+      colorInfoBorder: scale[HOVER_STEPS[mode].border],
+    },
+    Badge: { colorInfo: primary.DEFAULT, colorInfoTextHover: primary.hover },
+  }
+}
 
 function componentTokens(tokens: ResolvedTokens, mode: Mode) {
   const { neutral, sets } = tokens.color[mode]
   const dangerOnDark = tokens.color.dark.sets.danger
   const solid = (names: string[], color: string) =>
     Object.fromEntries(names.map(name => [name, { colorTextLightSolid: color }]))
+  const asInfo = primaryAsInfo(tokens, mode)
+  // a Badge count and a Dropdown danger item lie on the danger fill
+  const onDanger = { colorTextLightSolid: sets.danger.foreground }
 
   return {
     ...solid(ALWAYS_DARK_SURFACES, WHITE),
-    ...solid(DANGER_SURFACES, sets.danger.foreground),
+    ...asInfo,
+    Badge: { ...asInfo.Badge, ...onDanger },
+    Dropdown: onDanger,
     // the selected item is the exception on a dark Menu: it sits on the primary or danger fill
     Menu: {
       colorTextLightSolid: WHITE,
@@ -156,6 +174,10 @@ function componentTokens(tokens: ResolvedTokens, mode: Mode) {
     },
     Avatar: { colorTextLightSolid: WHITE, colorTextPlaceholder: avatarFill(tokens) },
     Button: {
+      // flat, like the other libraries; extensions can bring antd's shadow back
+      defaultShadow: NONE,
+      primaryShadow: NONE,
+      dangerShadow: NONE,
       dangerColor: sets.danger.foreground,
       // a pressed text or filled button lies on it; its focus ring comes from the bridge CSS
       colorPrimaryBorder: hoverTint(tokens, mode, 'primary'),
@@ -163,8 +185,6 @@ function componentTokens(tokens: ResolvedTokens, mode: Mode) {
     // the track is drawn on the page: colorBgLayout would make it invisible
     Segmented: { trackBg: neutral.muted },
     Switch: { colorTextQuaternary: switchTrack(tokens.color[mode]) },
-    // antd's white as text on a fill, inside the bar
-    Progress: { colorWhite: (sets.info ?? sets.primary).foreground },
     ...Object.fromEntries(
       CHECKBOX_OWNERS.map(name => [name, { borderRadiusSM: checkboxRadius(tokens.radius) }]),
     ),

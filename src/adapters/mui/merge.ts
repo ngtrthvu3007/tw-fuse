@@ -1,8 +1,7 @@
-// MUI's deepmerge is not public; a styleOverrides slot that is a function is composed with an object,
-// not replaced by it or the other way round
-export type Plain = Record<string, unknown>
-const isPlain = (value: unknown): value is Plain =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+// MUI's deepmerge is not public; a function styleOverrides slot is composed with an object
+import { isPlain, type Plain } from '../../types.ts'
+
+export type { Plain }
 
 function mergeValue(earlier: unknown, later: unknown): unknown {
   if (typeof later === 'function' && isPlain(earlier)) {

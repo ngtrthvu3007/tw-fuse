@@ -19,8 +19,7 @@ export function findCssEntries(fs: Fs, dir: string, outDir: string): string[] {
     .sort()
 }
 
-// The plain `@import "tailwindcss";` line becomes the tw-fuse import; an import with options
-// (prefix, source…) is the user's to change, since tw-fuse.css imports Tailwind without them
+// An import with options (prefix…) is left to the user: tw-fuse.css imports Tailwind without them
 export function rewriteCssEntry(
   text: string,
   importPath: string,

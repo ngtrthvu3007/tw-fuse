@@ -1,4 +1,4 @@
-// Shared by the specs: the expected values (written by run.ts), per-library selectors, style reads, regenerate.
+// Shared by the specs: expected values (written by run.ts), selectors, style reads, regenerate
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -6,7 +6,14 @@ import type { Page } from '@playwright/test'
 
 type Set = { DEFAULT: string; foreground: string; hover: string; active: string; subtle: string }
 type Colors = Record<string, string> & { primary: Set; danger: Set; success: Set }
-type Expected = { lib: string; light: { color: Colors }; dark: { color: Colors } }
+type Mode = { color: Colors; radius: { md: number } }
+type Expected = {
+  lib: string
+  light: Mode
+  dark: Mode
+  motion: { duration: number; easing: string }
+  breakpoints: Record<string, number>
+}
 
 export const expected: Expected = JSON.parse(
   readFileSync(new URL('./.expected.json', import.meta.url), 'utf8'),

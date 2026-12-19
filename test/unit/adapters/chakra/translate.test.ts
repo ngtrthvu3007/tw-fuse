@@ -27,8 +27,8 @@ test('default theme: semantic tokens per mode, control border, radii and z', () 
     _dark: '#8ec5ff',
   })
   assert.deepEqual(c.semanticTokens.colors.border.control.value, {
-    _light: '#6a7282',
-    _dark: '#6a7282',
+    _light: '#79716b',
+    _dark: '#79716b',
   })
   assert.deepEqual(c.semanticTokens.colors.border.error.value, {
     _light: '#c10007',
@@ -36,14 +36,14 @@ test('default theme: semantic tokens per mode, control border, radii and z', () 
   })
   assert.deepEqual(c.semanticTokens.colors.bg.DEFAULT.value, {
     _light: '#ffffff',
-    _dark: '#101828',
+    _dark: '#1c1917',
   })
   assert.equal(c.semanticTokens.radii.l2.value, '{radii.md}')
   assert.equal(c.tokens.radii.md.value, '6px')
   assert.equal(c.tokens.zIndex.modal.value, 1400)
   assert.equal(c.tokens.colors.primary['600'].value, '#155dfc')
   // Chakra's own bg.emphasized, fg.subtle … read its gray: the theme's, not zinc
-  assert.equal(c.tokens.colors.gray['800'].value, tailwind.palettes.gray['800'])
+  assert.equal(c.tokens.colors.gray['800'].value, tailwind.palettes.stone['800'])
   assert.deepEqual(
     c.semanticTokens.colors.border.emphasized,
     c.semanticTokens.colors.border.control,
@@ -76,4 +76,16 @@ test('emphasized is a tint that differs from muted: a chosen segment and a finis
 test('a gray button shows focus with the ring, not with gray-400', () => {
   const { gray, primary } = translateChakra(tokens!).semanticTokens.colors
   assert.deepEqual(gray, { focusRing: primary.focusRing })
+})
+
+test("theme.motion sets durations.moderate and the easing of Chakra's parts; none without it", () => {
+  const still = translateChakra(tokens!)
+  assert.equal(still.tokens.durations, undefined)
+  assert.equal(still.globalCss, undefined)
+  const moving = readTokens({ theme: { motion: { duration: 300, easing: 'linear' } }, tailwind })
+  const theme = translateChakra(moving.tokens!)
+  assert.deepEqual(theme.tokens.durations, { moderate: { value: '300ms' } })
+  assert.deepEqual(theme.globalCss, {
+    "[class*='chakra-']": { transitionTimingFunction: 'linear', animationTimingFunction: 'linear' },
+  })
 })

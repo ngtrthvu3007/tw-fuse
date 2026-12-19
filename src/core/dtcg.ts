@@ -1,11 +1,12 @@
-// Step groups under `color` are palettes, aliases are roles; a step group is also a colour of its own
-// name when it is primary, danger or gray, or when no alias points at it
-import { CHANNEL_MAX, HEX_DIGITS, HEX_RADIX } from './contrast.ts'
+// Step groups under `color` are palettes, aliases are roles; a step group is also a colour of its
+// own name when it is primary, danger or gray, or when no alias points at it
+import { CHANNEL_MAX, toHexByte } from './contrast.ts'
 import { PX_PER_REM } from './css.ts'
-import { checkKeys } from './tokens.ts'
+import { MOTION_KEYS, checkKeys } from './tokens.ts'
 import {
   MODES,
   STEPS,
+  isPlain,
   type Issue,
   type OverrideMap,
   type PaletteInput,
@@ -19,7 +20,16 @@ type RadiusKey = (typeof RADIUS_KEYS)[number]
 
 const ROLE_KEYS = ['primary', 'danger', 'gray'] as const
 const PALETTE_KEYS = new Set<string>(ROLE_KEYS)
-export const DTCG_GROUPS = ['color', 'radius', 'z', 'focus', 'spacing', 'font', 'override']
+export const DTCG_GROUPS = [
+  'color',
+  'radius',
+  'z',
+  'focus',
+  'spacing',
+  'font',
+  'motion',
+  'override',
+]
 const FONT_KEYS = ['sans']
 const THEME_PREFIX = /^theme\./
 const COLOR_LISTS = new Set(['palettes', 'colors'])
@@ -27,23 +37,23 @@ const RADIUS_KEYS = ['sm', 'md', 'lg'] as const
 const ALIAS = /^\{([\w.-]+)\}$/
 const COLOR_GROUP_PREFIX = /^color\./
 const DIMENSION = /^([\d.]+)(px|rem)$/
+const DURATION = /^([\d.]+)(ms|s)$/
+const MS_PER_SECOND = 1000
+const CUBIC_BEZIER_LENGTH = 4
 const WHITESPACE = /\s/
 const RGB_CHANNEL_COUNT = 3
 
-const isObject = (value: unknown): value is Node =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const isToken = (value: unknown): value is Node => isObject(value) && '$value' in value
+const isToken = (value: unknown): value is Node => isPlain(value) && '$value' in value
 const children = (group: Node) => Object.entries(group).filter(([key]) => !key.startsWith('$'))
 const isStepGroup = (value: unknown): value is Node =>
-  isObject(value) &&
+  isPlain(value) &&
   !isToken(value) &&
   children(value).some(([key]) => (STEPS as readonly string[]).includes(key))
 
 const childPath = (path: string, key: string) => (path ? `${path}.${key}` : key)
 
 function refuseJsonPointers(node: unknown, path: string, report: Report): void {
-  if (!isObject(node)) {
+  if (!isPlain(node)) {
     return
   }
 
@@ -57,13 +67,7 @@ function refuseJsonPointers(node: unknown, path: string, report: Report): void {
 }
 
 const componentsToHex = (components: unknown[]) =>
-  `#${components
-    .map(component =>
-      Math.round(Number(component) * CHANNEL_MAX)
-        .toString(HEX_RADIX)
-        .padStart(HEX_DIGITS, '0'),
-    )
-    .join('')}`
+  `#${components.map(component => toHexByte(Number(component) * CHANNEL_MAX)).join('')}`
 
 function readColorObject(value: Node, path: string, report: Report): string | null {
   if (value.colorSpace !== 'srgb') {
@@ -95,7 +99,7 @@ function readColor(value: unknown, path: string, report: Report): string | null 
     return value
   }
 
-  if (isObject(value)) {
+  if (isPlain(value)) {
     return readColorObject(value, path, report)
   }
 
@@ -104,12 +108,13 @@ function readColor(value: unknown, path: string, report: Report): string | null 
   return null
 }
 
-function dimensionParts(value: unknown): string[] {
+// '12px', or the object form { value: 12, unit: 'px' }
+function valueParts(value: unknown, pattern: RegExp): string[] {
   if (typeof value === 'string') {
-    return DIMENSION.exec(value)?.slice(1) ?? []
+    return pattern.exec(value)?.slice(1) ?? []
   }
 
-  if (isObject(value)) {
+  if (isPlain(value)) {
     return [String(value.value), String(value.unit)]
   }
 
@@ -117,13 +122,49 @@ function dimensionParts(value: unknown): string[] {
 }
 
 function readDimension(value: unknown, path: string, report: Report): number | null {
-  const [amount, unit] = dimensionParts(value)
+  const [amount, unit] = valueParts(value, DIMENSION)
   if (amount === undefined || (unit !== 'px' && unit !== 'rem') || Number.isNaN(Number(amount))) {
     report(path, 'expected a dimension in px or rem')
     return null
   }
 
   return unit === 'rem' ? Number(amount) * PX_PER_REM : Number(amount)
+}
+
+function readDuration(value: unknown, path: string, report: Report): number | undefined {
+  const [amount, unit] = valueParts(value, DURATION)
+  if (amount === undefined || (unit !== 'ms' && unit !== 's') || Number.isNaN(Number(amount))) {
+    report(path, 'expected a duration in ms or s')
+    return undefined
+  }
+
+  return unit === 's' ? Number(amount) * MS_PER_SECOND : Number(amount)
+}
+
+function readCubicBezier(value: unknown, path: string, report: Report): string | undefined {
+  const isCurve =
+    Array.isArray(value) &&
+    value.length === CUBIC_BEZIER_LENGTH &&
+    value.every(point => typeof point === 'number')
+  if (!isCurve) {
+    report(path, 'expected a cubicBezier: four numbers')
+    return undefined
+  }
+
+  return `cubic-bezier(${value.join(', ')})`
+}
+
+function readMotion(group: Node, report: Report, warn: Report): ThemeInput['motion'] {
+  checkKeys(group, MOTION_KEYS, 'motion', warn)
+  const { duration, easing } = group
+  const motion = {
+    duration: isToken(duration)
+      ? readDuration(duration.$value, 'motion.duration', report)
+      : undefined,
+    easing: isToken(easing) ? readCubicBezier(easing.$value, 'motion.easing', report) : undefined,
+  }
+
+  return Object.fromEntries(Object.entries(motion).filter(([, value]) => value !== undefined))
 }
 
 function readScale(group: Node, path: string, report: Report): Record<string, string> {
@@ -271,7 +312,7 @@ function readOverrideMode(group: Node, path: string, report: Report): OverrideMa
       if (value) {
         map[key] = value
       }
-    } else if (isObject(node)) {
+    } else if (isPlain(node)) {
       map[key] = readOverrideSet(node, `${path}.${key}`, report)
     }
   }
@@ -283,7 +324,7 @@ function readOverride(group: Node, report: Report): ThemeInput['override'] {
   const override: { light?: OverrideMap; dark?: OverrideMap } = {}
   for (const mode of MODES) {
     const modeGroup = group[mode]
-    if (isObject(modeGroup)) {
+    if (isPlain(modeGroup)) {
       override[mode] = readOverrideMode(modeGroup, `override.${mode}`, report)
     }
   }
@@ -296,18 +337,18 @@ function readGroups(json: Node, report: Report, warn: Report): ThemeInput {
   const theme: ThemeInput = {}
   const dollarFree = Object.fromEntries(children(json))
   checkKeys(dollarFree, DTCG_GROUPS, '', warn)
-  readColors(isObject(json.color) ? json.color : {}, theme, report)
+  readColors(isPlain(json.color) ? json.color : {}, theme, report)
   if (isToken(json.radius)) {
     theme.radius = readDimension(json.radius.$value, 'radius', report) ?? undefined
-  } else if (isObject(json.radius)) {
+  } else if (isPlain(json.radius)) {
     theme.radius = readRadius(json.radius, report)
   }
 
-  if (isObject(json.z)) {
+  if (isPlain(json.z)) {
     theme.z = readZ(json.z, report)
   }
 
-  if (isObject(json.focus)) {
+  if (isPlain(json.focus)) {
     theme.focus = readFocus(json.focus, report)
   }
 
@@ -318,13 +359,17 @@ function readGroups(json: Node, report: Report, warn: Report): ThemeInput {
     }
   }
 
-  if (isObject(json.font) && isToken(json.font.sans)) {
+  if (isPlain(json.font) && isToken(json.font.sans)) {
     theme.font = readFontStack(json.font.sans.$value)
   }
 
   checkKeys(json.font, FONT_KEYS, 'font', warn)
 
-  if (isObject(json.override)) {
+  if (isPlain(json.motion)) {
+    theme.motion = readMotion(json.motion, report, warn)
+  }
+
+  if (isPlain(json.override)) {
     theme.override = readOverride(json.override, report)
     checkKeys(json.override, MODES, 'override', warn)
   }
@@ -333,7 +378,7 @@ function readGroups(json: Node, report: Report, warn: Report): ThemeInput {
 }
 
 export function readDtcg(json: unknown): { theme: ThemeInput; issues: Issue[] } {
-  if (!isObject(json)) {
+  if (!isPlain(json)) {
     const issue: Issue = {
       level: 'error',
       path: '',
@@ -354,7 +399,7 @@ export function readDtcg(json: unknown): { theme: ThemeInput; issues: Issue[] } 
   return { theme, issues }
 }
 
-/** A path of the theme, as it is written in the token file ('theme.palettes.brand.50' → 'color.brand.50'). */
+/** A theme path as the token file writes it ('theme.palettes.brand.50' → 'color.brand.50'). */
 export function dtcgPath(path: string): string {
   const rest = path.replace(THEME_PREFIX, '')
   const [head, ...tail] = rest.split('.')

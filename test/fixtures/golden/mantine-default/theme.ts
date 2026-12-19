@@ -31,28 +31,28 @@ export const theme = {
       "#82181a"
     ],
     "gray": [
-      "#f9fafb",
-      "#f3f4f6",
-      "#e5e7eb",
-      "#d1d5dc",
-      "#99a1af",
-      "#6a7282",
-      "#4a5565",
-      "#364153",
-      "#1e2939",
-      "#101828"
+      "#fafaf9",
+      "#f5f5f4",
+      "#e7e5e4",
+      "#d6d3d1",
+      "#a6a09b",
+      "#79716b",
+      "#57534d",
+      "#44403b",
+      "#292524",
+      "#1c1917"
     ],
     "dark": [
-      "#d1d5dc",
-      "#99a1af",
-      "#99a1af",
-      "#4a5565",
-      "#364153",
-      "#1e2939",
-      "#101828",
-      "#030712",
-      "#030712",
-      "#030712"
+      "#d6d3d1",
+      "#a6a09b",
+      "#a6a09b",
+      "#57534d",
+      "#44403b",
+      "#292524",
+      "#1c1917",
+      "#0c0a09",
+      "#0c0a09",
+      "#0c0a09"
     ]
   },
   "primaryColor": "primary",
@@ -72,6 +72,9 @@ export const theme = {
     "modal": 1400,
     "popover": 1500,
     "tooltip": 1800
+  },
+  "defaults": {
+    "respectReducedMotion": true
   }
 } satisfies MantineTheme
 
@@ -85,14 +88,14 @@ export const layers = '@layer theme, base, mantine, components, utilities;'
 export const tokens = {
   "light": {
     "color": {
-      "background": "#f9fafb",
+      "background": "#fafaf9",
       "surface": "#ffffff",
-      "foreground": "#101828",
-      "muted": "#f3f4f6",
-      "mutedForeground": "#4a5565",
-      "border": "#e5e7eb",
-      "input": "#6a7282",
-      "disabledForeground": "#99a1af",
+      "foreground": "#1c1917",
+      "muted": "#f5f5f4",
+      "mutedForeground": "#57534d",
+      "border": "#e7e5e4",
+      "input": "#79716b",
+      "disabledForeground": "#a6a09b",
       "ring": "#155dfc",
       "primary": {
         "DEFAULT": "#155dfc",
@@ -132,14 +135,14 @@ export const tokens = {
   },
   "dark": {
     "color": {
-      "background": "#030712",
-      "surface": "#101828",
-      "foreground": "#f9fafb",
-      "muted": "#1e2939",
-      "mutedForeground": "#99a1af",
-      "border": "#1e2939",
-      "input": "#6a7282",
-      "disabledForeground": "#4a5565",
+      "background": "#0c0a09",
+      "surface": "#1c1917",
+      "foreground": "#fafaf9",
+      "muted": "#292524",
+      "mutedForeground": "#a6a09b",
+      "border": "#292524",
+      "input": "#79716b",
+      "disabledForeground": "#57534d",
       "ring": "#51a2ff",
       "primary": {
         "DEFAULT": "#51a2ff",
@@ -184,4 +187,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 2c4eefadb389
+// tw-fuse cde73afc78b3

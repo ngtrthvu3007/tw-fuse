@@ -30,6 +30,8 @@ function rawTokens(tokens: ResolvedTokens, names: string[]): ChakraTheme['tokens
     },
     fonts: { body: { value: tokens.font.sans }, heading: { value: tokens.font.sans } },
     zIndex: Object.fromEntries(zIndex),
+    // what Button, Collapsible and Dialog read
+    ...(tokens.motion && { durations: { moderate: { value: `${tokens.motion.duration}ms` } } }),
   }
 }
 
@@ -47,8 +49,7 @@ const colorReader = (tokens: ResolvedTokens) => ({
 
 function palettes(tokens: ResolvedTokens, names: string[]) {
   const { set, neutral } = colorReader(tokens)
-  // Chakra's eight palette keys, filled from our five names, plus hover / active for the button
-  // recipe
+  // Chakra's eight palette keys from our five names, plus hover / active for the button recipe
   const palette = (name: string) => ({
     solid: set(name, 'DEFAULT'),
     contrast: set(name, 'foreground'),
@@ -109,6 +110,11 @@ function semanticColors(tokens: ResolvedTokens, names: string[]) {
   }
 }
 
+// Chakra's recipes set no easing: theme.motion's, for Chakra's parts only; a recipe's still wins
+const chakraEasing = (easing: string) => ({
+  "[class*='chakra-']": { transitionTimingFunction: easing, animationTimingFunction: easing },
+})
+
 export function translateChakra(tokens: ResolvedTokens): ChakraTheme {
   const names = Object.keys(tokens.color.light.sets)
   return {
@@ -122,5 +128,6 @@ export function translateChakra(tokens: ResolvedTokens): ChakraTheme {
         l3: { value: '{radii.lg}' },
       },
     },
+    ...(tokens.motion && { globalCss: chakraEasing(tokens.motion.easing) }),
   }
 }

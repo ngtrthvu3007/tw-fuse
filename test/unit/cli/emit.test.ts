@@ -63,7 +63,7 @@ test('theme.ts: typed library theme, extensions, hook tokens and the Register au
     /declare module 'tw-fuse\/react' \{\s+interface Register \{ tokens: typeof tokens\.light \}/,
   )
   assert.doesNotMatch(out, /as const/) // literal types would make the dark values the wrong type
-  // the runtime needs the layer statement (MUI puts it in its own sheet) and may not import build-time code
+  // the runtime needs the layer statement (MUI's own sheet) and may not import build-time code
   assert.match(out, /export const layers = '@layer theme, base, antd, components, utilities;'/)
 })
 

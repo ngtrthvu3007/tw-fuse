@@ -1,0 +1,28 @@
+name: Publish
+
+# a published GitHub release (its tag, e.g. v0.4.0, should match package.json)
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  # npm trusted publishing: the OIDC token replaces an npm token
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          # no cache restored into a job that can publish
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run check
+      - run: npm run coverage
+      - run: npm run size
+      # prepack builds dist/
+      - run: npm publish --tag beta --provenance

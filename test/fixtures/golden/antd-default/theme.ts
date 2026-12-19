@@ -22,17 +22,17 @@ export const theme = {
       "colorPrimaryTextHover": "#1447e6",
       "colorPrimaryText": "#155dfc",
       "colorPrimaryTextActive": "#193cb8",
-      "colorBgLayout": "#f9fafb",
+      "colorBgLayout": "#fafaf9",
       "colorBgContainer": "#ffffff",
       "colorBgElevated": "#ffffff",
-      "colorText": "#101828",
-      "colorTextSecondary": "#4a5565",
-      "colorBorder": "#6a7282",
-      "colorBorderSecondary": "#e5e7eb",
-      "colorSplit": "#e5e7eb",
-      "colorBgContainerDisabled": "#f3f4f6",
-      "colorTextDisabled": "#99a1af",
-      "colorBorderDisabled": "#e5e7eb",
+      "colorText": "#1c1917",
+      "colorTextSecondary": "#57534d",
+      "colorBorder": "#79716b",
+      "colorBorderSecondary": "#e7e5e4",
+      "colorSplit": "#e7e5e4",
+      "colorBgContainerDisabled": "#f5f5f4",
+      "colorTextDisabled": "#a6a09b",
+      "colorBorderDisabled": "#e7e5e4",
       "colorError": "#c10007",
       "colorErrorHover": "#9f0712",
       "colorErrorActive": "#82181a",
@@ -50,9 +50,9 @@ export const theme = {
       "colorLink": "#155dfc",
       "colorLinkHover": "#1447e6",
       "colorLinkActive": "#193cb8",
-      "colorTextPlaceholder": "#4a5565",
-      "colorTextTertiary": "#4a5565",
-      "colorTextDescription": "#4a5565",
+      "colorTextPlaceholder": "#57534d",
+      "colorTextTertiary": "#57534d",
+      "colorTextDescription": "#57534d",
       "colorTextLightSolid": "#ffffff"
     },
     "components": {
@@ -74,7 +74,18 @@ export const theme = {
       "BackTop": {
         "colorTextLightSolid": "#ffffff"
       },
+      "Progress": {
+        "defaultColor": "#155dfc",
+        "colorWhite": "#ffffff"
+      },
+      "Tag": {
+        "colorInfo": "#155dfc",
+        "colorInfoBg": "#eff6ff",
+        "colorInfoBorder": "#8ec5ff"
+      },
       "Badge": {
+        "colorInfo": "#155dfc",
+        "colorInfoTextHover": "#1447e6",
         "colorTextLightSolid": "#ffffff"
       },
       "Dropdown": {
@@ -89,20 +100,20 @@ export const theme = {
       },
       "Avatar": {
         "colorTextLightSolid": "#ffffff",
-        "colorTextPlaceholder": "#4a5565"
+        "colorTextPlaceholder": "#57534d"
       },
       "Button": {
+        "defaultShadow": "none",
+        "primaryShadow": "none",
+        "dangerShadow": "none",
         "dangerColor": "#ffffff",
         "colorPrimaryBorder": "#e5f0ff"
       },
       "Segmented": {
-        "trackBg": "#f3f4f6"
+        "trackBg": "#f5f5f4"
       },
       "Switch": {
-        "colorTextQuaternary": "#6a7282"
-      },
-      "Progress": {
-        "colorWhite": "#ffffff"
+        "colorTextQuaternary": "#79716b"
       },
       "Checkbox": {
         "borderRadiusSM": 4
@@ -136,17 +147,17 @@ export const theme = {
       "colorPrimaryTextHover": "#8ec5ff",
       "colorPrimaryText": "#51a2ff",
       "colorPrimaryTextActive": "#bedbff",
-      "colorBgLayout": "#030712",
-      "colorBgContainer": "#101828",
-      "colorBgElevated": "#101828",
-      "colorText": "#f9fafb",
-      "colorTextSecondary": "#99a1af",
-      "colorBorder": "#6a7282",
-      "colorBorderSecondary": "#1e2939",
-      "colorSplit": "#1e2939",
-      "colorBgContainerDisabled": "#1e2939",
-      "colorTextDisabled": "#4a5565",
-      "colorBorderDisabled": "#1e2939",
+      "colorBgLayout": "#0c0a09",
+      "colorBgContainer": "#1c1917",
+      "colorBgElevated": "#1c1917",
+      "colorText": "#fafaf9",
+      "colorTextSecondary": "#a6a09b",
+      "colorBorder": "#79716b",
+      "colorBorderSecondary": "#292524",
+      "colorSplit": "#292524",
+      "colorBgContainerDisabled": "#292524",
+      "colorTextDisabled": "#57534d",
+      "colorBorderDisabled": "#292524",
       "colorError": "#ff6467",
       "colorErrorHover": "#ffa2a2",
       "colorErrorActive": "#ffc9c9",
@@ -164,9 +175,9 @@ export const theme = {
       "colorLink": "#51a2ff",
       "colorLinkHover": "#8ec5ff",
       "colorLinkActive": "#bedbff",
-      "colorTextPlaceholder": "#99a1af",
-      "colorTextTertiary": "#99a1af",
-      "colorTextDescription": "#99a1af",
+      "colorTextPlaceholder": "#a6a09b",
+      "colorTextTertiary": "#a6a09b",
+      "colorTextDescription": "#a6a09b",
       "colorTextLightSolid": "#162456"
     },
     "components": {
@@ -188,7 +199,18 @@ export const theme = {
       "BackTop": {
         "colorTextLightSolid": "#ffffff"
       },
+      "Progress": {
+        "defaultColor": "#51a2ff",
+        "colorWhite": "#162456"
+      },
+      "Tag": {
+        "colorInfo": "#51a2ff",
+        "colorInfoBg": "#162456",
+        "colorInfoBorder": "#1447e6"
+      },
       "Badge": {
+        "colorInfo": "#51a2ff",
+        "colorInfoTextHover": "#8ec5ff",
         "colorTextLightSolid": "#460809"
       },
       "Dropdown": {
@@ -203,20 +225,20 @@ export const theme = {
       },
       "Avatar": {
         "colorTextLightSolid": "#ffffff",
-        "colorTextPlaceholder": "#4a5565"
+        "colorTextPlaceholder": "#57534d"
       },
       "Button": {
+        "defaultShadow": "none",
+        "primaryShadow": "none",
+        "dangerShadow": "none",
         "dangerColor": "#460809",
         "colorPrimaryBorder": "#192f72"
       },
       "Segmented": {
-        "trackBg": "#1e2939"
+        "trackBg": "#292524"
       },
       "Switch": {
-        "colorTextQuaternary": "#99a1af"
-      },
-      "Progress": {
-        "colorWhite": "#162456"
+        "colorTextQuaternary": "#a6a09b"
       },
       "Checkbox": {
         "borderRadiusSM": 4
@@ -244,14 +266,14 @@ export const layers = '@layer theme, base, antd, components, utilities;'
 export const tokens = {
   "light": {
     "color": {
-      "background": "#f9fafb",
+      "background": "#fafaf9",
       "surface": "#ffffff",
-      "foreground": "#101828",
-      "muted": "#f3f4f6",
-      "mutedForeground": "#4a5565",
-      "border": "#e5e7eb",
-      "input": "#6a7282",
-      "disabledForeground": "#99a1af",
+      "foreground": "#1c1917",
+      "muted": "#f5f5f4",
+      "mutedForeground": "#57534d",
+      "border": "#e7e5e4",
+      "input": "#79716b",
+      "disabledForeground": "#a6a09b",
       "ring": "#155dfc",
       "primary": {
         "DEFAULT": "#155dfc",
@@ -291,14 +313,14 @@ export const tokens = {
   },
   "dark": {
     "color": {
-      "background": "#030712",
-      "surface": "#101828",
-      "foreground": "#f9fafb",
-      "muted": "#1e2939",
-      "mutedForeground": "#99a1af",
-      "border": "#1e2939",
-      "input": "#6a7282",
-      "disabledForeground": "#4a5565",
+      "background": "#0c0a09",
+      "surface": "#1c1917",
+      "foreground": "#fafaf9",
+      "muted": "#292524",
+      "mutedForeground": "#a6a09b",
+      "border": "#292524",
+      "input": "#79716b",
+      "disabledForeground": "#57534d",
       "ring": "#51a2ff",
       "primary": {
         "DEFAULT": "#51a2ff",
@@ -343,4 +365,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 122a010d6a8c
+// tw-fuse 842ca92ba517

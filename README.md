@@ -21,15 +21,16 @@ Tailwind's classes and the library's components the same look.
 
 ## Install
 
-Needs Node 22.18 or later, React 19, Tailwind v4 already set up, and one of antd 6, MUI 9, Mantine 9 or Chakra UI 3.
+Needs Node 22.18 or later, React 19, Tailwind v4 already set up, and one of antd 6, MUI 9.1, Mantine 9 or Chakra UI 3.
 
 ```bash
-npm i -D https://github.com/ngtrthvu3007/tw-fuse/releases/download/v0.3.0/tw-fuse-0.3.0.tgz
+npm i -D tw-fuse@beta
 npx tw-fuse init
 ```
 
-`init` writes the config, installs the library, generates `tw-fuse/` and updates your CSS entry. It also names the
-template CSS to remove. Then wrap your app:
+`init` asks for the library, the CSS entry and the primary colour (a Tailwind palette or your own `#hex`), with the
+arrow keys. Then it writes the config, installs the library, generates `tw-fuse/` and updates your CSS entry. It also
+names the template CSS to remove. Then wrap your app:
 
 ```tsx
 import { FuseProvider } from '../tw-fuse/provider'
@@ -84,14 +85,25 @@ For a light-only app, set `defaultMode: 'light'` in the config. [More on modes a
 
 ## Commands
 
-| Command                        | What it does                                                         |
-| ------------------------------ | -------------------------------------------------------------------- |
-| `npx tw-fuse init`             | Sets up a project                                                    |
-| `npx tw-fuse generate`         | Writes the files, and swaps the packages after a change of `library` |
-| `npx tw-fuse generate --watch` | The same on every save                                               |
-| `npx tw-fuse generate --check` | Writes nothing; exits 1 when the files are out of date (for CI)      |
+| Command                        | What it does                                                            |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `npx tw-fuse init`             | Sets up a project; `--library`, `--css` and `--primary` skip a question |
+| `npx tw-fuse generate`         | Writes the files, and swaps the packages after a change of `library`    |
+| `npx tw-fuse generate --watch` | The same on every save                                                  |
+| `npx tw-fuse generate --check` | Writes nothing; exits 1 when the files are out of date (for CI)         |
 
-Switching library carries over the theme, the classes and the hooks. Your components still need rewriting.
+Each run prints the colours picked for light and dark, what the library follows and what stays Tailwind only, then
+warnings with the file and line, and numbered next steps.
+
+Switching library carries over the theme, the classes and the hooks: `generate` prints `Library switch: antd → mui`
+and the commands that swap the packages. Your components still need rewriting.
+
+## Uninstall
+
+1. Remove `<FuseProvider>` (and `<ModeScript>` in Next.js) and the imports from `tw-fuse/react`. Wrap the app in the
+   library's own provider if it needs one.
+2. In your CSS entry, replace the `tw-fuse.css` import with `@import "tailwindcss";`.
+3. Delete `tw-fuse/` and `tw-fuse.config.ts`, then run `npm uninstall tw-fuse`. The library stays.
 
 ## More
 

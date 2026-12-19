@@ -41,6 +41,16 @@ const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself. Each 
   .mantine-SegmentedControl-label.mantine-SegmentedControl-label[data-active] {
     color: var(--fuse-on-color, var(--sc-label-color, var(--fuse-foreground)));
   }
+  /* an option reached with the arrow keys: text on the primary fill; Mantine's rules are (0,1,0) */
+  [data-combobox-option][data-combobox-selected],
+  [data-combobox-selected] .mantine-TreeSelect-expandIcon,
+  .mantine-Cascader-columnOption[data-active] {
+    color: var(--fuse-primary-foreground);
+  }
+  /* Progress.Label, which Mantine picks in JS from light mode: black or white (both 4.58:1 at L 49.4) */
+  .mantine-Progress-label.mantine-Progress-label {
+    color: lab(from var(--progress-section-color) clamp(0, (49.4 - l) * 1000, 100) 0 0);
+  }
   /* table lines; Mantine's rule is (0,1,0) */
   .mantine-Table-table.mantine-Table-table {
     --table-border-color: var(--fuse-border);
@@ -80,6 +90,7 @@ export const mantineAdapter: Adapter<MantineTheme> = {
     'z.modal': 'mapped',
     'z.popover': 'mapped',
     'z.tooltip': 'mapped',
+    motion: 'mapped',
     'z.sticky': 'unsupported',
     'z.toast': 'unsupported',
     spacing: 'unsupported',
@@ -100,4 +111,7 @@ export const mantineAdapter: Adapter<MantineTheme> = {
       outcome: 'yours is ignored',
     }),
   modeAttributes: ['data-mantine-color-scheme'],
+  // Transition's defaults
+  motion: { duration: 250, easing: 'ease' },
+  breakpoints: { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 },
 }

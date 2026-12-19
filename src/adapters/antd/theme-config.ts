@@ -1,17 +1,15 @@
-// The ThemeConfig the provider hands to ConfigProvider; the server-render CSS is built from the same
-// one, so both follow the same precedence
+// The server-render CSS is built from this ThemeConfig too, so both follow the same precedence
 import type { MappingAlgorithm, ThemeConfig } from 'antd'
 import type { Mode } from '../../types.ts'
 
-type Values = Record<string, string | number>
+type Values = Record<string, string | number | boolean>
 type AntdModeTheme = { token: Values; components: Record<string, Values> }
 export type AntdTheme = Record<Mode, AntdModeTheme>
 
 // A fixed key: the prebuilt dark component variables are written for `.fuse.ant-<component>`
 const CSS_VAR_KEY = 'fuse'
 
-// A token set closer to the component (extensions, a nested ConfigProvider) wins, and for a seed so
-// do the tokens antd derives from it: colorPrimary set there drops ours for colorPrimaryHover too
+// A token set nearer the component (extensions, a nested provider) wins, and what antd derives too
 function ownedTokens(token: Values, given: object, seeds: object): Values {
   const givenValues = new Map(Object.entries(given))
   const changed = Object.keys(token).filter(
@@ -45,9 +43,8 @@ type Algorithms = {
   map: object
 }
 
-// A map token (derived from the seeds by the algorithms) comes from fuseAlgorithm: antd pins whatever
-// token holds, for nested providers too. Seeds go in token so the algorithms derive from them, and
-// alias tokens too, because antd computes those after the algorithms
+// Map tokens come from fuseAlgorithm: antd pins whatever token holds, for nested providers too.
+// Seeds and alias tokens go in token: the algorithms derive from seeds, and aliases come after them
 export function antdThemeConfig(
   theme: AntdModeTheme,
   extensions: ThemeConfig | undefined,

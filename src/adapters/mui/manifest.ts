@@ -31,7 +31,7 @@ const checkMuiExtensions: Adapter['check'] = (tokens, extensions) => {
 export const muiAdapter: Adapter<MuiTheme> = {
   name: 'mui',
   layer: 'mui',
-  packages: { '@mui/material': '^9', '@emotion/react': '^11', '@emotion/styled': '^11' },
+  packages: { '@mui/material': '^9.1', '@emotion/react': '^11', '@emotion/styled': '^11' },
   translate: translateMui,
   coverage: {
     background: 'mapped',
@@ -53,6 +53,7 @@ export const muiAdapter: Adapter<MuiTheme> = {
     'z.toast': 'mapped',
     'z.tooltip': 'mapped',
     'z.popover': 'derived',
+    motion: 'mapped',
     'z.sticky': 'unsupported',
   },
   types: {
@@ -65,5 +66,7 @@ export const muiAdapter: Adapter<MuiTheme> = {
   runtimeEntry: { default: 'tw-fuse/mui', next: 'tw-fuse/mui/next' },
   nextPackages: { '@mui/material-nextjs': '^9', '@emotion/cache': '^11' },
   check: checkMuiExtensions,
-  motion: { duration: '250ms', easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+  // a button's colour change (transitions.duration.short, easing.easeInOut)
+  motion: { duration: 250, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+  breakpoints: { sm: 600, md: 900, lg: 1200, xl: 1536 },
 }

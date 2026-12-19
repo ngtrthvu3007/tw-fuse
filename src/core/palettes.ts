@@ -1,14 +1,6 @@
 // Reads the project's own tailwindcss/theme.css, so palettes match its Tailwind version
 import { STEPS, type Scale, type Step } from '../types.ts'
-import {
-  CHANNEL_MAX,
-  HEX_DIGITS,
-  HEX_RADIX,
-  linearRgb,
-  normalizeHex,
-  SRGB,
-  type Rgb,
-} from './contrast.ts'
+import { CHANNEL_MAX, linearRgb, normalizeHex, SRGB, toHexByte, type Rgb } from './contrast.ts'
 
 const COLOR_VAR = /--color-([a-z]+)-(\d+):\s*oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+|none)\)/g
 const FONT_SANS = /--font-sans:\s*([^;]+);/
@@ -21,8 +13,7 @@ const MIDDLE_STEP: Step = '500'
 const GAMUT_SEARCH_STEPS = 16
 const GAMUT_EPSILON = 1e-4
 
-// Matrices from Björn Ottosson's OKLab reference: OKLab → LMS cone response (before cubing),
-// then LMS → linear sRGB
+// Björn Ottosson's OKLab reference matrices: OKLab → LMS (before cubing), then LMS → linear sRGB
 type OklabWeights = { lightness: number; greenRed: number; blueYellow: number }
 type LmsWeights = { long: number; medium: number; short: number }
 const OKLAB_TO_LMS: Record<keyof LmsWeights, OklabWeights> = {
@@ -58,9 +49,7 @@ function encodeChannel(linear: number): string {
     clipped <= SRGB.encodeThreshold
       ? SRGB.linearSlope * clipped
       : SRGB.scale * clipped ** (1 / SRGB.gamma) - SRGB.offset
-  return Math.round(encoded * CHANNEL_MAX)
-    .toString(HEX_RADIX)
-    .padStart(HEX_DIGITS, '0')
+  return toHexByte(encoded * CHANNEL_MAX)
 }
 
 function oklchToLinear(lightness: number, chroma: number, hue: number): number[] {
@@ -150,7 +139,7 @@ function nearestScale(color: Oklch, palettes: Record<string, Scale>): Oklch[] {
   return scales.reduce((best, scale) => (distance(scale) < distance(best) ? scale : best))
 }
 
-/** Eleven steps around one colour, which stays at 500; the curve follows the nearest Tailwind palette. */
+/** Eleven steps around one colour at 500; the curve follows the nearest Tailwind palette. */
 export function scaleFromColor(hex: string, palettes: Record<string, Scale>): Scale {
   const color = hexToOklch(hex)
   const [lightness, chroma, hue] = color

@@ -37,10 +37,10 @@ test(':root holds scales and the light colours', () => {
   for (const line of [
     '--fuse-primary: #155dfc;',
     '--fuse-primary-foreground: #ffffff;',
-    '--fuse-input: #6a7282;',
+    '--fuse-input: #79716b;',
     '--fuse-z-popover: 1500;',
     '--fuse-radius-md: 6px;',
-    '--fuse-muted-foreground: #4a5565;',
+    '--fuse-muted-foreground: #57534d;',
     '--fuse-ring: #155dfc;',
   ]) {
     assert.ok(root.includes(line), line)
@@ -50,7 +50,7 @@ test(':root holds scales and the light colours', () => {
 test('dark mode overrides only colours', () => {
   const dark = block(css(), ':root[data-mode=dark] {')
   assert.ok(dark.includes('--fuse-primary: #51a2ff;'))
-  assert.ok(dark.includes('--fuse-background: #030712;'))
+  assert.ok(dark.includes('--fuse-background: #0c0a09;'))
   assert.ok(!dark.includes('--fuse-z-'))
   assert.ok(!dark.includes('--fuse-radius-'))
 })
@@ -64,6 +64,7 @@ test('@theme inline maps Tailwind names to the variables', () => {
     '--color-primary-subtle: var(--fuse-primary-subtle);',
     '--spacing: 0.25rem;',
     '--radius-md: var(--fuse-radius-md);',
+    '--radius: var(--fuse-radius-md);',
   ]) {
     assert.ok(theme.includes(line), line)
   }
@@ -103,15 +104,32 @@ test('a named palette gets its steps as classes, whether or not a role uses it',
   assert.ok(!out.includes('--color-primary-600'))
 })
 
-test("the library's transition becomes Tailwind's default; none without one", () => {
+test("the transition becomes Tailwind's default through a variable, which reduced motion zeroes", () => {
   const { tokens } = readTokens({ theme: {}, tailwind })
-  const motion = { duration: '200ms', easing: 'ease' }
+  const motion = { duration: 200, easing: 'ease' }
   const out = emitCss(tokens!, ['theme', 'base', 'antd', 'components', 'utilities'], HEADER, {
     motion,
   })
+  assert.match(out, /:root \{\n[^}]*--fuse-duration: 200ms;\n {4}--fuse-easing: ease;\n/)
   assert.match(
     out,
-    /@theme inline \{[^}]*--default-transition-duration: 200ms;\n  --default-transition-timing-function: ease;\n\}/,
+    /@theme inline \{[^}]*--default-transition-duration: var\(--fuse-duration\);\n {2}--default-transition-timing-function: var\(--fuse-easing\);\n\}/,
   )
-  assert.doesNotMatch(css({}), /--default-transition/)
+  assert.match(
+    out,
+    /@layer base \{[\s\S]*@media \(prefers-reduced-motion: reduce\) \{\n {4}:root \{ --fuse-duration: 0s; \}\n {2}\}\n\}/,
+  )
+  assert.doesNotMatch(css({}), /--default-transition|--fuse-duration|reduced-motion/)
+})
+
+test("a library's breakpoints replace Tailwind's, in rem; none without them", () => {
+  const { tokens } = readTokens({ theme: {}, tailwind })
+  const out = emitCss(tokens!, ['theme', 'base', 'mui', 'components', 'utilities'], HEADER, {
+    breakpoints: { sm: 600, md: 900 },
+  })
+  assert.match(
+    out,
+    /--breakpoint-\*: initial;\n {2}--breakpoint-sm: 37\.5rem;\n {2}--breakpoint-md: 56\.25rem;\n\}/,
+  )
+  assert.doesNotMatch(css({}), /--breakpoint/)
 })

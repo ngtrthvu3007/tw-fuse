@@ -3,6 +3,17 @@ import { ownedWarnings } from '../owned.ts'
 import type { ChakraTheme } from './shape.ts'
 import { translateChakra } from './translate.ts'
 
+// Chakra does not follow the OS setting; its animations and transitions all read these
+const DURATIONS = ['fastest', 'faster', 'fast', 'moderate', 'slow', 'slower', 'slowest']
+const BRIDGE_CSS = `@layer chakra {
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+${DURATIONS.map(name => `      --chakra-durations-${name}: 0s;`).join('\n')}
+    }
+  }
+}
+`
+
 export const chakraAdapter: Adapter<ChakraTheme> = {
   name: 'chakra',
   layer: 'chakra',
@@ -23,6 +34,7 @@ export const chakraAdapter: Adapter<ChakraTheme> = {
     radius: 'mapped',
     font: 'mapped',
     z: 'mapped',
+    motion: 'mapped',
     focus: 'unsupported',
     spacing: 'unsupported',
   },
@@ -35,11 +47,14 @@ export const chakraAdapter: Adapter<ChakraTheme> = {
   },
   runtimeEntry: { default: 'tw-fuse/chakra', next: 'tw-fuse/chakra/next' },
   nextPackages: { '@emotion/cache': '^11' },
+  css: { bridge: BRIDGE_CSS },
   check: (tokens, extensions) =>
     ownedWarnings(tokens, extensions, {
       library: 'chakra',
       build: theme => ({ theme: translateChakra(theme) }),
       outcome: 'yours is ignored',
     }),
-  motion: { duration: '200ms', easing: 'ease' },
+  // durations.moderate; Chakra's recipes set no easing, so CSS's own applies
+  motion: { duration: 200, easing: 'ease' },
+  breakpoints: { sm: 480, md: 768, lg: 1024, xl: 1280, '2xl': 1536 },
 }

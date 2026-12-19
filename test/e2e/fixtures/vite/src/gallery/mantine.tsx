@@ -5,9 +5,20 @@ import {
   PasswordInput, PhoneInput, Pill, PillsInput, PinInput, Popover, Progress, Radio, RangeSlider, Rating, RingProgress, SegmentedControl, Select, SemiCircleProgress, Skeleton,
   Slider, Spoiler, Stepper, Switch, Table, TableOfContents, Tabs, TagsInput, Text, TextInput, Textarea, ThemeIcon, Timeline, Title, Toggle, Toolbar, Tooltip, Tour, Tree, TreeSelect, Typography,
 } from '@mantine/core'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ROLES, noop, type Gallery } from './types'
 
 const DATA = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
+// an option reached with the arrow keys: Mantine fills it with primary
+function ArrowDown({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const press = () => ref.current?.querySelector('input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true }))
+    const timer = setTimeout(press, 300)
+    return () => clearTimeout(timer)
+  }, [])
+  return <div ref={ref}>{children}</div>
+}
 const VARIANTS = ['filled', 'light', 'outline', 'subtle', 'default', 'transparent', 'white'] as const
 
 export const gallery: Gallery = {
@@ -19,7 +30,7 @@ export const gallery: Gallery = {
     AngleSlider: <AngleSlider aria-label="angle" defaultValue={40} formatLabel={value => `${value}°`} />,
     Autocomplete: <Autocomplete data={DATA} label="Complete" placeholder="Type" description="Description" />,
     Avatar: <><Avatar>AB</Avatar>{ROLES.flatMap(color => (['filled', 'light', 'outline'] as const).map(variant => <Avatar key={color + variant} color={color} variant={variant}>{color[0]}</Avatar>))}<Avatar.Group><Avatar>A</Avatar><Avatar>+2</Avatar></Avatar.Group></>,
-    Badge: <>{ROLES.flatMap(color => (['filled', 'light', 'outline', 'dot', 'default'] as const).map(variant => <Badge key={color + variant} color={color} variant={variant}>{color}</Badge>))}<Badge color="gray">Gray</Badge><Badge color="gray" variant="light">Gray</Badge></>,
+    Badge: <>{ROLES.flatMap(color => (['filled', 'light', 'outline', 'dot', 'default'] as const).map(variant => <Badge key={color + variant} color={color} variant={variant}>{color}</Badge>))}<Badge>Plain</Badge><Badge color="gray">Gray</Badge><Badge color="gray" variant="light">Gray</Badge></>,
     Blockquote: <Blockquote cite="Cite">Quote</Blockquote>,
     Breadcrumbs: <Breadcrumbs><Anchor href="#">Home</Anchor><span>Here</span></Breadcrumbs>,
     Burger: <Burger aria-label="burger" />,
@@ -27,7 +38,7 @@ export const gallery: Gallery = {
     Card: <Card withBorder shadow="sm"><Card.Section p="sm">Section</Card.Section><Text c="dimmed">Dimmed</Text></Card>,
     Cascader: <Cascader label="Cascader" placeholder="Pick" data={[{ value: 'x', label: 'X', children: DATA }]} />,
     Checkbox: <><Checkbox label="Off" description="Description" />{ROLES.map(color => <Checkbox key={color} color={color} label={color} checked onChange={noop} />)}<Checkbox label="Some" indeterminate /><Checkbox variant="outline" label="Outline" checked onChange={noop} /><Checkbox variant="light" label="Light" checked onChange={noop} /><Checkbox label="Wrong" error="Error" /><Checkbox label="Disabled" disabled /><Checkbox.Card p="sm" w={120}><Checkbox.Indicator /> Card</Checkbox.Card></>,
-    Chip: <>{(['outline', 'filled', 'light'] as const).flatMap(variant => [<Chip key={variant} variant={variant} checked onChange={noop}>{variant}</Chip>, <Chip key={`${variant}-o`} variant={variant}>Off</Chip>])}</>,
+    Chip: <>{(['outline', 'filled', 'light'] as const).flatMap(variant => [<Chip key={variant} variant={variant} checked onChange={noop}>{variant}</Chip>, <Chip key={`${variant}-o`} variant={variant}>Off</Chip>])}<Chip checked onChange={noop}>Default</Chip>{ROLES.map(color => <Chip key={color} color={color} checked onChange={noop}>{color}</Chip>)}</>,
     CloseButton: <CloseButton aria-label="close" />,
     Code: <><Code>inline</Code><Code block>block</Code></>,
     ColorInput: <ColorInput label="Colour" placeholder="Pick" />,
@@ -49,7 +60,7 @@ export const gallery: Gallery = {
     MultiSelect: <MultiSelect label="Multi" data={DATA} defaultValue={['a']} />,
     NativeSelect: <NativeSelect label="Native" data={DATA} />,
     NavLink: <div style={{ width: 200 }}>{(['light', 'filled', 'subtle'] as const).map(variant => <NavLink key={variant} active variant={variant} label={variant} description="Description" href="#" />)}<NavLink label="Plain" description="Description" href="#" /><NavLink label="Disabled" disabled href="#" /></div>,
-    Notification: <><Notification title="Title" withBorder>Text</Notification>{ROLES.map(color => <Notification key={color} color={color} icon="i" title={color}>Text</Notification>)}<Notification loading>No title</Notification></>,
+    Notification: <><Notification title="Title" withBorder>Text</Notification>{ROLES.map(color => <Notification key={color} color={color} icon="i" title={color}>Text</Notification>)}<Notification icon="p" title="Plain">Text</Notification><Notification loading>No title</Notification></>,
     NumberInput: <NumberInput label="Number" placeholder="0" />,
     Pagination: <><Pagination total={5} defaultValue={2} withEdges /><Pagination total={3} disabled /></>,
     Paper: <Paper withBorder shadow="md" p="sm">Paper</Paper>,
@@ -73,7 +84,7 @@ export const gallery: Gallery = {
     Text: <div><Title order={4}>Title</Title><Text>Text</Text><Text c="dimmed">Dimmed</Text>{ROLES.map(color => <Text key={color} c={color}>{color}</Text>)}</div>,
     TextInput: <>{(['default', 'filled', 'unstyled'] as const).map(variant => <TextInput key={variant} variant={variant} label={variant} description="Description" placeholder="Placeholder" />)}<TextInput label="Wrong" error="Error" defaultValue="Value" /><TextInput label="Disabled" disabled placeholder="Disabled" /></>,
     Textarea: <Textarea label="Area" placeholder="Area" />,
-    ThemeIcon: ROLES.flatMap(color => (['filled', 'light', 'outline', 'default'] as const).map(variant => <ThemeIcon key={color + variant} color={color} variant={variant}>i</ThemeIcon>)),
+    ThemeIcon: <><ThemeIcon>p</ThemeIcon>{ROLES.flatMap(color => (['filled', 'light', 'outline', 'default'] as const).map(variant => <ThemeIcon key={color + variant} color={color} variant={variant}>i</ThemeIcon>))}</>,
     Timeline: <Timeline active={0} bulletSize={24}><Timeline.Item bullet="1" title="Done"><Text c="dimmed">Text</Text></Timeline.Item><Timeline.Item bullet="2" title="Next">Text</Timeline.Item></Timeline>,
     Toggle: <>{(['default', 'filled', 'light', 'outline', 'subtle'] as const).map(variant => <Toggle key={variant} variant={variant} active>{variant}</Toggle>)}<Toggle>Off</Toggle><Toolbar><Toolbar.Toggle active>On</Toolbar.Toggle><Toolbar.Toggle>Off</Toolbar.Toggle></Toolbar></>,
     Tree: <Tree data={[{ value: 'p', label: 'Parent', children: [{ value: 'c', label: 'Child' }] }]} />,
@@ -83,6 +94,7 @@ export const gallery: Gallery = {
     ActionBar: <ActionBar opened>2 selected<ActionBar.Divider /><Button>Act</Button></ActionBar>,
     Affix: <Affix position={{ bottom: 20, right: 20 }}><Button>Affix</Button></Affix>,
     AppShell: <AppShell header={{ height: 50 }} navbar={{ width: 160, breakpoint: 0 }}><AppShell.Header>Header</AppShell.Header><AppShell.Navbar><NavLink active label="Active" href="#" /><NavLink label="Plain" href="#" /></AppShell.Navbar><AppShell.Main>Main</AppShell.Main></AppShell>,
+    CascaderArrowDown: <ArrowDown><Cascader dropdownOpened data={[{ value: 'x', label: 'X', children: DATA }]} /></ArrowDown>,
     Cascader: <Cascader dropdownOpened defaultValue={['x', 'a']} data={[{ value: 'x', label: 'X', children: DATA }]} />,
     Dialog: <Dialog opened withCloseButton><Text c="dimmed">Dialog</Text></Dialog>,
     Drawer: <Drawer opened onClose={noop} title="Drawer">Body</Drawer>,
@@ -93,6 +105,7 @@ export const gallery: Gallery = {
     MultiSelect: <MultiSelect dropdownOpened data={[{ group: 'Group', items: DATA }]} defaultValue={['a']} searchable nothingFoundMessage="None" />,
     Popover: <Popover opened><Popover.Target><Button>Open</Button></Popover.Target><Popover.Dropdown>Popover</Popover.Dropdown></Popover>,
     Select: <Select dropdownOpened data={DATA} defaultValue="a" />,
+    SelectArrowDown: <ArrowDown><Select dropdownOpened data={DATA} defaultValue="a" /></ArrowDown>,
     TreeSelect: <TreeSelect dropdownOpened data={[{ value: 'p', label: 'Parent' }, { value: 'o', label: 'Other' }]} />,
     Tour: <Tour active><Tour.Step target="tour" title="Title"><Button>Target</Button></Tour.Step></Tour>,
     Tooltip: <div style={{ padding: 60 }}><Tooltip opened label="Tooltip"><Button>Open</Button></Tooltip></div>,

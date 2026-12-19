@@ -1,8 +1,8 @@
-import { focusProblem, measure, rememberRest } from './measure'
+import { focusProblem, measure, openingProblems, rememberRest } from './measure'
 import type { Gallery as Parts } from './types'
 
 declare global {
-  interface Window { __overlays: string[]; __measure: typeof measure; __rest: typeof rememberRest; __focus: typeof focusProblem }
+  interface Window { __overlays: string[]; __measure: typeof measure; __rest: typeof rememberRest; __focus: typeof focusProblem; __opening: typeof openingProblems }
 }
 
 export function Gallery({ parts }: { parts: Parts }) {
@@ -11,6 +11,7 @@ export function Gallery({ parts }: { parts: Parts }) {
   window.__measure = measure
   window.__rest = rememberRest
   window.__focus = focusProblem
+  window.__opening = openingProblems
   const shown = only ? { [only]: parts.overlays[only] } : parts.inline
   return (
     <main className="p-6 flex flex-col gap-6">

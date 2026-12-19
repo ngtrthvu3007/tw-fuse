@@ -17,7 +17,6 @@ const KNOWN: Record<string, { problem: RegExp; why: string }[]> = {
   ],
   mui: [{ problem: /Table: combobox/, why: 'the rows-per-page select has no outline' }],
   mantine: [
-    { problem: /Progress: "\w{4}"/, why: 'Progress.Label picks its colour in JS, from light mode' },
     {
       problem: /TextInput: \w+ "Placeholder"/,
       why: 'the filled and unstyled variants have no outline',
@@ -38,7 +37,7 @@ const KNOWN: Record<string, { problem: RegExp; why: string }[]> = {
 }
 // The same for an element under the pointer, pressed or focused
 const KNOWN_STATES: Record<string, { problem: RegExp; why: string }[]> = {
-  antd: [{ problem: /focus (Carousel|Calendar):/, why: 'antd draws no focus there' }],
+  antd: [{ problem: /focus (Carousel|Calendar|TimePicker):/, why: 'antd draws no focus there' }],
   mui: [{ problem: /focus Table: combobox/, why: 'the rows-per-page select only takes a tint' }],
   mantine: [
     {
@@ -47,7 +46,12 @@ const KNOWN_STATES: Record<string, { problem: RegExp; why: string }[]> = {
     },
     { problem: /focus TextInput: input/, why: 'the same, and the unstyled variant' },
   ],
-  chakra: [{ problem: /focus Listbox:/, why: 'the focus shows on an item, after an arrow key' }],
+  chakra: [
+    {
+      problem: /focus ColorPicker: slider "saturation/,
+      why: 'a white ring, on the colours the thumb picks from',
+    },
+  ],
 }
 // Hard ones: a yellow, no hue at all, a bright hex colour; square and very round corners; warm and cool grays
 const THEMES = {
@@ -73,6 +77,12 @@ const THEMES = {
 // Hover and pressed: libraries lay a translucent tint over, so a little less than the 4.5 at rest
 const MIN_UNDER_POINTER = 4
 const FOCUS_STOPS = 260
+// WebKit tabs to fields only, as Safari does; Option+Tab reaches every control
+const TAB = process.env.BROWSER === 'webkit' ? 'Alt+Tab' : 'Tab'
+// an overlay page holds its trigger and its popup: five toasts of three stops each
+const OVERLAY_STOPS = 16
+// a menu or a list holds focus on itself or its first item from the start, and moves it with an arrow key
+const SHOWN_BY_ARROW = /: (menu|listbox|tree|menuitem|option) "/
 // Not in the gallery: nothing of their own to see
 const UNSEEN: Record<string, RegExp> = {
   antd: /^(BorderBeam|Listy|BackTop|Grid)$/,
@@ -82,6 +92,8 @@ const UNSEEN: Record<string, RegExp> = {
   chakra:
     /^(AbsoluteCenter|AspectRatio|Bleed|Box|Carousel.*|Center|Circle|ClientOnly|Container|DownloadTrigger|Flex|Float|FloatingPanel.*|FocusTrap|For|Format\w+|Grid.*|Group|Icon|Image|Marquee.*|Presence|ScrollArea.*|Show|SimpleGrid|SkipNav.*|Spacer|Span|Splitter.*|Square|Stack.*|Sticky|Strong|Theme|VisuallyHidden|Wrap.*)$/,
 }
+// Popups that open with an animation the gallery must catch: antd zooms and slides them in
+const OPENING: Record<string, string[]> = { antd: ['Popover', 'Tooltip', 'Dropdown'] }
 const PACKAGES = {
   antd: 'antd',
   mui: '@mui/material',
@@ -119,6 +131,15 @@ async function problemsOf(page: Page, mode: string, path: string): Promise<strin
   return problems.map(problem => `${mode}: ${problem}`)
 }
 
+// a popup reads no worse while it opens than at rest; one of OPENING must be caught opening
+async function openingProblemsOf(page: Page, mode: string, name: string): Promise<string[]> {
+  const { frames, problems } = await page.evaluate(() => window.__opening())
+  const missed = OPENING[LIB]?.includes(name) && frames === 0
+  return [...problems, ...(missed ? [`${name}: not caught opening`] : [])].map(
+    problem => `${mode}: ${problem}`,
+  )
+}
+
 const matches = (known: { problem: RegExp }[], line: string) =>
   known.some(entry => entry.problem.test(line))
 
@@ -135,6 +156,7 @@ test('every component is readable and its controls stand out, in light and dark'
     problems.push(...(await problemsOf(page, mode, '/gallery')))
     for (const name of await page.evaluate(() => window.__overlays)) {
       problems.push(...(await problemsOf(page, mode, `/gallery?only=${name}`)))
+      problems.push(...(await openingProblemsOf(page, mode, name)))
     }
 
     await context.close()
@@ -197,14 +219,23 @@ async function pointerProblems(context: BrowserContext, page: Page): Promise<str
   return problems
 }
 
-async function focusProblems(page: Page): Promise<string[]> {
+const NO_TRANSITIONS = '*, *::before, *::after { transition: none !important }'
+
+async function focusAfter(page: Page, key: string) {
+  await page.keyboard.press(key)
+  // libraries in JS set their focus class a tick later
+  await page.waitForTimeout(50)
+  return page.evaluate(() => window.__focus())
+}
+
+async function focusProblems(page: Page, stops = FOCUS_STOPS): Promise<string[]> {
   await page.evaluate(() => window.__rest())
   const problems = new Set<string>()
-  for (let stop = 0; stop < FOCUS_STOPS; stop++) {
-    await page.keyboard.press('Tab')
-    // libraries in JS set their focus class a tick later
-    await page.waitForTimeout(50)
-    const problem = await page.evaluate(() => window.__focus())
+  for (let stop = 0; stop < stops; stop++) {
+    let problem = await focusAfter(page, TAB)
+    if (problem && SHOWN_BY_ARROW.test(problem)) {
+      problem = await focusAfter(page, 'ArrowDown')
+    }
     if (problem) {
       problems.add(`focus ${problem}`)
     }
@@ -213,27 +244,51 @@ async function focusProblems(page: Page): Promise<string[]> {
   return [...problems]
 }
 
-const NO_TRANSITIONS = '*, *::before, *::after { transition: none !important }'
+async function overlayFocusProblems(page: Page): Promise<string[]> {
+  const problems: string[] = []
+  for (const name of await page.evaluate(() => window.__overlays)) {
+    await show(page, `/gallery?only=${name}`)
+    await page.addStyleTag({ content: NO_TRANSITIONS })
+    problems.push(...(await focusProblems(page, OVERLAY_STOPS)))
+  }
 
-test('text stays readable under the pointer, and every control shows keyboard focus', async ({
-  browser,
-  baseURL,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'forces :hover through the DevTools protocol')
-  test.setTimeout(180_000)
+  return problems
+}
+
+async function inBothModes(
+  browser: Browser,
+  baseURL: string | undefined,
+  find: (context: BrowserContext, page: Page) => Promise<string[]>,
+) {
   const problems: string[] = []
   for (const mode of ['light', 'dark']) {
     const { context, page } = await openGallery(browser, baseURL, mode)
     await show(page, '/gallery')
     await page.addStyleTag({ content: NO_TRANSITIONS })
-    const found = [...(await focusProblems(page)), ...(await pointerProblems(context, page))]
-    problems.push(...found.map(problem => `${mode}: ${problem}`))
+    problems.push(...(await find(context, page)).map(problem => `${mode}: ${problem}`))
     await context.close()
   }
 
   const known = [...KNOWN[LIB], ...KNOWN_STATES[LIB]]
-  expect(problems.filter(problem => !matches(known, problem))).toEqual([])
+  return problems.filter(problem => !matches(known, problem))
+}
+
+test('every control shows keyboard focus, in the page and in each overlay', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(240_000)
+  const find = async (_context: BrowserContext, page: Page) => [
+    ...(await focusProblems(page)),
+    ...(await overlayFocusProblems(page)),
+  ]
+  expect(await inBothModes(browser, baseURL, find)).toEqual([])
+})
+
+test('text stays readable under the pointer', async ({ browser, baseURL, browserName }) => {
+  test.skip(browserName !== 'chromium', 'forces :hover through the DevTools protocol')
+  test.setTimeout(120_000)
+  expect(await inBothModes(browser, baseURL, pointerProblems)).toEqual([])
 })
 
 async function useTheme(env: Record<string, string> = {}) {

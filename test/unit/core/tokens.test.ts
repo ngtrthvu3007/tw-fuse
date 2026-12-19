@@ -13,7 +13,7 @@ const paths = (theme: ThemeInput) => read(theme).issues.map(i => i.path)
 const message = (theme: ThemeInput, path: string) =>
   read(theme).issues.find(i => i.path === path)?.message ?? ''
 
-test('defaults: blue / red / gray, Chakra z scale, Tailwind radius and font', () => {
+test('defaults: blue / red / stone, Chakra z scale, Tailwind radius and font', () => {
   const { tokens, issues } = read({})
   assert.deepEqual(issues, [])
   assert.ok(tokens)
@@ -22,7 +22,7 @@ test('defaults: blue / red / gray, Chakra z scale, Tailwind radius and font', ()
   assert.equal(tokens.color.dark.neutral.ring, '#51a2ff')
   assert.equal(tokens.color.dark.sets.danger.DEFAULT, '#ff6467')
   assert.equal(tokens.palette.primary, 'blue')
-  assert.equal(tokens.palette.gray, 'gray')
+  assert.equal(tokens.palette.gray, 'stone')
   assert.equal(tokens.step.light.primary, '600')
   assert.equal(tokens.step.dark.primary, '400')
   assert.deepEqual(tokens.z, {
@@ -108,10 +108,10 @@ test('override replaces exactly the named values', () => {
     override: { dark: { mutedForeground: 'gray.300', primary: { subtle: '#1e1a4d' } } },
   })
   assert.deepEqual(issues, [])
-  assert.equal(tokens?.color.dark.neutral.mutedForeground, tailwind.palettes.gray['300'])
+  assert.equal(tokens?.color.dark.neutral.mutedForeground, tailwind.palettes.stone['300'])
   assert.equal(tokens?.color.dark.sets.primary.subtle, '#1e1a4d')
   assert.equal(tokens?.color.dark.sets.primary.DEFAULT, '#51a2ff')
-  assert.equal(tokens?.color.light.neutral.mutedForeground, '#4a5565')
+  assert.equal(tokens?.color.light.neutral.mutedForeground, '#57534d')
 })
 
 test('the ring follows an overridden primary, unless the ring is overridden too', () => {
@@ -146,7 +146,7 @@ test('hookTokens flattens one mode for useToken', () => {
   assert.ok(tokens)
   const t = hookTokens(tokens, 'dark')
   assert.equal((t.color.primary as { DEFAULT: string }).DEFAULT, '#51a2ff')
-  assert.equal(t.color.background, '#030712')
+  assert.equal(t.color.background, '#0c0a09')
   assert.equal(t.color.ring, '#51a2ff')
   assert.equal(t.z.modal, 1400)
 })
@@ -254,4 +254,29 @@ test('$-prefixed keys are never warned about', () => {
     warnings({ $description: 'x', z: { $type: 'number' } } as unknown as ThemeInput),
     [],
   )
+})
+
+test('motion: none without theme.motion; a key left out keeps the library value', () => {
+  const library = { duration: 250, easing: 'ease' }
+  assert.equal(readTokens({ theme: {}, tailwind, motion: library }).tokens?.motion, undefined)
+  const given = readTokens({ theme: { motion: { duration: 400 } }, tailwind, motion: library })
+  assert.deepEqual(given.tokens?.motion, { duration: 400, easing: 'ease' })
+  // a library without its own: Tailwind's
+  assert.deepEqual(read({ motion: { easing: 'linear' } }).tokens?.motion, {
+    duration: 150,
+    easing: 'linear',
+  })
+})
+
+test('motion: a bad duration or easing is an error at its path; an unknown key a warning', () => {
+  const theme = { motion: { duration: -1, easing: ' ', speed: 2 } } as ThemeInput
+  assert.match(message(theme, 'theme.motion.duration'), /expected milliseconds \(≥ 0\); got -1/)
+  assert.match(message(theme, 'theme.motion.easing'), /expected a CSS timing function; got " "/)
+  assert.match(message(theme, 'theme.motion.speed'), /unknown key/)
+  assert.ok(
+    paths({ motion: { duration: '200ms' } } as unknown as ThemeInput).includes(
+      'theme.motion.duration',
+    ),
+  )
+  assert.ok(paths({ motion: { duration: Infinity } }).includes('theme.motion.duration'))
 })

@@ -5,8 +5,7 @@ const FOCUS_RING = {
   outlineOffset: 'var(--fuse-focus-offset)',
 }
 
-// MUI draws these from fixed alphas / lighten(divider) rather than the palette, and shows keyboard
-// focus as a ripple only
+// MUI draws these from fixed alphas, not the palette, and shows keyboard focus as a ripple only
 export const COMPONENT_OVERRIDES: ThemeOptions['components'] = {
   MuiOutlinedInput: {
     styleOverrides: {
@@ -14,8 +13,7 @@ export const COMPONENT_OVERRIDES: ThemeOptions['components'] = {
       notchedOutline: { borderColor: 'var(--fuse-input)' },
     },
   },
-  // in dark mode MUI lightens a raised surface (Dialog, Menu) with a white gradient: the surface
-  // token is what the text colours were picked for
+  // in dark mode MUI lightens raised surfaces with a gradient; the text was picked for the token
   MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
   MuiAvatar: {
     styleOverrides: {

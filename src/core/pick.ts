@@ -184,10 +184,7 @@ export function contrastFailures(tokens: ResolvedTokens): string[] {
   })
 }
 
-/**
- * A stronger tint than subtle, for a hover or a finished step: the palette step, or halfway to it when
- * the colour itself would be hard to read there.
- */
+/** A tint stronger than subtle: the step, or halfway to it where the colour is hard to read. */
 export function strongTint({ DEFAULT, subtle }: ColorSet, step: string, minimum: number): string {
   const candidates = [step, halfway(step, subtle)]
   return candidates.find(tint => contrast(DEFAULT, tint) >= minimum) ?? subtle

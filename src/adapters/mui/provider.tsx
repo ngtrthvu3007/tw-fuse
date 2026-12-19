@@ -8,7 +8,7 @@ import {
   type ThemeOptions,
 } from '@mui/material/styles'
 
-import { TokenProvider, readMode } from '../../runtime/index.ts'
+import { TokenProvider, readMode, setMode as setFuseMode } from '../../runtime/index.ts'
 import type { Mode, Tokens } from '../../types.ts'
 import { merge, type Plain } from './merge.ts'
 import { COMPONENT_OVERRIDES } from './overrides.ts'
@@ -17,17 +17,25 @@ import type { MuiTheme } from './shape.ts'
 export type { MuiTheme } from './shape.ts'
 export type FuseOptions = ThemeOptions
 
-// observes data-mode directly: reading it through a hydration snapshot made MUI and the attribute
-// flip (React #185)
+// observes data-mode directly: a hydration snapshot made MUI and the attribute flip (React #185)
 function ModeSync() {
   const { mode, setMode } = useColorScheme()
   const latest = useRef({ mode, setMode })
+  // the mode tw-fuse last handed MUI: any other one came from MUI's own setMode
+  const handed = useRef<string | undefined>(readMode())
 
   latest.current = { mode, setMode }
+  useEffect(() => {
+    if (mode && mode !== handed.current) {
+      handed.current = mode
+      setFuseMode(mode)
+    }
+  }, [mode])
   useEffect(() => {
     const sync = () => {
       const current = readMode()
       if (latest.current.mode !== current) {
+        handed.current = current
         latest.current.setMode(current)
       }
     }
@@ -47,9 +55,7 @@ export type FuseProviderProps = {
   theme: MuiTheme
   extensions?: ThemeOptions
   tokens: Record<Mode, Tokens>
-  /**
-   * the @layer statement: Emotion prepends its sheet, so MUI's sheet must declare the order itself
-   */
+  /** the @layer statement: Emotion prepends its sheet, so MUI's must declare the order itself */
   layers: string
   options?: FuseOptions
   children: ReactNode
@@ -71,9 +77,15 @@ export function MuiThemeLayer({
       spacing: theme.spacing,
       typography: { fontFamily: theme.fontFamily },
       zIndex: theme.zIndex,
+      // a key set to undefined would replace the user's transitions in merge()
+      ...(theme.transitions && { transitions: theme.transitions }),
     }
     // how components look: under the user's own component settings; the theme's values: over them
-    const defaults: ThemeOptions = { components: COMPONENT_OVERRIDES }
+    // reduced motion: MUI 9.1+ stops its transitions under the OS setting
+    const defaults: ThemeOptions = {
+      components: COMPONENT_OVERRIDES,
+      motion: { reducedMotion: 'system' },
+    }
     const sources = [defaults, options ?? {}, extensions ?? {}, ours] as Plain[]
     return createTheme(merge(...sources) as ThemeOptions)
   }, [theme, extensions, options])

@@ -5,6 +5,10 @@ export const CHANNEL_MAX = 255
 const CHANNEL_OFFSETS = { red: 1, green: 3, blue: 5 }
 export const HEX_DIGITS = 2
 
+// one 0–255 channel as two hex digits
+export const toHexByte = (channel: number) =>
+  Math.round(channel).toString(HEX_RADIX).padStart(HEX_DIGITS, '0')
+
 // sRGB transfer function (IEC 61966-2-1)
 export const SRGB = {
   linearSlope: 12.92,
@@ -66,9 +70,7 @@ export function halfway(first: string, second: string): string {
     const [one, other] = [first, second].map(hex =>
       parseInt(hex.slice(offset, offset + HEX_DIGITS), HEX_RADIX),
     )
-    return Math.round((one + other) / 2)
-      .toString(HEX_RADIX)
-      .padStart(HEX_DIGITS, '0')
+    return toHexByte((one + other) / 2)
   })
 
   return `#${channels.join('')}`

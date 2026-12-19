@@ -1,7 +1,14 @@
-import { Button, Card, Checkbox, Input, Modal, Select, Table } from 'antd'
+import { Button, Card, Checkbox, Collapse, Grid, Input, Modal, Select, Table } from 'antd'
 import { OPTIONS, ROWS, type Kit } from './types'
 
 export const kit: Kit = {
+  Motion: ({ id, open }) => <div id={id}><Collapse activeKey={open ? ['a'] : []} items={[{ key: 'a', label: 'Panel', children: 'Body', showArrow: false }]} /></div>,
+  Breakpoints: function Breakpoints({ id }) {
+    const screens = Grid.useBreakpoint()
+    // xs is antd's "below sm"
+    const names = ['sm', 'md', 'lg', 'xl', 'xxl', 'xxxl'] as const
+    return <output id={id}>{names.filter(name => screens[name]).join(' ')}</output>
+  },
   TextButton: ({ id, children }) => <Button id={id} color="primary" variant="text">{children}</Button>,
   Card: ({ id, children }) => <Card id={id}>{children}</Card>,
   Button: ({ id, variant = 'primary', className, children }) => (

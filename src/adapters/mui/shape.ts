@@ -1,5 +1,4 @@
-// Types only, shared by the provider (run time) and the translator (build time) without crossing
-// the boundary
+// Types only, so the run-time provider and the build-time translator share them
 export type Swatch = { main: string; dark: string; contrastText: string }
 export type MuiPalette = {
   primary: Swatch
@@ -13,6 +12,8 @@ export type MuiPalette = {
   divider: string
 }
 
+type Durations = Record<'short' | 'standard' | 'enteringScreen' | 'leavingScreen', number>
+
 export type MuiTheme = {
   light: MuiPalette
   dark: MuiPalette
@@ -20,4 +21,5 @@ export type MuiTheme = {
   spacing: number
   fontFamily: string
   zIndex: { modal: number; snackbar: number; tooltip: number }
+  transitions?: { duration: Durations; easing: { easeInOut: string } }
 }

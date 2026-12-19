@@ -21,7 +21,8 @@ npm run check
 
 - text contrast: 4.5:1 at rest (axe), 4:1 under the pointer and while pressed;
 - controls that stand out (3:1), ticks and chosen segments that show, checkboxes that are not circles;
-- keyboard focus that shows on every stop (3:1);
+- keyboard focus that shows on every stop (3:1), in the page and in each overlay; menus and lists after an arrow key;
+- popups that zoom or slide in: their text reads no worse on any frame of it than at rest;
 - the same at rest with three other themes: a yellow, a gray and a hex colour.
 
 What a library does on purpose is listed with its reason in `test/e2e/gallery.spec.ts`; an entry that no longer
@@ -46,8 +47,9 @@ Nothing in `src/` outside `src/adapters/` changes; the CLI, the config check, th
 script read the registry.
 
 1. A folder `src/adapters/<lib>/` with `manifest.ts` (the `Adapter` object of `src/adapters/contract.ts`),
-   `translate.ts`, `provider.tsx`, `next.tsx` and an `index.ts` that exports the manifest.
-2. One line in the registry `src/adapters/index.ts`.
+   `translate.ts`, `provider.tsx` and `next.tsx`.
+2. In the registry `src/adapters/index.ts`: the manifest in `adapters`, and the library's theme options type in
+   `LibraryExtensions` (the type of `extensions.<lib>`).
 3. `package.json`: the two `exports` entries (`./<lib>`, `./<lib>/next`; `npm run size` fails until they are
    there), the library's packages in `peerDependencies` + `peerDependenciesMeta` (optional), so the build keeps
    them external, and in `devDependencies` for the tests.

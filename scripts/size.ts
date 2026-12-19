@@ -15,7 +15,7 @@ import {
 import type { ResolvedTokens } from '../src/types.ts'
 
 // gzip bytes; Mantine is the largest: it picks its colours in JS and in CSS, each corrected on its own
-const BUDGET = { adapter: 2304, hooks: 2048, css: 1792 }
+const BUDGET = { adapter: 2304, hooks: 2048, css: 2176 }
 // the libraries come from the registry, so a new adapter is measured without its library inlined
 const PEER_PACKAGES = [
   'react',
@@ -41,6 +41,8 @@ const SIZE_WIDTH = 9
 
 const isPeer = (id: string) => PEER_PACKAGES.some(name => id === name || id.startsWith(`${name}/`))
 const srcPath = (path: string) => fileURLToPath(new URL(`../src/${path}`, import.meta.url))
+// module ids are native paths: backslashes on Windows, which BUILD_TIME would never match
+const toPosix = (path: string) => path.replaceAll('\\', '/')
 const gzipSize = (text: string) => gzipSync(text).length
 const formatKilobytes = (bytes: number) => `${(bytes / BYTES_PER_KB).toFixed(KB_DECIMALS)} KB`
 let failed = false
@@ -88,7 +90,9 @@ const bundled = async (entry: string) => (await bundle(entry)).code
 async function checkRuleOne() {
   for (const entry of RUNTIME_ENTRIES) {
     const { moduleIds } = await bundle(entry)
-    const leaked = moduleIds.filter(id => id.startsWith(srcPath('')) && BUILD_TIME.test(id))
+    const leaked = moduleIds
+      .map(toPosix)
+      .filter(id => id.startsWith(toPosix(srcPath(''))) && BUILD_TIME.test(id))
     for (const id of leaked) {
       fail(`rule 1: ${entry} bundles ${id.split('/src/')[1]} at run time`)
     }
@@ -140,7 +144,7 @@ async function checkCss(tokens: ResolvedTokens) {
 
     check(
       `tw-fuse.css, default theme, ${lib}`,
-      gzipSize(emitCss(tokens, order, header, adapter.css)),
+      gzipSize(emitCss(tokens, order, header, { ...adapter.css, motion: adapter.motion })),
       BUDGET.css,
     )
   }

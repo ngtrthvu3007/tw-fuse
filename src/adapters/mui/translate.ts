@@ -1,5 +1,5 @@
 import type { MuiPalette, MuiTheme, Swatch } from './shape.ts'
-import type { Mode, ResolvedTokens } from '../../types.ts'
+import type { Mode, Motion, ResolvedTokens } from '../../types.ts'
 
 const STATUS = ['success', 'warning', 'info'] as const
 
@@ -29,6 +29,17 @@ function muiPalette(tokens: ResolvedTokens, mode: Mode): MuiPalette {
   }
 }
 
+// a colour change, Fade, Zoom, Slide, Collapse, a dialog; shortest, shorter and complex keep MUI's
+const muiTransitions = ({ duration, easing }: Motion) => ({
+  duration: {
+    short: duration,
+    standard: duration,
+    enteringScreen: duration,
+    leavingScreen: duration,
+  },
+  easing: { easeInOut: easing },
+})
+
 export function translateMui(tokens: ResolvedTokens): MuiTheme {
   return {
     light: muiPalette(tokens, 'light'),
@@ -37,5 +48,6 @@ export function translateMui(tokens: ResolvedTokens): MuiTheme {
     spacing: tokens.spacing,
     fontFamily: tokens.font.sans,
     zIndex: { modal: tokens.z.modal, snackbar: tokens.z.toast, tooltip: tokens.z.tooltip },
+    ...(tokens.motion && { transitions: muiTransitions(tokens.motion) }),
   }
 }

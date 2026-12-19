@@ -1,16 +1,14 @@
 // Warnings for library theme data (extensions) that sets what tw-fuse already sets from the theme
-import { MODES, type Issue, type Mode, type ResolvedTokens } from '../types.ts'
+import { MODES, isPlain, type Issue, type Mode, type ResolvedTokens } from '../types.ts'
 
 type Tree = Record<string, unknown>
 type Build = (tokens: ResolvedTokens) => object
 type ModeColors = ResolvedTokens['color'][Mode]
 
 const PROBE = '#010203'
-const isTree = (value: unknown): value is Tree =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 // Chakra wraps a token: { value: … } is one value, whatever is inside
-const isBranch = (value: unknown): value is Tree => isTree(value) && !('value' in value)
+const isBranch = (value: unknown): value is Tree => isPlain(value) && !('value' in value)
 
 function sharedPaths(theirs: Tree, ours: Tree, above: string[] = []): string[][] {
   return Object.keys(theirs)
@@ -23,7 +21,7 @@ function sharedPaths(theirs: Tree, ours: Tree, above: string[] = []): string[][]
 }
 
 const valueAt = (tree: unknown, path: string[]): unknown =>
-  path.reduce<unknown>((node, key) => (isTree(node) ? node[key] : undefined), tree)
+  path.reduce<unknown>((node, key) => (isPlain(node) ? node[key] : undefined), tree)
 
 const everyMode = (tokens: ResolvedTokens, change: (colors: ModeColors) => ModeColors) => ({
   ...tokens,
@@ -32,10 +30,7 @@ const everyMode = (tokens: ResolvedTokens, change: (colors: ModeColors) => ModeC
   ) as ResolvedTokens['color'],
 })
 
-/**
- * The theme name a value comes from, for the override that changes the library and Tailwind together:
- * the one whose change reaches it (two names can hold the same colour: ring and primary).
- */
+// The theme name whose change reaches a value (ring and primary can hold the same colour)
 function themeNameOf(tokens: ResolvedTokens, build: Build, path: string[]) {
   const { neutral, sets } = tokens.color.light
   const reaches = (change: (colors: ModeColors) => ModeColors) =>
@@ -57,10 +52,7 @@ function themeNameOf(tokens: ResolvedTokens, build: Build, path: string[]) {
   return inNeutral ?? (inSets && `${inSets.name}.${inSets.slot}`)
 }
 
-/**
- * library: the key under extensions. build: what the provider sets, in the shape of the library's own
- * theme. outcome: who wins, said to the user.
- */
+// build: what the provider sets, in the library's theme shape; outcome: who wins, for the user
 export function ownedWarnings(
   tokens: ResolvedTokens,
   extensions: Tree | undefined,

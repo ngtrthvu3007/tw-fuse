@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Button, Card, Checkbox, Dialog, Input, Portal, Select, Table, createListCollection } from '@chakra-ui/react'
+import { Button, Card, Checkbox, Collapsible, Dialog, Input, Portal, Select, Table, createListCollection, useBreakpointValue } from '@chakra-ui/react'
 import { OPTIONS, ROWS, type Kit } from './types'
 
 function ChakraSelect({ open }: { id: string; open: boolean }) {
@@ -21,6 +21,11 @@ function ChakraSelect({ open }: { id: string; open: boolean }) {
 }
 
 export const kit: Kit = {
+  Motion: ({ id, open }) => <Collapsible.Root open={open}><Collapsible.Content id={id}>Body</Collapsible.Content></Collapsible.Root>,
+  Breakpoints: function Breakpoints({ id }) {
+    const reached = useBreakpointValue({ base: '', sm: 'sm', md: 'sm md', lg: 'sm md lg', xl: 'sm md lg xl', '2xl': 'sm md lg xl 2xl' })
+    return <output id={id}>{reached}</output>
+  },
   TextButton: ({ id, children }) => <Button id={id} variant="ghost" colorPalette="primary">{children}</Button>,
   Card: ({ id, children }) => <Card.Root id={id}><Card.Body>{children}</Card.Body></Card.Root>,
   Button: ({ id, variant = 'primary', className, children }) => (

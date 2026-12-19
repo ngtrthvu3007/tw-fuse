@@ -11,6 +11,12 @@ export type Kit = {
   // a borderless button in the primary colour (antd text, MUI text, Mantine subtle, Chakra ghost)
   TextButton(p: { id: string; children: ReactNode }): ReactElement
   Card(p: { id: string; children: ReactNode }): ReactElement
+  // a button that calls the library's own mode setter, for the libraries that have one (MUI)
+  LibraryMode?(p: { id: string; mode: 'dark' | 'system' }): ReactElement
+  // a transition component (MUI Fade, antd / Mantine Collapse, Chakra Collapsible)
+  Motion(p: { id: string; open: boolean }): ReactElement
+  // the breakpoints the library's own hook says are reached, smallest first, space-separated
+  Breakpoints(p: { id: string }): ReactElement
 }
 
 export const OPTIONS = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }, { value: 'c', label: 'Gamma' }]

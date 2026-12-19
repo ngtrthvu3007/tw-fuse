@@ -1,4 +1,4 @@
-// Pins the generated files byte for byte, so a refactor that renames a key or reorders output fails here.
+// Pins the generated files byte for byte: a renamed key or reordered output fails here.
 // UPDATE_GOLDEN=1 rewrites the fixtures from the current code.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

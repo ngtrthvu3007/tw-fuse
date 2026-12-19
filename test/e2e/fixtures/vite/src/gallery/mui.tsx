@@ -30,7 +30,7 @@ export const gallery: Gallery = {
     Chip: <>{COLORS.flatMap(color => (['filled', 'outlined'] as const).map(variant => <Chip key={color + variant} color={color} variant={variant} label={color} onDelete={noop} />))}<Chip label="Default" avatar={<Avatar>D</Avatar>} /><Chip label="Clickable" onClick={noop} /></>,
     CircularProgress: <CircularProgress variant="determinate" value={60} aria-label="p" />,
     Divider: <div style={{ width: 240 }}><Divider>Text</Divider></div>,
-    Fab: <>{(['default', 'primary', 'secondary', 'error'] as const).map(color => <Fab key={color} color={color}>Fab</Fab>)}</>,
+    Fab: <>{(['default', ...COLORS] as const).map(color => <Fab key={color} color={color}>Fab</Fab>)}</>,
     FormControl: <><FormControl error><FormLabel>Wrong</FormLabel><Input defaultValue="Value" /><FormHelperText>Error text</FormHelperText></FormControl><FormControl><FormLabel>Fine</FormLabel><Input placeholder="Standard" startAdornment={<InputAdornment position="start">$</InputAdornment>} /><FormHelperText>Helper</FormHelperText></FormControl></>,
     Grid: <Grid container spacing={1}><Grid size={6}>Left</Grid><Grid size={6}>Right</Grid></Grid>,
     IconButton: <><IconButton>i</IconButton><IconButton color="primary">p</IconButton></>,

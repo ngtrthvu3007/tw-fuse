@@ -8,6 +8,7 @@ import {
   type DraftTokens,
   type Issue,
   type Mode,
+  type Motion,
   type Neutral,
   type OverrideMap,
   type PaletteInput,
@@ -19,7 +20,7 @@ import {
   type ZScale,
 } from '../types.ts'
 
-const DEFAULT_PALETTES = { primary: 'blue', danger: 'red', gray: 'gray' } as const
+const DEFAULT_PALETTES = { primary: 'blue', danger: 'red', gray: 'stone' } as const
 const DEFAULT_RADIUS = { sm: 4, md: 6, lg: 8 } // Tailwind v4 --radius-sm/md/lg
 const TAILWIND_RADII = Object.values({
   xs: 2,
@@ -35,7 +36,7 @@ const TAILWIND_RADII = Object.values({
 const DEFAULT_Z: ZScale = { sticky: 1100, modal: 1400, popover: 1500, toast: 1700, tooltip: 1800 }
 const Z_ORDER: (keyof ZScale)[] = ['sticky', 'modal', 'popover', 'toast', 'tooltip']
 const DEFAULT_FOCUS = { width: 2, offset: 2 } // WCAG 2.2 SC 2.4.13: at least a 2px perimeter
-const DEFAULT_SPACING = 4 // Tailwind v4 --spacing: 0.25rem
+export const DEFAULT_SPACING = 4 // Tailwind v4 --spacing: 0.25rem
 const NEUTRAL_KEYS: (keyof Neutral)[] = [
   'background',
   'foreground',
@@ -63,9 +64,13 @@ const THEME_KEYS = [
   'z',
   'focus',
   'spacing',
+  'motion',
   'override',
 ]
 const FOCUS_KEYS = ['width', 'offset']
+export const MOTION_KEYS = ['duration', 'easing']
+// Tailwind's own, for a library without one
+const TAILWIND_MOTION: Motion = { duration: 150, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }
 const RADIUS_KEYS = ['sm', 'md', 'lg']
 const PALETTE_STEP_REF = /^([a-z][\w-]*)\.(\d+)$/i
 
@@ -123,6 +128,7 @@ function checkThemeKeys(theme: ThemeInput, warn: Report) {
   checkKeys(theme.radius, RADIUS_KEYS, 'theme.radius', warn)
   checkKeys(theme.z, Z_ORDER, 'theme.z', warn)
   checkKeys(theme.focus, FOCUS_KEYS, 'theme.focus', warn)
+  checkKeys(theme.motion, MOTION_KEYS, 'theme.motion', warn)
 }
 
 const pickKeys = <Value>(value: Partial<Record<string, Value>> | undefined, keys: string[]) =>
@@ -434,10 +440,31 @@ function syncSteps(color: DraftTokens['color'], step: DraftTokens['step'], state
   }
 }
 
+// A key the theme leaves out keeps the library's value
+function readMotion(theme: ThemeInput, library: Motion, report: Report): Motion | undefined {
+  if (!theme.motion) {
+    return undefined
+  }
+
+  const motion = { ...library, ...pickKeys<unknown>(theme.motion, MOTION_KEYS) }
+  const { duration, easing } = motion
+  if (!(typeof duration === 'number' && Number.isFinite(duration) && duration >= 0)) {
+    report('theme.motion.duration', `expected milliseconds (≥ 0); got ${JSON.stringify(duration)}`)
+  }
+
+  if (typeof easing !== 'string' || !easing.trim()) {
+    report('theme.motion.easing', `expected a CSS timing function; got ${JSON.stringify(easing)}`)
+  }
+
+  return motion as Motion
+}
+
 export function readTokens(input: {
   theme: ThemeInput
   tailwind: Tailwind
   extensions?: Record<string, unknown>
+  /** the library's transition, for a key theme.motion leaves out */
+  motion?: Motion
 }): { tokens?: ResolvedTokens; draft: DraftTokens; issues: Issue[] } {
   const { theme, tailwind } = input
   const issues: Issue[] = []
@@ -467,6 +494,7 @@ export function readTokens(input: {
     spacing: theme.spacing ?? DEFAULT_SPACING,
     font: { sans: theme.font ?? tailwind.fontSans },
     z: zIndex,
+    motion: readMotion(theme, input.motion ?? TAILWIND_MOTION, report),
     extensions: input.extensions ?? {},
   }
   if (issues.some(issue => issue.level === 'error')) {

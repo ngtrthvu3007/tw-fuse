@@ -1,11 +1,9 @@
-// Mantine derives its light / subtle / outline colours from primaryShade, which tw-fuse sets for
-// filled contrast; in dark mode that lands on step 50 text. These variables point them at the tokens.
+// Mantine's light / subtle / outline colours follow primaryShade: step 50 text in dark mode
 export const MANTINE_DARK = 'dark'
 export const MANTINE_GRAY = 'gray'
 const MANTINE_OWN = new Set([MANTINE_DARK, MANTINE_GRAY])
 const HOVER_TINT = '10%'
-// the step Mantine writes a colour with when there is no variant (a Menu item): it is the token, so
-// color="danger.6" means the same as color="danger"
+// Mantine's text step without a variant (a Menu item): the token, so danger.6 means danger
 const TEXT_SHADE = '6'
 const TOKEN_STEP = new RegExp(`\\.${TEXT_SHADE}$`)
 export const tokenName = (color: string) => color.replace(TOKEN_STEP, '')
@@ -28,7 +26,7 @@ export function variantVars(colors: string[]): Record<string, string> {
       const subtle = `var(--fuse-${color}-subtle)`
       const name = `--mantine-color-${color}`
       return [
-        // the token, not the tuple shade: primaryShade is primary's step, and an override reaches it
+        // the token, not the tuple shade, so an override reaches it
         [`${name}-filled`, token],
         [`${name}-${TEXT_SHADE}`, token],
         [`${name}-filled-hover`, `var(--fuse-${color}-hover)`],
@@ -46,8 +44,7 @@ export function variantVars(colors: string[]): Record<string, string> {
 
 type TextOn = (color: string | undefined) => string | undefined
 
-// Mantine picks the text of a fill in JS, from the light shade only: the token's foreground instead.
-// undefined for a colour that is not the theme's, or another step of it ('danger.3')
+// Mantine picks a fill's text in JS, from the light shade only: the token's foreground instead
 export const filledText =
   (colors: string[], primaryColor: string): TextOn =>
   (given = primaryColor) => {
@@ -91,7 +88,7 @@ export const filledTextVars = (textOn: TextOn) =>
             }
           }
 
-          // a light box has its own text, and without a colour the active segment is a plain surface
+          // a light box has its own text; without a colour the active segment is a plain surface
           const isFill = variant !== 'outline' && variant !== 'light'
           const plain = name === 'SegmentedControl' && !color
           const text = isFill && !plain && !iconColor ? textOn(color) : undefined

@@ -161,12 +161,12 @@ test('contrastFailures: an override that makes text unreadable is named with its
   const failures = contrastFailures(tokens!)
   assert.ok(
     failures.some(line =>
-      /^light foreground #eeeeee on background #f9fafb: 1\.\d+:1 < 4\.5:1$/.test(line),
+      /^light foreground #eeeeee on background #fafaf9: 1\.\d+:1 < 4\.5:1$/.test(line),
     ),
     failures.join('\n'),
   )
   assert.ok(
-    failures.some(line => /^dark input #101828 on surface #101828: 1(\.0+)?:1 < 3:1$/.test(line)),
+    failures.some(line => /^dark input #1c1917 on surface #1c1917: 1(\.0+)?:1 < 3:1$/.test(line)),
     failures.join('\n'),
   )
 })

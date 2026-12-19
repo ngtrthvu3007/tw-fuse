@@ -11,6 +11,12 @@ const outlinedMark = (slot: string) => {
 }
 const CARD_MARK = { itemIndicator: CONTROL }
 const SWITCH_OFF = { control: { bg: 'border.control' } }
+// an item reached with the arrow keys is a tint at 60% (1.15:1): a line, as Chakra's listbox draws
+const HIGHLIGHT = {
+  _highlighted: { outline: '2px solid', outlineOffset: '-2px', outlineColor: 'border.emphasized' },
+}
+// Chakra draws no focus on a toast or its buttons: the browser's own ring is lost on a coloured toast
+const TOAST_FOCUS = { focusVisibleRing: 'outside', focusRingColor: 'currentcolor' }
 // core/tokens.ts checkboxRadius, as CSS: a larger radius turns a checkbox into a circle
 const CHECKBOX_SHAPE = { borderRadius: 'min({radii.l1}, 4px)' }
 
@@ -34,13 +40,22 @@ export const RECIPE_FIXES = {
     checkmark: { base: CHECKBOX_SHAPE },
   },
   slotRecipes: {
-    // the dialog stacks on the popover level by default, above other libraries' popups: back to
-    // modal
+    // Chakra stacks the dialog at popover level, above other libraries' popups: back to modal
     dialog: { slots: [], base: { backdrop: MODAL_Z, positioner: MODAL_Z, content: MODAL_Z } },
     // Chakra's placeholder is this colour at 80%
     select: {
       ...outlinedSlot('trigger'),
-      base: { trigger: { _placeholderShown: { color: 'fg.muted' } } },
+      base: { trigger: { _placeholderShown: { color: 'fg.muted' } }, item: HIGHLIGHT },
+    },
+    menu: { slots: [], variants: { variant: { subtle: { item: HIGHLIGHT } } } },
+    toast: {
+      slots: [],
+      base: {
+        root: { focusVisibleRing: 'outside' },
+        actionTrigger: TOAST_FOCUS,
+        // its icon at 60%, not its colour: the ring takes the toast's text
+        closeTrigger: { ...TOAST_FOCUS, color: 'inherit', _icon: { opacity: '0.6' } },
+      },
     },
     numberInput: outlinedSlot('input'),
     nativeSelect: outlinedSlot('field'),
@@ -53,8 +68,7 @@ export const RECIPE_FIXES = {
     radioGroup: outlinedMark('itemControl'),
     radioCard: {
       slots: [],
-      // dimmed by opacity, on a fill that leaves no room for it
-      // and its focus is a tint at 20%: a ring, like every other control
+      // the description is dimmed on a fill with no room for it; focus is a 20% tint: a ring instead
       base: { itemDescription: { opacity: '1' }, item: { focusVisibleRing: 'outside' } },
       variants: { variant: { subtle: CARD_MARK, solid: CARD_MARK } },
     },

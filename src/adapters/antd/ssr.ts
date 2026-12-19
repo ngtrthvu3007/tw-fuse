@@ -1,5 +1,4 @@
-// antd's server render leaves out its token variables and writes component variables for light
-// only: both are prebuilt here, with the project's own antd and React
+// antd's server render leaves out its token variables and dark component variables: prebuilt here
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import type { ThemeConfig } from 'antd'
@@ -78,8 +77,7 @@ function globalVars(config: ThemeConfig, { antd, cssinjs }: Modules) {
   )
 }
 
-// Every exported component once, so the cache holds every component's styles; one that needs
-// props renders less, and its warnings are not the user's
+// Every exported component once, so the cache holds all their styles; warnings are not the user's
 function renderAll(config: ThemeConfig, { antd, cssinjs, react, server }: Modules) {
   const cache = cssinjs.createCache()
   const components = Object.entries(antd).filter(([name]) => COMPONENT_EXPORT.test(name))

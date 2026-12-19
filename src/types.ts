@@ -1,6 +1,10 @@
 export type Mode = 'light' | 'dark'
 export const MODES: readonly Mode[] = ['light', 'dark']
 
+export type Plain = Record<string, unknown>
+export const isPlain = (value: unknown): value is Plain =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
 export const STEPS = [
   '50',
   '100',
@@ -53,6 +57,9 @@ export type Neutral = {
 /** Replaces what the picking rule chose. Values are 'gray.300' (palette.step) or '#rrggbb'. */
 export type OverrideMap = Record<string, string | Partial<ColorSet>>
 
+/** duration in ms; easing: a CSS timing function */
+export type Motion = { duration: number; easing: string }
+
 export interface ThemeInput {
   primary?: PaletteInput
   danger?: PaletteInput
@@ -66,6 +73,8 @@ export interface ThemeInput {
   z?: Partial<ZScale>
   focus?: Partial<{ width: number; offset: number }>
   spacing?: number
+  /** the library's transitions and Tailwind's default one; a key left out keeps the library's */
+  motion?: Partial<Motion>
   override?: { light?: OverrideMap; dark?: OverrideMap }
 }
 
@@ -83,6 +92,8 @@ export interface ResolvedTokens {
   spacing: number
   font: { sans: string }
   z: ZScale
+  // only when the theme sets it: each library otherwise keeps its own
+  motion?: Motion
   extensions: Record<string, unknown>
 }
 

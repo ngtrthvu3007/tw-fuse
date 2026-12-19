@@ -25,7 +25,7 @@ test('prebuilt antd token variables: light in :root, the differences in dark', (
   assert.match(lightGlobals, /--ant-color-primary: #155dfc;/)
   assert.match(lightGlobals, /--ant-border-radius: 6px;/) // a number with a unit
   assert.match(darkGlobals, /--ant-color-primary: #51a2ff;/)
-  assert.doesNotMatch(darkGlobals, /--ant-border-radius:/) // the same in both modes, so only in :root
+  assert.doesNotMatch(darkGlobals, /--ant-border-radius:/) // the same in both modes: only in :root
   assert.match(
     css,
     new RegExp(`antd ${createRequire(import.meta.url)('antd/package.json').version}:`),
@@ -42,7 +42,7 @@ test('dark component variables, outside every layer, for the fixed css-var key',
   assert.ok(css.indexOf(components) > css.lastIndexOf('}\n}'), 'after the @layer block')
   assert.match(
     components,
-    /:root\[data-mode=dark\] \.fuse\.ant-segmented \{[^}]*--ant-segmented-track-bg: #1e2939;/,
+    /:root\[data-mode=dark\] \.fuse\.ant-segmented \{[^}]*--ant-segmented-track-bg: #292524;/,
   )
   assert.match(
     components,
@@ -58,7 +58,7 @@ test('extensions reach the prebuilt CSS, with the same precedence as the provide
 })
 
 test("the unitless / ignore lists match antd's own", () => {
-  // antd's CommonJS build: its ESM files import each other without extensions, which Node does not resolve
+  // antd's CommonJS build: its ES modules import each other without file extensions
   const antd = createRequire(import.meta.url)('antd/lib/theme/useToken')
   assert.deepEqual([...UNITLESS].sort(), Object.keys(antd.unitless).sort())
   assert.deepEqual([...IGNORE].sort(), Object.keys(antd.ignore).sort())

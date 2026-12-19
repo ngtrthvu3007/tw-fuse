@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { detectPackageManager, installCommands } from '../../../src/cli/install.ts'
+import { inRange } from '../../../src/cli/project.ts'
 
 test('the lockfile decides the package manager; npm when there is none', () => {
   assert.equal(detectPackageManager(['package.json', 'pnpm-lock.yaml']), 'pnpm')
@@ -39,4 +40,12 @@ test('pnpm, yarn and bun use their own verbs', () => {
 test('nothing to remove gives one line; nothing at all gives none', () => {
   assert.deepEqual(installCommands('npm', { antd: '^6' }, []), ['npm install antd@^6'])
   assert.deepEqual(installCommands('npm', {}, []), [])
+})
+
+test('a range with a minor needs that minor or later, in the same major', () => {
+  assert.equal(inRange('9.6.0', '^9.1'), true)
+  assert.equal(inRange('9.1.0', '^9.1'), true)
+  assert.equal(inRange('9.0.3', '^9.1'), false)
+  assert.equal(inRange('10.0.0', '^9.1'), false)
+  assert.equal(inRange('9.0.0', '^9'), true)
 })

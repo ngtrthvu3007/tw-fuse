@@ -8,7 +8,7 @@ import { nodeContext, type Context } from './context.ts'
 
 const help = (ctx: Context) => `tw-fuse ${VERSION}
 
-  tw-fuse init [--library <${Object.keys(ctx.adapters).join('|')}>] [--primary <palette>] [--css <file>] [--yes] [--no-install]
+  tw-fuse init [--library <${Object.keys(ctx.adapters).join('|')}>] [--primary <palette|#hex>] [--css <file>] [--yes] [--no-install]
       writes tw-fuse.config.ts and installs the library
   tw-fuse generate [--watch] [--check] [--yes] [--no-install]
       writes tw-fuse/tw-fuse.css, theme.ts and provider.tsx (outDir in the config moves them)

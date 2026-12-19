@@ -21,14 +21,14 @@ test('default theme: the values of Appendix A.2', () => {
   assert.equal(light.token.colorPrimary, '#155dfc')
   assert.equal(light.token.colorPrimaryBorder, '#155dfc') // ring: antd draws focus with it
   assert.equal(light.token.colorPrimaryBg, '#eff6ff')
-  assert.equal(light.token.colorBorder, '#6a7282') // input
-  assert.equal(light.token.colorSplit, '#e5e7eb') // border
-  assert.equal(light.token.colorTextSecondary, '#4a5565') // mutedForeground
-  assert.equal(light.token.colorBgContainerDisabled, '#f3f4f6') // muted
+  assert.equal(light.token.colorBorder, '#79716b') // input
+  assert.equal(light.token.colorSplit, '#e7e5e4') // border
+  assert.equal(light.token.colorTextSecondary, '#57534d') // mutedForeground
+  assert.equal(light.token.colorBgContainerDisabled, '#f5f5f4') // muted
   assert.equal(light.token.colorError, '#c10007')
   assert.equal(dark.token.colorTextLightSolid, '#162456') // primary.foreground
   assert.equal(dark.token.colorPrimaryHover, '#8ec5ff')
-  assert.equal(dark.token.colorBgLayout, '#030712')
+  assert.equal(dark.token.colorBgLayout, '#0c0a09')
   for (const mode of [light, dark]) {
     assert.equal(mode.token.zIndexPopupBase, 1400)
     assert.equal(mode.token.borderRadius, 6)
@@ -130,6 +130,25 @@ test("without an info colour, antd's info follows primary: Progress and Tag take
   assert.equal(own.token.colorInfo, tailwind.palettes.sky['700'])
 })
 
+test('a plain Progress, a processing Tag and Badge follow primary, with an info colour too', () => {
+  for (const { token, components } of Object.values(antdOf({ colors: { info: 'sky' } }))) {
+    assert.notEqual(token.colorInfo, token.colorPrimary)
+    assert.equal(components.Progress.defaultColor, token.colorPrimary)
+    assert.equal(components.Progress.colorWhite, token.colorTextLightSolid)
+    assert.equal(components.Tag.colorInfo, token.colorPrimary)
+    assert.equal(components.Tag.colorInfoBg, token.colorPrimaryBg)
+    assert.equal(components.Badge.colorInfo, token.colorPrimary)
+  }
+})
+
+test('buttons are flat', () => {
+  const { Button } = antdOf({}).light.components
+  assert.deepEqual(
+    [Button.defaultShadow, Button.primaryShadow, Button.dangerShadow],
+    ['none', 'none', 'none'],
+  )
+})
+
 test('a Switch that is off has a track its text is readable on', () => {
   for (const { token, components } of Object.values(antdOf({}))) {
     const track = components.Switch.colorTextQuaternary as string
@@ -154,4 +173,11 @@ test('a pressed or hovered danger or primary button keeps its text readable', ()
     assert.ok(contrast(token.colorPrimaryActive as string, pressed) >= 4.5)
     assert.equal(token.colorErrorBorderHover, token.colorErrorHover)
   }
+})
+
+test('theme.motion sets motionDurationMid and motionEaseInOut; without it antd keeps its own', () => {
+  assert.equal(antdOf({}).light.token.motionDurationMid, undefined)
+  const { token } = antdOf({ motion: { duration: 300, easing: 'linear' } }).dark
+  assert.equal(token.motionDurationMid, '300ms')
+  assert.equal(token.motionEaseInOut, 'linear')
 })

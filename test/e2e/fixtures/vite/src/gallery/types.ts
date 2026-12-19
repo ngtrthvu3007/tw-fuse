@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-// Nearly every component of a library, by name. inline: all on one page. overlays: open from the start, so one per page
+// inline: all on one page; overlays: open from the start, so one per page
 export type Gallery = { inline: Record<string, ReactNode>; overlays: Record<string, ReactNode> }
 export const ROLES = ['primary', 'danger', 'success', 'warning', 'info'] as const
 export const noop = () => {}

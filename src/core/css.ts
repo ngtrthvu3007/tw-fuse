@@ -1,5 +1,12 @@
 import { layerStatement } from './layers.ts'
-import { STEPS, type ColorSet, type Mode, type Neutral, type ResolvedTokens } from '../types.ts'
+import {
+  STEPS,
+  type ColorSet,
+  type Mode,
+  type Motion,
+  type Neutral,
+  type ResolvedTokens,
+} from '../types.ts'
 
 const NEUTRAL_KEYS: (keyof Neutral)[] = [
   'background',
@@ -67,17 +74,42 @@ function themeVars(tokens: ResolvedTokens): string[] {
     ...colors.flatMap(color => SET_KEYS.map(key => setVar(color, key))),
     ...ownScaleVars(tokens),
     ...RADIUS_KEYS.map(key => `--radius-${key}: var(${FUSE_PREFIX}radius-${key});`),
+    // bare `rounded` reads Tailwind's deprecated --radius (0.25rem): the middle step instead
+    `--radius: var(${FUSE_PREFIX}radius-md);`,
     `--spacing: ${tokens.spacing / PX_PER_REM}rem;`,
     `--font-sans: var(${FUSE_PREFIX}font-sans);`,
   ]
 }
 
-// Tailwind's transition-* utilities at the library's own speed, so a button and a div fade together
-const motionVars = (motion?: { duration: string; easing: string }) =>
+const REDUCED_MOTION = `
+  @media (prefers-reduced-motion: reduce) {
+    :root { ${FUSE_PREFIX}duration: 0s; }
+  }`
+
+// Tailwind's transition-* at the library's speed, through a variable so reduced motion can stop it
+const motionVars = (motion?: Motion) =>
   motion
+    ? {
+        root: [
+          `${FUSE_PREFIX}duration: ${motion.duration}ms;`,
+          `${FUSE_PREFIX}easing: ${motion.easing};`,
+        ],
+        theme: [
+          `--default-transition-duration: var(${FUSE_PREFIX}duration);`,
+          `--default-transition-timing-function: var(${FUSE_PREFIX}easing);`,
+        ],
+        reduced: REDUCED_MOTION,
+      }
+    : { root: [], theme: [], reduced: '' }
+
+// The library's breakpoints replace Tailwind's, under the library's names
+const breakpointVars = (breakpoints?: Record<string, number>) =>
+  breakpoints
     ? [
-        `--default-transition-duration: ${motion.duration};`,
-        `--default-transition-timing-function: ${motion.easing};`,
+        '--breakpoint-*: initial;',
+        ...Object.entries(breakpoints).map(
+          ([name, px]) => `--breakpoint-${name}: ${px / PX_PER_REM}rem;`,
+        ),
       ]
     : []
 
@@ -89,10 +121,12 @@ export function emitCss(
     import?: string
     bridge?: string
     ssr?: string
-    motion?: { duration: string; easing: string }
+    motion?: Motion
+    breakpoints?: Record<string, number>
   } = {},
 ): string {
-  const rootVars = [...scaleVars(tokens), ...colorVars(tokens, 'light')]
+  const motion = motionVars(library.motion)
+  const rootVars = [...scaleVars(tokens), ...motion.root, ...colorVars(tokens, 'light')]
   return `${header}
 ${layerStatement(order)}
 @import "tailwindcss";
@@ -105,13 +139,13 @@ ${indent(rootVars, INDENT.rootRule)}
 ${indent(colorVars(tokens, 'dark'), INDENT.rootRule)}
   }
   *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: var(--fuse-border); }
-  body { background: var(--fuse-background); color: var(--fuse-foreground); font-family: var(--fuse-font-sans); }
+  body { background: var(--fuse-background); color: var(--fuse-foreground); font-family: var(--fuse-font-sans); }${motion.reduced}
 }
 
 /* Utilities: bg-background, text-foreground, bg-muted, text-muted-foreground, border-border, border-input, ring-ring,
    bg-primary, text-primary-foreground, hover:bg-primary-hover, bg-primary-subtle, text-danger, … */
 @theme inline {
-${indent([...themeVars(tokens), ...motionVars(library.motion)], INDENT.themeBlock)}
+${indent([...themeVars(tokens), ...motion.theme, ...breakpointVars(library.breakpoints)], INDENT.themeBlock)}
 }
 
 @custom-variant dark (&:where(:root[data-mode=dark], :root[data-mode=dark] *));

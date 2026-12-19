@@ -44,3 +44,17 @@ test('a config that still has tokens is told where the path goes now', async () 
     },
   ])
 })
+
+test('breakpoints takes tailwind or library; anything else is an error', async () => {
+  for (const breakpoints of ['tailwind', 'library']) {
+    const { ctx, dir } = fakeContext({ config: { library: 'mui', breakpoints } })
+    assert.deepEqual((await loadConfig(dir, ctx)).issues, [])
+  }
+
+  const { ctx, dir } = fakeContext({ config: { library: 'mui', breakpoints: true } })
+  const { config, issues } = await loadConfig(dir, ctx)
+  assert.equal(config, undefined)
+  assert.deepEqual(issues, [
+    { level: 'error', path: 'breakpoints', message: 'expected one of tailwind, library; got true' },
+  ])
+})

@@ -15,8 +15,7 @@ let fallback: ModeChoice = 'system'
 let choice: ModeChoice = 'system'
 const listeners = new Set<() => void>()
 
-// Storage can throw (private mode, blocked by policy): the mode still switches, it is just not
-// remembered
+// Storage can throw (private mode, policy): the mode still switches, it is just not remembered
 function stored(): ModeChoice | null {
   try {
     const saved = localStorage.getItem(MODE_STORAGE_KEY)
@@ -92,8 +91,7 @@ function listen() {
   }
 }
 
-// runs at import in a browser; client-only apps have no ModeScript, so the mode is set before the
-// first render
+// runs at import in a browser: client-only apps have no ModeScript to set it before first render
 export function initMode(): void {
   choice = stored() ?? fallback
   if (!document.documentElement.dataset.mode) {

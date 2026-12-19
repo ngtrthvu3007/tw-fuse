@@ -26,7 +26,7 @@ export type FakeOptions = {
   packages?: Record<string, string>
   /** dependencies declared in the project's package.json */
   deps?: Record<string, string>
-  /** default export of tw-fuse.config.ts; an Error makes the import throw; omitted = no config file */
+  /** tw-fuse.config.ts's default export; an Error makes the import throw; omitted: no file */
   config?: unknown
   files?: Record<string, string>
   answers?: string[]
@@ -112,6 +112,8 @@ export function fakeContext(opts: FakeOptions = {}) {
       logs.push(line)
     },
     ask: async () => answers.shift() ?? '',
+    // an answer names the choice; none takes the highlighted one, as Enter does
+    select: async (_question, choices, initial = 0) => answers.shift() ?? choices[initial],
     run: async command => {
       runs.push(command)
       return 0

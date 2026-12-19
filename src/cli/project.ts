@@ -1,5 +1,4 @@
-// Walks up node_modules folders (hoisted monorepos, pnpm links); versions come from the installed
-// package, not a range
+// Walks up node_modules (hoisted monorepos, pnpm links); versions are the installed ones
 import { dirname, join } from 'node:path'
 import type { Context, Fs } from './context.ts'
 import type { Adapter } from '../adapters/index.ts'
@@ -61,9 +60,12 @@ export function readProject(fs: Fs, dir: string): Project {
 }
 
 const major = (version: string) => Number(version.split('.')[0])
-/** The adapters' ranges are all '^<major>'. */
-export const inRange = (version: string, range: string) =>
-  major(version) === Number(range.replace('^', ''))
+/** The adapters' ranges are '^<major>' or '^<major>.<minor>'. */
+export function inRange(version: string, range: string) {
+  const [wantMajor, wantMinor = 0] = range.replace('^', '').split('.').map(Number)
+  const [hasMajor, hasMinor] = version.split('.').map(Number)
+  return hasMajor === wantMajor && hasMinor >= wantMinor
+}
 
 const installedNote = (found?: { version: string }) =>
   found ? ` (installed: ${found.version})` : ''
@@ -86,21 +88,20 @@ export function prerequisites(project: Project): string[] {
 }
 
 /** create-next-app turns cacheComponents on, and `next build` then fails for such a library. */
-export function printRequestTimeStep(dir: string, ctx: Context, adapter: Adapter) {
+export function requestTimeStep(dir: string, ctx: Context, adapter: Adapter): string[] {
   const on = NEXT_CONFIGS.some(name => CACHE_COMPONENTS.test(ctx.fs.read(join(dir, name)) ?? ''))
   if (!on || !adapter.rendersAtRequest) {
-    return
+    return []
   }
 
   const lines = [
-    `! next.config: with cacheComponents, next build refuses ${adapter.name} (it reads Math.random() and`,
-    '  the clock while rendering). In app/layout.tsx, render the provider at request time:',
+    'In app/layout.tsx, render the provider at request time: with cacheComponents in next.config,',
+    `next build refuses ${adapter.name} (it reads Math.random() and the clock while rendering)`,
     "  import { Suspense } from 'react'",
     "  import { connection } from 'next/server'",
     '  async function AtRequest({ children }) { await connection(); return children }',
     '  <Suspense><AtRequest><FuseProvider>{children}</FuseProvider></AtRequest></Suspense>',
   ]
-  for (const line of lines) {
-    ctx.io.log(line)
-  }
+
+  return [lines.join('\n')]
 }

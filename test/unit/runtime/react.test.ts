@@ -1,4 +1,4 @@
-// jsdom (Vitest / Jest) has a document but no matchMedia: importing the hooks must not throw there.
+// jsdom (Vitest / Jest) has a document but no matchMedia: importing the hooks must not throw.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 

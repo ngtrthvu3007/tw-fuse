@@ -22,19 +22,19 @@ export const theme = {
       "contrastText": "#ffffff"
     },
     "background": {
-      "default": "#f9fafb",
+      "default": "#fafaf9",
       "paper": "#ffffff"
     },
     "text": {
-      "primary": "#101828",
-      "secondary": "#4a5565",
-      "disabled": "#99a1af"
+      "primary": "#1c1917",
+      "secondary": "#57534d",
+      "disabled": "#a6a09b"
     },
     "action": {
-      "disabledBackground": "#f3f4f6",
-      "disabled": "#99a1af"
+      "disabledBackground": "#f5f5f4",
+      "disabled": "#a6a09b"
     },
-    "divider": "#e5e7eb"
+    "divider": "#e7e5e4"
   },
   "dark": {
     "primary": {
@@ -53,19 +53,19 @@ export const theme = {
       "contrastText": "#002c22"
     },
     "background": {
-      "default": "#030712",
-      "paper": "#101828"
+      "default": "#0c0a09",
+      "paper": "#1c1917"
     },
     "text": {
-      "primary": "#f9fafb",
-      "secondary": "#d1d5dc",
-      "disabled": "#4a5565"
+      "primary": "#fafaf9",
+      "secondary": "#d6d3d1",
+      "disabled": "#57534d"
     },
     "action": {
-      "disabledBackground": "#1e2939",
-      "disabled": "#4a5565"
+      "disabledBackground": "#292524",
+      "disabled": "#57534d"
     },
-    "divider": "#1e2939"
+    "divider": "#292524"
   },
   "borderRadius": 8,
   "spacing": 4,
@@ -74,6 +74,17 @@ export const theme = {
     "modal": 1400,
     "snackbar": 1700,
     "tooltip": 1800
+  },
+  "transitions": {
+    "duration": {
+      "short": 300,
+      "standard": 300,
+      "enteringScreen": 300,
+      "leavingScreen": 300
+    },
+    "easing": {
+      "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+    }
   }
 } satisfies MuiTheme
 
@@ -87,14 +98,14 @@ export const layers = '@layer theme, base, mui, components, utilities;'
 export const tokens = {
   "light": {
     "color": {
-      "background": "#f9fafb",
+      "background": "#fafaf9",
       "surface": "#ffffff",
-      "foreground": "#101828",
-      "muted": "#f3f4f6",
-      "mutedForeground": "#4a5565",
-      "border": "#e5e7eb",
-      "input": "#6a7282",
-      "disabledForeground": "#99a1af",
+      "foreground": "#1c1917",
+      "muted": "#f5f5f4",
+      "mutedForeground": "#57534d",
+      "border": "#e7e5e4",
+      "input": "#79716b",
+      "disabledForeground": "#a6a09b",
       "ring": "#155dfc",
       "primary": {
         "DEFAULT": "#155dfc",
@@ -141,14 +152,14 @@ export const tokens = {
   },
   "dark": {
     "color": {
-      "background": "#030712",
-      "surface": "#101828",
-      "foreground": "#f9fafb",
-      "muted": "#1e2939",
-      "mutedForeground": "#d1d5dc",
-      "border": "#1e2939",
-      "input": "#6a7282",
-      "disabledForeground": "#4a5565",
+      "background": "#0c0a09",
+      "surface": "#1c1917",
+      "foreground": "#fafaf9",
+      "muted": "#292524",
+      "mutedForeground": "#d6d3d1",
+      "border": "#292524",
+      "input": "#79716b",
+      "disabledForeground": "#57534d",
       "ring": "#51a2ff",
       "primary": {
         "DEFAULT": "#51a2ff",
@@ -200,4 +211,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 686131992420
+// tw-fuse bdafcdcc2909

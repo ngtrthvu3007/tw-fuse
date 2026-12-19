@@ -1,6 +1,7 @@
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import {
   contrastFailures,
+  DEFAULT_SPACING,
   dtcgPath,
   emitCss,
   layerStatement,
@@ -27,13 +28,13 @@ import {
   findInstalled,
   inRange,
   prerequisites,
-  printRequestTimeStep,
   readProject,
+  requestTimeStep,
   type Project,
 } from './project.ts'
 import type { Adapter } from '../adapters/index.ts'
 import type { Config } from '../config.ts'
-import type { Issue, Mode, ResolvedTokens, ThemeInput } from '../types.ts'
+import { MODES, type Issue, type Mode, type ResolvedTokens, type ThemeInput } from '../types.ts'
 
 import pkg from '../../package.json' with { type: 'json' }
 
@@ -43,10 +44,11 @@ const WATCH_DEBOUNCE_MS = 100
 const ISSUE_PATH_WIDTH = 28
 const YES = /^(y|yes)?$/i
 const MIDDLE_STEP = '500'
+const COVERAGE_WIDTH = 15
 const COVERAGE_LABELS = [
-  ['mapped', 'mapped '],
+  ['mapped', 'mapped'],
   ['derived', 'derived'],
-  ['unsupported', 'ignored'],
+  ['unsupported', 'Tailwind only'],
 ] as const
 
 type ThemeSources = { theme: ThemeInput; extensions: Record<string, unknown> }
@@ -100,24 +102,45 @@ async function confirmInstall(io: Io, commands: string[]): Promise<boolean> {
   return YES.test((await io.ask(question)).trim())
 }
 
-export async function runInstall(io: Io, title: string, commands: string[]): Promise<number> {
-  if (commands.length === 0) {
-    return 0
+/** What is left for the user after a run: warnings, then numbered next steps. */
+export type Followup = { warnings: string[]; steps: string[] }
+
+export function printSection(io: Io, title: string, lines: string[]) {
+  if (!lines.length) {
+    return
   }
 
+  io.log('')
   io.log(title)
-  for (const command of commands) {
-    io.log(`  ${command}`)
+  for (const line of lines) {
+    io.log(`  ${line}`)
   }
+}
 
+export function printFollowup(io: Io, { warnings, steps }: Followup) {
+  printSection(
+    io,
+    'Warnings',
+    warnings.map(warning => `! ${warning}`),
+  )
+  const numbered = [...new Set(steps)].flatMap((step, index) =>
+    step.split('\n').map((line, at) => (at ? `   ${line}` : `${index + 1}. ${line}`)),
+  )
+  printSection(io, 'Next steps', numbered.length ? numbered : ['Nothing to do.'])
+}
+
+// Commands not run (no --yes, declined, failed) become next steps
+export async function runInstall(io: Io, commands: string[], steps: string[]): Promise<number> {
   if (!io.install || !(await confirmInstall(io, commands))) {
+    steps.push(...commands)
     return 0
   }
 
-  for (const command of commands) {
+  for (const [index, command] of commands.entries()) {
     const code = await io.run(command)
     if (code !== 0) {
       io.log(`✖ "${command}" failed (exit ${code})`)
+      steps.push(...commands.slice(index))
       return code
     }
   }
@@ -130,31 +153,64 @@ const isStep = (tokens: ResolvedTokens, mode: Mode, name: string) =>
   tokens.palettes[tokens.palette[name]][tokens.step[mode][name]] ===
   tokens.color[mode].sets[name].DEFAULT
 
-function pickedSummary(tokens: ResolvedTokens, mode: Mode): string {
-  const paletteOf = (color: string) => tokens.palette[color]
-  const grayStep = (hex: string) =>
-    Object.entries(tokens.palettes[tokens.palette.gray]).find(([, value]) => value === hex)?.[0] ??
-    hex
-  const sets = Object.entries(tokens.color[mode].sets).map(([name, set]) => {
-    const foreground = set.foreground === WHITE ? 'white' : `${paletteOf(name)}-950`
-    const fill = isStep(tokens, mode, name)
-      ? `${paletteOf(name)}-${tokens.step[mode][name]}`
-      : set.DEFAULT
-    return `${name} ${fill} + ${foreground}`
-  })
+// A palette made from a role's own colour (a hex) is named after that colour, not the role
+const isOwnRole = (tokens: ResolvedTokens, name: string) =>
+  tokens.palette[name] === name && tokens.ownPalettes.includes(name)
 
-  const { neutral } = tokens.color[mode]
+const paletteLabel = (tokens: ResolvedTokens, name: string) =>
+  isOwnRole(tokens, name)
+    ? `your colour ${tokens.palettes[name][MIDDLE_STEP]}`
+    : tokens.palette[name]
+
+const stepLabel = (tokens: ResolvedTokens, name: string, step: string) =>
+  isOwnRole(tokens, name) ? `step ${step}` : `${tokens.palette[name]}-${step}`
+
+function themeRows(tokens: ResolvedTokens): string[][] {
+  const fill = (mode: Mode, name: string) => {
+    const set = tokens.color[mode].sets[name]
+    const step = tokens.step[mode][name]
+    const picked = isStep(tokens, mode, name) ? stepLabel(tokens, name, step) : set.DEFAULT
+    const foreground = set.foreground === WHITE ? 'white' : stepLabel(tokens, name, '950')
+    return `${picked} + ${foreground}`
+  }
+  const gray = (mode: Mode, key: 'mutedForeground' | 'input') => {
+    const hex = tokens.color[mode].neutral[key]
+    const scale = tokens.palettes[tokens.palette.gray]
+    const step = Object.entries(scale).find(([, value]) => value === hex)?.[0]
+    return step ? stepLabel(tokens, 'gray', step) : hex
+  }
+  const neutral = (label: string, key: 'mutedForeground' | 'input') => [
+    label,
+    paletteLabel(tokens, 'gray'),
+    ...MODES.map(mode => gray(mode, key)),
+  ]
+  const sets = Object.keys(tokens.color.light.sets).map(name => [
+    name,
+    paletteLabel(tokens, name),
+    ...MODES.map(mode => fill(mode, name)),
+  ])
 
   return [
+    ['', 'palette', ...MODES],
     ...sets,
-    `muted text ${paletteOf('gray')}-${grayStep(neutral.mutedForeground)}`,
-    `input ${paletteOf('gray')}-${grayStep(neutral.input)}`,
-  ].join(' · ')
+    neutral('muted text', 'mutedForeground'),
+    neutral('input', 'input'),
+  ]
+}
+
+function table(rows: string[][]): string[] {
+  const widths = rows[0].map((_, column) => Math.max(...rows.map(row => row[column].length)))
+  return rows.map(row =>
+    row
+      .map((cell, column) => cell.padEnd(widths[column]))
+      .join('  ')
+      .trimEnd(),
+  )
 }
 
 // The theme is written in the config, or is the path of a DTCG file: one source, never merged
 function readThemeSources(dir: string, config: Config, ctx: Context, issues: Issue[]) {
-  const extensions = { ...config.extensions }
+  const extensions: Record<string, unknown> = { ...config.extensions }
   if (typeof config.theme !== 'string') {
     return { theme: config.theme ?? {}, extensions }
   }
@@ -178,6 +234,22 @@ function readThemeSources(dir: string, config: Config, ctx: Context, issues: Iss
   }
 }
 
+// Another library's options would only fail the project's tsc in the generated theme.ts
+const foreignExtensions = (
+  extensions: Record<string, unknown>,
+  { library }: Config,
+  adapter: Adapter,
+) =>
+  Object.keys(extensions)
+    .filter(key => key !== library)
+    .map(key =>
+      errorIssue(
+        `extensions.${key}`,
+        `not read with library '${library}': move what still applies into extensions.${library} ` +
+          `(${library}'s ${adapter.types.extensions}), then delete extensions.${key}`,
+      ),
+    )
+
 // A token file's issues are named as the file writes them
 const inThemeFile = (config: Config, issues: Issue[]) =>
   typeof config.theme === 'string'
@@ -194,6 +266,7 @@ function prepare(
   const sources = readThemeSources(dir, config, ctx, issues)
 
   const adapter = ctx.adapters[config.library]
+  issues.push(...foreignExtensions(sources.extensions, config, adapter))
   if (config.ssr === 'next' && !adapter.runtimeEntry.next) {
     issues.push(errorIssue('ssr', `ssr 'next' is not supported for ${config.library} yet`))
   }
@@ -203,7 +276,7 @@ function prepare(
 
   const extensions = sources.extensions[config.library] as Record<string, unknown> | undefined
   const tailwind = parseTailwindTheme(project.tailwind!.themeCss)
-  const read = readTokens({ theme: sources.theme, tailwind, extensions })
+  const read = readTokens({ theme: sources.theme, tailwind, extensions, motion: adapter.motion })
 
   issues.push(...inThemeFile(config, read.issues))
   if (!read.tokens || hasError(issues)) {
@@ -244,12 +317,20 @@ async function prebuildSsrCss({ adapter, config, tokens, dir, ctx, extensions }:
   }
 }
 
+const libraryBreakpoints = ({ config, adapter }: Generation) =>
+  config.breakpoints === 'library' ? adapter.breakpoints : undefined
+
 // The three files, sealed so a later generate can tell a hand edit
 function buildOutputs(generation: Generation, ssrCss: string): Map<string, string> {
   const { dir, config, adapter, tokens, layers, extensions } = generation
   const outDir = resolve(dir, config.outDir ?? DEFAULT_OUT_DIR)
   const cssHeader = header(config.library, VERSION, 'block')
-  const library = { ...adapter.css, motion: adapter.motion, ssr: ssrCss }
+  const library = {
+    ...adapter.css,
+    motion: tokens.motion ?? adapter.motion,
+    breakpoints: libraryBreakpoints(generation),
+    ssr: ssrCss,
+  }
   const css = emitCss(tokens, layers.order, cssHeader, library)
   const theme = emitThemeTs(
     adapter,
@@ -273,13 +354,17 @@ function previousLibrary({ dir, ctx, config }: Generation): string | null {
   return text === null ? null : readHeaderLibrary(text, Object.keys(ctx.adapters))
 }
 
-function writeOutputs({ dir, ctx, config }: Generation, outputs: Map<string, string>) {
+function writeOutputs(
+  { dir, ctx, config }: Generation,
+  outputs: Map<string, string>,
+  warnings: string[],
+) {
   ctx.fs.mkdir(resolve(dir, config.outDir ?? DEFAULT_OUT_DIR))
   for (const [path, text] of outputs) {
     const old = readGenerated(ctx, path)
     if (old !== null && editedByHand(old)) {
-      ctx.io.log(
-        `! ${relative(dir, path)} was edited by hand: replaced (change ${CONFIG_FILE} instead)`,
+      warnings.push(
+        `${relative(dir, path)}  edited by hand, replaced: change ${CONFIG_FILE} instead`,
       )
     }
 
@@ -309,111 +394,127 @@ function stepNotes(tokens: ResolvedTokens): string[] {
       return []
     }
 
-    return (['light', 'dark'] as const)
-      .filter(mode => isStep(tokens, mode, name) && tokens.step[mode][name] !== MIDDLE_STEP)
-      .map(
-        mode =>
-          `${name} uses ${palette}-${tokens.step[mode][name]} in ${mode}: ${palette}-${MIDDLE_STEP} is under 4.5:1 ` +
-          `as text on the page or its tint, or with its foreground; ` +
-          `override.${mode}.${name}.DEFAULT = '${palette}.${MIDDLE_STEP}' forces it`,
-      )
+    return MODES.filter(
+      mode => isStep(tokens, mode, name) && tokens.step[mode][name] !== MIDDLE_STEP,
+    ).map(
+      mode =>
+        `${name} uses ${stepLabel(tokens, name, tokens.step[mode][name])} in ${mode}: ` +
+        `${stepLabel(tokens, name, MIDDLE_STEP)} is under 4.5:1 ` +
+        `as text on the page or its tint, or with its foreground; ` +
+        `override.${mode}.${name}.DEFAULT = '${palette}.${MIDDLE_STEP}' forces it`,
+    )
   })
 }
 
-function reportTheme({ ctx, tokens, layers, warnings }: Generation) {
-  const colors = Object.keys(tokens.color.light.sets)
-    .map(color => `${color} ${tokens.palette[color]}`)
-    .join(' · ')
-  ctx.io.log(`✔ theme    ${colors} · gray ${tokens.palette.gray}`)
-  ctx.io.log(`           light  ${pickedSummary(tokens, 'light')}`)
-  ctx.io.log(`           dark   ${pickedSummary(tokens, 'dark')}`)
+function themeNotes(generation: Generation): string[] {
+  const { tokens, adapter } = generation
+  const notes = stepNotes(tokens)
+  const breakpoints = Object.entries(libraryBreakpoints(generation) ?? {})
+  if (breakpoints.length) {
+    const widths = breakpoints.map(([name, px]) => `${name} ${px}px`).join(', ')
+    notes.push(`breakpoints: ${adapter.name}'s replace Tailwind's: ${widths}`)
+  }
+
+  if (tokens.spacing !== DEFAULT_SPACING) {
+    const ignored = adapter.coverage.spacing === 'unsupported' ? `; ${adapter.name} ignores it` : ''
+    notes.push(
+      `spacing ${tokens.spacing}px rescales every Tailwind utility ` +
+        `(p-*, w-*, max-w-*, leading-*)${ignored}`,
+    )
+  }
+
+  return notes.map(note => `note: ${note}`)
+}
+
+const themeFile = ({ config }: Generation) =>
+  typeof config.theme === 'string' ? config.theme : CONFIG_FILE
+
+function reportTheme(generation: Generation, warnings: string[]) {
+  const { ctx, tokens, layers } = generation
   const failures = contrastFailures(tokens)
-  if (failures.length) {
-    ctx.io.log('! WCAG     below the minimum after your overrides:')
-    for (const failure of failures) {
-      ctx.io.log(`             ${failure}`)
-    }
-  } else {
-    ctx.io.log('           WCAG   text ≥ 4.5:1 and controls ≥ 3:1 in both modes')
-  }
-
-  for (const note of stepNotes(tokens)) {
-    ctx.io.log(`  note: ${note}`)
-  }
-
-  ctx.io.log(`✔ layers   ${layers.order.join(', ')}`)
-  for (const note of layers.notes) {
-    ctx.io.log(`  note: ${note}`)
-  }
-
-  printWarnings(ctx.io, warnings)
-}
-
-function reportCoverage({ ctx, adapter }: Generation) {
-  ctx.io.log(`Coverage for ${adapter.name}`)
-
-  const coverage = Object.entries(adapter.coverage)
-  for (const [kind, label] of COVERAGE_LABELS) {
-    const keys = coverage.filter(([, level]) => level === kind).map(([key]) => key)
-    if (keys.length) {
-      ctx.io.log(`  ${label}   ${keys.join(', ')}`)
-    }
-  }
-}
-
-function reportWritten(
-  { ctx, config, extensions }: Generation,
-  previous: string | null,
-  afterInit: boolean,
-) {
-  const { io } = ctx
-  const unused = Object.keys(extensions).filter(library => library !== config.library)
-  for (const library of unused) {
-    io.log(`! extensions.${library}   not used by ${config.library} (kept)`)
-  }
-
-  for (const file of Object.values(OUTPUT_FILES)) {
-    io.log(`✔ ${join(config.outDir ?? DEFAULT_OUT_DIR, file)}`)
-  }
-
-  // init wires the CSS entry itself and names the provider step
-  if (previous || afterInit) {
-    return
-  }
-
-  const outDir = config.outDir ?? DEFAULT_OUT_DIR
-  io.log('Add once:')
-  io.log(
-    `  your CSS entry   @import "<path to>/${outDir}/tw-fuse.css";   (instead of @import "tailwindcss")`,
+  warnings.push(
+    ...failures.map(failure => `${themeFile(generation)}  override: ${failure}: change it`),
   )
-
-  io.log('  your app root    <FuseProvider><App /></FuseProvider>')
+  printSection(ctx.io, 'Theme', [
+    ...table(themeRows(tokens)),
+    failures.length
+      ? 'WCAG: below the minimum after your overrides (see Warnings)'
+      : 'WCAG: text ≥ 4.5:1 and controls ≥ 3:1 in both modes',
+    ...themeNotes(generation),
+  ])
+  const layerNotes = layers.notes.map(note => `note: ${note}`)
+  printSection(ctx.io, 'Layers', [layers.order.join(', '), ...layerNotes])
 }
 
-// Names the packages that are missing or out of range; true when one is missing
-function checkInstalled(generation: Generation): boolean {
+function reportCoverage(generation: Generation) {
+  const { ctx, adapter } = generation
+  const breakpoints = libraryBreakpoints(generation) ? 'mapped' : 'unsupported'
+  const coverage = Object.entries({ ...adapter.coverage, breakpoints })
+  const lines = COVERAGE_LABELS.flatMap(([kind, label]) => {
+    const keys = coverage.filter(([, level]) => level === kind).map(([key]) => key)
+    const meaning = kind === 'unsupported' ? ` (${adapter.name}'s components keep their own)` : ''
+    return keys.length ? [`${label.padEnd(COVERAGE_WIDTH)}${keys.join(', ')}${meaning}`] : []
+  })
+  printSection(ctx.io, `Coverage for ${adapter.name}`, lines)
+}
+
+// file:line of a key the config names once; a token file's issues carry its name already
+function warningLine({ dir, ctx, config }: Generation, issue: Issue): string {
+  if (typeof config.theme === 'string' && issue.path.startsWith(`${config.theme}: `)) {
+    return `${issue.path}: ${issue.message}`
+  }
+
+  const key = (issue.path.split('.').at(-1) ?? '').replace(/[*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(`(^|[^\\w$])['"]?${key}['"]?\\s*:`)
+  const lines = (ctx.fs.read(join(dir, CONFIG_FILE)) ?? '').split('\n')
+  const found = lines.flatMap((line, index) => (pattern.test(line) ? [index + 1] : []))
+  const where = found.length === 1 ? `${CONFIG_FILE}:${found[0]}` : CONFIG_FILE
+
+  return `${where}  ${issue.path}: ${issue.message}`
+}
+
+function firstSteps({ config }: Generation): string[] {
+  const outDir = config.outDir ?? DEFAULT_OUT_DIR
+  return [
+    `In your CSS entry, replace @import "tailwindcss"; with @import "<path to>/${outDir}/tw-fuse.css";`,
+    [
+      'Wrap your app root once:',
+      `  import { FuseProvider } from '<path to>/${outDir}/provider'`,
+      '  <FuseProvider><App /></FuseProvider>',
+    ].join('\n'),
+  ]
+}
+
+function reportWritten({ ctx, config }: Generation) {
+  const outDir = config.outDir ?? DEFAULT_OUT_DIR
+  const files = Object.values(OUTPUT_FILES).map(file => `✔ ${join(outDir, file)}`)
+  printSection(ctx.io, 'Files', files)
+}
+
+// The Packages section; a missing one is a next step, one outside the range a warning
+function reportPackages(generation: Generation, next: Followup): boolean {
   const { dir, ctx, project } = generation
   const needed = neededPackages(generation)
-  const found = Object.entries(needed).map(([name, range]) => ({
-    name,
-    range,
-    installed: findInstalled(ctx.fs, dir, name),
-  }))
+  const pm = detectPackageManager(project.files)
+  const absent: string[] = []
+  const lines = Object.entries(needed).map(([name, range]) => {
+    const installed = findInstalled(ctx.fs, dir, name)
+    if (!installed) {
+      absent.push(name)
+      return `✖ ${name} not installed`
+    }
 
-  const absent = found.filter(entry => !entry.installed).map(entry => entry.name)
+    if (inRange(installed.version, range)) {
+      return `✔ ${name} ${installed.version}`
+    }
+
+    const fix = installCommands(pm, { [name]: range }, [])[0]
+    next.warnings.push(`package.json  ${name} ${installed.version} is outside ${range}: ${fix}`)
+    return `! ${name} ${installed.version}, outside ${range}`
+  })
+  printSection(ctx.io, 'Packages', lines)
   if (absent.length) {
-    ctx.io.log(`! ${absent.join(', ')} not installed:`)
-
-    const commands = installCommands(detectPackageManager(project.files), needed, [])
-    for (const command of commands) {
-      ctx.io.log(`  ${command}`)
-    }
-  }
-
-  for (const { name, range, installed } of found) {
-    if (installed && !inRange(installed.version, range)) {
-      ctx.io.log(`! ${name} ${installed.version} is outside the supported range ${range}`)
-    }
+    next.steps.push(...installCommands(pm, needed, []))
   }
 
   return absent.length > 0
@@ -425,7 +526,11 @@ const neededPackages = ({ config, adapter }: Generation): Record<string, string>
 })
 
 // After a library switch: the old packages out, the new ones in; 0 when there is nothing to swap
-async function swapPackages(generation: Generation, previous: string | null): Promise<number> {
+async function swapPackages(
+  generation: Generation,
+  previous: string | null,
+  steps: string[],
+): Promise<number> {
   const { ctx, project, config } = generation
   const needed = neededPackages(generation)
   // read from package.json, not the header, so a declined or failed removal is offered again
@@ -442,14 +547,13 @@ async function swapPackages(generation: Generation, previous: string | null): Pr
 
   const title =
     previous && previous !== config.library
-      ? `Library changed: ${previous} → ${config.library}`
-      : `Packages of another library are still installed (${config.library} is in use):`
+      ? `Library switch: ${previous} → ${config.library}`
+      : `Packages of another library are still installed (${config.library} is in use)`
+  const commands = installCommands(detectPackageManager(project.files), needed, leftover)
+  const added = Object.keys(needed).join(', ')
+  printSection(ctx.io, title, [`remove  ${leftover.join(', ')}`, `add     ${added}`, ...commands])
 
-  return runInstall(
-    ctx.io,
-    title,
-    installCommands(detectPackageManager(project.files), needed, leftover),
-  )
+  return runInstall(ctx.io, commands, steps)
 }
 
 // Everything generate reads, checked; null once the problems are printed
@@ -468,10 +572,39 @@ async function load(dir: string, ctx: Context): Promise<Generation | null> {
   return loaded?.config ? prepare(dir, ctx, project, { ...loaded, config: loaded.config }) : null
 }
 
+function reportGenerated(
+  generation: Generation,
+  previous: string | null,
+  next: Followup,
+  afterInit: boolean,
+): number {
+  const { dir, ctx, config, adapter, warnings } = generation
+  const missing = !afterInit && reportPackages(generation, next)
+  reportTheme(generation, next.warnings)
+  reportCoverage(generation)
+  reportWritten(generation)
+  const issues = warnings.filter(issue => issue.level === 'warning')
+  next.warnings.push(...issues.map(issue => warningLine(generation, issue)))
+  if (afterInit) {
+    return 0
+  }
+
+  next.steps.push(...(previous ? [] : firstSteps(generation)))
+  if (previous !== config.library) {
+    next.steps.push(...requestTimeStep(dir, ctx, adapter))
+  }
+
+  printFollowup(ctx.io, next)
+
+  // exit 1 while the library is missing, so CI stops instead of building without it
+  return missing ? 1 : 0
+}
+
+/** followup: from init, which prints the warnings and next steps itself */
 export async function generate(
   dir: string,
   ctx: Context,
-  { afterInit = false, check = false }: { afterInit?: boolean; check?: boolean } = {},
+  { followup, check = false }: { followup?: Followup; check?: boolean } = {},
 ): Promise<number> {
   const generation = await load(dir, ctx)
   if (!generation) {
@@ -479,16 +612,18 @@ export async function generate(
   }
 
   // before anything is built: antd's server-render CSS needs the antd the switch installs
+  const next = followup ?? { warnings: [], steps: [] }
   const previous = previousLibrary(generation)
-  const swapped = afterInit || check ? 0 : await swapPackages(generation, previous)
-  if (swapped !== 0) {
-    return swapped
-  }
-
-  const ssrCss = await prebuildSsrCss(generation)
+  const swapped = followup || check ? 0 : await swapPackages(generation, previous, next.steps)
+  const ssrCss = swapped === 0 ? await prebuildSsrCss(generation) : null
   if (ssrCss === null) {
-    checkInstalled(generation)
-    return 1
+    // a failed prebuild is often the library missing
+    if (swapped === 0) {
+      reportPackages(generation, next)
+    }
+
+    printFollowup(ctx.io, next)
+    return swapped || 1
   }
 
   const outputs = buildOutputs(generation, ssrCss)
@@ -497,16 +632,9 @@ export async function generate(
     return checkOutputs(generation, outputs)
   }
 
-  writeOutputs(generation, outputs)
-  reportTheme(generation)
-  reportCoverage(generation)
-  reportWritten(generation, previous, afterInit)
-  if (!afterInit && previous !== generation.config.library) {
-    printRequestTimeStep(dir, ctx, generation.adapter)
-  }
+  writeOutputs(generation, outputs, next.warnings)
 
-  // exit 1 while the library is missing, so CI stops instead of building without it
-  return !afterInit && checkInstalled(generation) ? 1 : 0
+  return reportGenerated(generation, previous, next, followup !== undefined)
 }
 
 // watches folders, not files, so rename-on-save is seen

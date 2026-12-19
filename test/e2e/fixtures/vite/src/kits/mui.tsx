@@ -1,7 +1,20 @@
-import { Button, Checkbox, Dialog, Paper, DialogContent, DialogTitle, MenuItem, Select, Table, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material'
+import { Button, Checkbox, Dialog, Fade, Paper, DialogContent, DialogTitle, MenuItem, Select, Table, TableBody, TableCell, TableHead, TableRow, TextField, useMediaQuery } from '@mui/material'
+import { useColorScheme, useTheme } from '@mui/material/styles'
 import { OPTIONS, ROWS, type Kit } from './types'
 
+const NAMES = ['sm', 'md', 'lg', 'xl'] as const
+
 export const kit: Kit = {
+  Motion: ({ id, open }) => <Fade in={open}><div id={id}>Fade</div></Fade>,
+  Breakpoints: function Breakpoints({ id }) {
+    const theme = useTheme()
+    const reached = NAMES.map(name => useMediaQuery(theme.breakpoints.up(name)))
+    return <output id={id}>{NAMES.filter((_, i) => reached[i]).join(' ')}</output>
+  },
+  LibraryMode: function LibraryMode({ id, mode }) {
+    const { setMode } = useColorScheme()
+    return <button id={id} onClick={() => setMode(mode)}>MUI {mode}</button>
+  },
   TextButton: ({ id, children }) => <Button id={id} variant="text">{children}</Button>,
   Card: ({ id, children }) => <Paper id={id} sx={{ p: 2 }}>{children}</Paper>,
   Button: ({ id, variant = 'primary', className, children }) => (

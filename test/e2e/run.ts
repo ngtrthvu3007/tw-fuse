@@ -1,9 +1,9 @@
-// npm run e2e -- <lib> [--next] [playwright args]: generates the fixture for one library, type-checks it (Vite), writes
-// the expected token values for the specs, then runs Playwright: against the Vite dev server, or with --next against a
-// production build of the Next.js fixture (server rendering).
+// npm run e2e -- <lib> [--next] [playwright args]: generates and type-checks the fixture, writes
+// the expected values, then runs Playwright on the Vite dev server, or (--next) on a Next.js build
 import { spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { adapters, type LibraryName } from '../../src/adapters/index.ts'
 import { loadConfig, nodeContext, readProject } from '../../src/cli/index.ts'
 import { hookTokens, parseTailwindTheme, readTokens } from '../../src/core/index.ts'
 
@@ -15,6 +15,9 @@ const e2e = new URL('./', import.meta.url)
 const fixture = fileURLToPath(new URL(next ? 'fixtures/next/' : 'fixtures/vite/', e2e))
 const run = (cmd: string, args: string[], cwd?: string) =>
   spawnSync(cmd, args, { cwd, stdio: 'inherit', env: process.env }).status ?? 1
+// node + the tool's script: spawnSync cannot run npx (npx.cmd) on Windows without a shell
+const tool = (script: string, args: string[]) =>
+  run(process.execPath, [fileURLToPath(new URL(`../../node_modules/${script}`, e2e)), ...args])
 
 const generated = run(
   process.execPath,
@@ -25,11 +28,10 @@ if (generated !== 0) {
   process.exit(generated)
 }
 
-// The project's own tsc over the generated files and the fixture (Register augmentation, provider props);
-// with --next, the production build stands in for it
+// The project's own tsc over the generated files and the fixture; with --next, the build does it
 const prepared = next
-  ? run('npx', ['next', 'build', fixture])
-  : run('npx', ['tsc', '--noEmit', '-p', fixture])
+  ? tool('next/dist/bin/next', ['build', fixture])
+  : tool('typescript/bin/tsc', ['--noEmit', '-p', fixture])
 if (prepared !== 0) {
   process.exit(prepared)
 }
@@ -43,7 +45,14 @@ const { tokens } = readTokens({
 writeFileSync(
   new URL('.expected.json', e2e),
   JSON.stringify(
-    { lib, light: hookTokens(tokens!, 'light'), dark: hookTokens(tokens!, 'dark') },
+    {
+      lib,
+      light: hookTokens(tokens!, 'light'),
+      dark: hookTokens(tokens!, 'dark'),
+      // the library's own: Tailwind's default transition, and breakpoints: 'library'
+      motion: adapters[lib as LibraryName].motion,
+      breakpoints: adapters[lib as LibraryName].breakpoints,
+    },
     null,
     2,
   ),
@@ -51,5 +60,10 @@ writeFileSync(
 
 const playwrightConfig = next ? 'playwright.next.config.ts' : 'playwright.config.ts'
 process.exit(
-  run('npx', ['playwright', 'test', '-c', fileURLToPath(new URL(playwrightConfig, e2e)), ...rest]),
+  tool('@playwright/test/cli.js', [
+    'test',
+    '-c',
+    fileURLToPath(new URL(playwrightConfig, e2e)),
+    ...rest,
+  ]),
 )

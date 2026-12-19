@@ -1,4 +1,4 @@
-import type { Issue, ResolvedTokens } from '../types.ts'
+import type { Issue, Motion, ResolvedTokens } from '../types.ts'
 
 export type Coverage = 'mapped' | 'derived' | 'unsupported'
 
@@ -12,24 +12,17 @@ export interface Adapter<Theme = unknown> {
   types: { imports: string; theme: string; extensions: string }
   runtimeEntry: { default: string; next?: string }
   nextPackages?: Record<string, string>
-  /**
-   * written into tw-fuse.css after the layer statement, so the app's import order cannot put the
-   * library first
-   */
+  /** written into tw-fuse.css after the layer statement, whatever the app's import order */
   css?: { import?: string; bridge: string }
-  /**
-   * extra CSS a server-rendered page needs before hydration (antd: its token variables); build time
-   * only. extensions: the config's extensions for this library, with the provider's precedence
-   */
+  /** CSS a server-rendered page needs before hydration (antd's token variables); build time only */
   ssrCss?(theme: Theme, projectDir: string, extensions?: Record<string, unknown>): Promise<string>
   /** warnings on the finished theme and the config's extensions for this library */
   check?(tokens: ResolvedTokens, extensions: Record<string, unknown> | undefined): Issue[]
   modeAttributes?: string[]
-  /**
-   * its components read Math.random() or the clock while rendering, which Next refuses to prerender
-   * (cacheComponents): the CLI then says how to render them at request time
-   */
+  /** its components read Math.random() or the clock in render, which cacheComponents refuses */
   rendersAtRequest?: boolean
-  /** the library's colour transition, which Tailwind's transition utilities then follow */
-  motion?: { duration: string; easing: string }
+  /** the library's own transition: Tailwind's default one follows it while theme.motion is unset */
+  motion?: Motion
+  /** the library's breakpoints in px, by its own names, for config breakpoints: 'library' */
+  breakpoints?: Record<string, number>
 }

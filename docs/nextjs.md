@@ -54,6 +54,8 @@ export const Providers = ({ children }: { children: React.ReactNode }) => (
 The server still sends complete HTML, but per request instead of prerendered. (With `<Suspense>` alone the build passes
 too, and the server HTML is empty.) Or turn `cacheComponents` off. MUI, Mantine and Chakra need none of this.
 
+Inside this `<Suspense>`, a stored dark mode stays dark at hydration, without a white flash.
+
 ## What the server knows
 
 The server does not know the stored mode, so `useToken()` returns light values until hydration. For markup that differs

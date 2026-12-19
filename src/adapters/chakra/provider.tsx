@@ -15,8 +15,7 @@ import type { ChakraTheme } from './shape.ts'
 export type { ChakraTheme } from './shape.ts'
 export type FuseOptions = SystemConfig
 
-// sub-layers of `chakra`: its own `base` would collide with Tailwind's and the rest would land
-// after `utilities`
+// Chakra's own `base` would collide with Tailwind's, and the rest would land after `utilities`
 const LAYERS = {
   reset: 'chakra.reset',
   base: 'chakra.base',
@@ -38,9 +37,11 @@ export function FuseProvider({ theme, extensions, tokens, options, children }: F
     const ours = defineConfig({
       preflight: false,
       layers: LAYERS,
-      // Chakra has no global primary: primary is the default palette; the page background follows
-      // the token
-      globalCss: { html: { colorPalette: 'primary', bg: 'var(--fuse-background)' } },
+      // Chakra has no global primary: primary is the default palette
+      globalCss: {
+        html: { colorPalette: 'primary', bg: 'var(--fuse-background)' },
+        ...theme.globalCss,
+      },
       theme: { tokens: theme.tokens, semanticTokens: theme.semanticTokens },
     })
     // how components look: under the user's own recipes

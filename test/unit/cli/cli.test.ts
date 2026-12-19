@@ -5,12 +5,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { generate, watch, type Io } from '../../../src/cli/index.ts'
-import { runInstall } from '../../../src/cli/generate.ts'
 import { fakeAdapter } from '../../helpers/fake-adapter.ts'
 import { ALL_LIBRARIES, fakeContext, type FakeOptions } from '../../helpers/fake-context.ts'
 
 const dtcg = readFileSync(new URL('../../fixtures/design.dtcg.json', import.meta.url), 'utf8')
-// antd's SSR variables load the real antd: the project sits at the package root, where antd is a dev dependency
+// antd's SSR CSS needs the real antd: the project sits at the repo root, where it is installed
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url)).replace(/\/$/, '')
 
 // every library installed unless a test says otherwise: generate exits 1 while one is missing
@@ -36,6 +35,7 @@ function session(p: Project, over: Partial<Io> = {}, answers: string[] = []) {
       logs.push(line)
     },
     ask: async () => answers.shift() ?? '',
+    select: async () => null,
     run: async command => {
       runs.push(command)
       return 0
@@ -85,14 +85,52 @@ test('all errors are reported together and nothing is written', async () => {
   assert.equal(out(p, 'theme.ts'), undefined)
 })
 
-test('generate reports the picked steps, the coverage and unused extensions', async () => {
-  const p = project({ config: { library: 'antd', extensions: { mui: {} } } })
+test('generate reports the picked steps and the coverage', async () => {
+  const p = project({ config: { library: 'antd' } })
   const r = session(p)
   await generate(p.dir, r.ctx)
-  assert.match(r.text(), /primary blue-600 \+ white/)
-  assert.match(r.text(), /primary blue-400 \+ blue-950/)
+  assert.match(r.text(), /primary {5}blue {5}blue-600 \+ white {2}blue-400 \+ blue-950/)
+  assert.match(r.text(), /muted text {2}stone {4}stone-600 {9}stone-400/)
   assert.match(r.text(), /Coverage for antd/)
-  assert.match(r.text(), /extensions\.mui/)
+  assert.match(
+    r.text(),
+    /Tailwind only {2}z\.sticky, .*spacing, breakpoints \(antd's components keep their own\)/,
+  )
+  assert.match(r.text(), /mapped .*, motion\n/)
+})
+
+test("breakpoints: 'library' writes the library's in place of Tailwind's, and says so", async () => {
+  const p = project({ config: { library: 'mantine', breakpoints: 'library' } })
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0, r.text())
+  assert.match(
+    out(p, 'tw-fuse.css')!,
+    /--breakpoint-\*: initial;\n {2}--breakpoint-xs: 36rem;\n {2}--breakpoint-sm: 48rem;/,
+  )
+  assert.match(r.text(), /note: breakpoints: mantine's replace Tailwind's: xs 576px, sm 768px, /)
+  assert.match(r.text(), /mapped .*, motion, breakpoints\n/)
+  const off = project({ config: { library: 'mantine' } })
+  await generate(off.dir, session(off).ctx)
+  assert.doesNotMatch(out(off, 'tw-fuse.css')!, /--breakpoint/)
+})
+
+test("another library's extensions key stops generate with what to do, for every switch", async () => {
+  const libraries = ['antd', 'mui', 'mantine', 'chakra']
+  for (const library of libraries) {
+    for (const other of libraries.filter(name => name !== library)) {
+      const p = project({ config: { library, extensions: { [other]: {} } } })
+      const r = session(p)
+      assert.equal(await generate(p.dir, r.ctx), 1, `${other} → ${library}`)
+      assert.match(
+        r.text(),
+        new RegExp(
+          `extensions\\.${other} +not read with library '${library}': move what still applies ` +
+            `into extensions\\.${library} \\(${library}'s \\w+\\), then delete extensions\\.${other}`,
+        ),
+      )
+      assert.equal(out(p, 'theme.ts'), undefined)
+    }
+  }
 })
 
 test('no header means no uninstall', async () => {
@@ -116,7 +154,7 @@ test('a library switch removes the old packages and installs the new ones, once 
   assert.equal(await generate(p.dir, r.ctx), 0)
   assert.deepEqual(r.runs, [
     'npm uninstall antd @ant-design/cssinjs',
-    'npm install @mui/material@^9 @emotion/react@^11 @emotion/styled@^11',
+    'npm install @mui/material@^9.1 @emotion/react@^11 @emotion/styled@^11',
   ])
 })
 
@@ -237,13 +275,6 @@ test("with ssr 'next', the missing-library command also names the Next.js compan
   assert.equal(await generate(p.dir, r.ctx), 1)
   assert.match(r.text(), /@mui\/material-nextjs@\^9/)
   assert.match(r.text(), /@emotion\/cache@\^11/)
-})
-
-test('a library outside the supported range is warned about', async () => {
-  const p = project({ config: { library: 'antd' }, packages: { ...installed, antd: '5.21.0' } })
-  const r = session(p)
-  assert.equal(await generate(p.dir, r.ctx), 0)
-  assert.match(r.text(), /antd 5\.21\.0 .*\^6/)
 })
 
 test('malformed input is reported as errors, not thrown', async () => {
@@ -412,7 +443,10 @@ test('a switch to a library that cannot be prerendered names the cacheComponents
 test('a prebuild that fails because the library is missing prints the command that installs it', async () => {
   const { p, r, ctx, packages } = switchToPrebuilt({ install: false })
   assert.equal(await generate(p.dir, ctx), 1)
-  assert.ok(r.text().includes(`! ${packages.join(', ')} not installed:`), r.text())
+  for (const name of packages) {
+    assert.ok(r.text().includes(`✖ ${name} not installed`), r.text())
+  }
+  assert.match(r.text(), /Next steps\n(.*\n)* {2}\d\. npm install fifth-ui@\^1/)
 })
 
 test('the summary shows an overridden neutral that is not a gray step as its hex', async () => {
@@ -420,14 +454,7 @@ test('the summary shows an overridden neutral that is not a gray step as its hex
   const p = project({ config: { library: 'antd', theme } })
   const r = session(p)
   assert.equal(await generate(p.dir, r.ctx), 0)
-  assert.match(r.text(), /light .*muted text gray-#123456/)
-})
-
-test('runInstall with nothing to install prints nothing', async () => {
-  const p = project()
-  const r = session(p, { install: true, yes: true })
-  assert.equal(await runInstall(r.ctx.io, 'Packages:', []), 0)
-  assert.equal(r.text(), '')
+  assert.match(r.text(), /muted text +stone +#123456 +stone-400/)
 })
 
 test('a library layer above utilities is noted in the summary', async () => {
@@ -487,8 +514,11 @@ test('unknown keys in the config and the theme are warnings with the closest nam
   const p = project({ config: { library: 'antd', layerz: [], theme: { primry: 'indigo' } } })
   const r = session(p)
   assert.equal(await generate(p.dir, r.ctx), 0)
-  assert.match(r.text(), /! layerz +unknown key, ignored \(did you mean 'layers'\?\)/)
-  assert.match(r.text(), /! theme\.primry +unknown key, ignored \(did you mean 'primary'\?\)/)
+  assert.match(
+    r.text(),
+    /! tw-fuse\.config\.ts {2}layerz: unknown key, ignored \(did you mean 'layers'\?\)/,
+  )
+  assert.match(r.text(), /! tw-fuse\.config\.ts {2}theme\.primry: unknown key, ignored/)
 })
 
 test("a theme file's issues are named as the file writes them", async () => {
@@ -511,7 +541,7 @@ test('an override below WCAG replaces the WCAG line with the failing pairs', asy
   const r = session(p)
   assert.equal(await generate(p.dir, r.ctx), 0)
   assert.doesNotMatch(r.text(), /WCAG +text ≥ 4\.5:1/)
-  assert.match(r.text(), /light foreground #eeeeee on background #f9fafb: 1\.\d+:1 < 4\.5:1/)
+  assert.match(r.text(), /light foreground #eeeeee on background #fafaf9: 1\.\d+:1 < 4\.5:1/)
 })
 
 test("an own palette's fill that is not its 500 is noted with the override that forces it", async () => {
@@ -551,8 +581,11 @@ test('extensions on a token tw-fuse sets are a warning; a hand edit is reported 
   )
   const r = session(p)
   assert.equal(await generate(p.dir, r.ctx), 0)
-  assert.match(r.text(), /! extensions\.antd\.token\.colorBorder +tw-fuse sets it/)
-  assert.match(r.text(), /! tw-fuse\/tw-fuse\.css was edited by hand: replaced/)
+  assert.match(
+    r.text(),
+    /! tw-fuse\.config\.ts {2}extensions\.antd\.token\.colorBorder: tw-fuse sets it/,
+  )
+  assert.match(r.text(), /! tw-fuse\/tw-fuse\.css {2}edited by hand, replaced/)
   assert.doesNotMatch(r.text(), /theme\.ts was edited/)
 })
 
@@ -587,6 +620,135 @@ test('the summary names the step or the colour an override sets', async () => {
     await generate(p.dir, r.ctx)
     return r.text()
   }
-  assert.match(await summary('blue.800'), /light {2}primary blue-800 \+/)
-  assert.match(await summary('#123456'), /light {2}primary #123456 \+/)
+  assert.match(await summary('blue.800'), /primary +blue +blue-800 \+/)
+  assert.match(await summary('#123456'), /primary +blue +#123456 \+/)
+})
+
+// the section headings in order: every line that is not indented
+const headings = (text: string) => text.split('\n').filter(line => /^\S/.test(line))
+const after = (text: string, heading: string) => text.split(`\n${heading}\n`)[1]
+
+test('output: a first generate ends with the two steps init would have done', async () => {
+  const p = project({ config: { library: 'antd' } })
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.deepEqual(headings(r.text()), [
+    'Packages',
+    'Theme',
+    'Layers',
+    'Coverage for antd',
+    'Files',
+    'Next steps',
+  ])
+  assert.equal(
+    after(r.text(), 'Next steps'),
+    [
+      '  1. In your CSS entry, replace @import "tailwindcss"; with @import "<path to>/tw-fuse/tw-fuse.css";',
+      '  2. Wrap your app root once:',
+      "       import { FuseProvider } from '<path to>/tw-fuse/provider'",
+      '       <FuseProvider><App /></FuseProvider>',
+    ].join('\n'),
+  )
+})
+
+test('output: a generate with nothing left says so; warnings come one per line, with file and line', async () => {
+  const p = project({ config: { library: 'antd' } })
+  await generate(p.dir, session(p).ctx)
+  const clean = session(p)
+  assert.equal(await generate(p.dir, clean.ctx), 0)
+  assert.equal(after(clean.text(), 'Next steps'), '  Nothing to do.')
+  assert.ok(!headings(clean.text()).includes('Warnings'))
+
+  p.setConfig({ library: 'antd', layerz: [], theme: { primry: 'indigo' } })
+  p.files.set(
+    join(p.dir, 'tw-fuse.config.ts'),
+    "export default {\n  layerz: [],\n  theme: { primry: 'indigo' },\n}\n",
+  )
+  const warned = session(p)
+  await generate(p.dir, warned.ctx)
+  assert.equal(
+    after(warned.text(), 'Warnings').split('\n\n')[0],
+    [
+      "  ! tw-fuse.config.ts:2  layerz: unknown key, ignored (did you mean 'layers'?)",
+      "  ! tw-fuse.config.ts:3  theme.primry: unknown key, ignored (did you mean 'primary'?)",
+    ].join('\n'),
+  )
+})
+
+test('output: a library switch comes first, with the packages out and in, then its steps', async () => {
+  const p = project({ deps: withAntd, config: { library: 'antd' } })
+  await generate(p.dir, session(p).ctx)
+  p.setConfig({ library: 'mui' })
+  const r = session(p, { install: true, isTTY: false })
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.equal(headings(r.text())[0], 'Library switch: antd → mui')
+  assert.equal(
+    after(r.text(), 'Library switch: antd → mui').split('\n\n')[0],
+    [
+      '  remove  antd, @ant-design/cssinjs',
+      '  add     @mui/material, @emotion/react, @emotion/styled',
+      '  npm uninstall antd @ant-design/cssinjs',
+      '  npm install @mui/material@^9.1 @emotion/react@^11 @emotion/styled@^11',
+    ].join('\n'),
+  )
+  assert.equal(
+    after(r.text(), 'Next steps'),
+    [
+      '  1. npm uninstall antd @ant-design/cssinjs',
+      '  2. npm install @mui/material@^9.1 @emotion/react@^11 @emotion/styled@^11',
+    ].join('\n'),
+  )
+})
+
+test('a palette made from a hex is named after the hex, not the role', async () => {
+  const p = project({ config: { library: 'antd', theme: { primary: '#32a885' } } })
+  const r = session(p)
+  await generate(p.dir, r.ctx)
+  assert.match(r.text(), /primary {5}your colour #32a885 {2}step \d+ \+ white/)
+  assert.doesNotMatch(r.text(), /primary primary|primary-\d/)
+})
+
+test('a spacing change is noted: it rescales the Tailwind utilities, and all libraries but MUI ignore it', async () => {
+  const note = 'spacing 5px rescales every Tailwind utility (p-*, w-*, max-w-*, leading-*)'
+  for (const library of ['antd', 'mui', 'mantine', 'chakra']) {
+    const p = project({ config: { library, theme: { spacing: 5 } } })
+    const r = session(p)
+    await generate(p.dir, r.ctx)
+    const ignored = library === 'mui' ? '' : `; ${library} ignores it`
+    assert.ok(r.text().includes(`note: ${note}${ignored}\n`), library)
+  }
+  const plain = project({ config: { library: 'antd' } })
+  const r = session(plain)
+  await generate(plain.dir, r.ctx)
+  assert.doesNotMatch(r.text(), /rescales/)
+})
+
+test('a package outside its range is a warning with the command that fixes it', async () => {
+  const p = project({ config: { library: 'antd' }, packages: { ...installed, antd: '5.21.0' } })
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.match(r.text(), /! antd 5\.21\.0, outside \^6/)
+  assert.match(r.text(), /! package\.json {2}antd 5\.21\.0 is outside \^6: npm install antd@\^6/)
+})
+
+test("a token file's warning names the file, not the config", async () => {
+  const file = JSON.parse(dtcg)
+  file.colr = {}
+  const p = project({ config: { library: 'antd', theme: 'design.json' } })
+  p.files.set(join(p.dir, 'design.json'), JSON.stringify(file))
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.match(r.text(), /\n {2}! design\.json: colr: unknown key/)
+})
+
+test('--check keeps its own output: warnings as before, then whether the files match', async () => {
+  const p = project({ config: { library: 'antd', layerz: [] } })
+  await generate(p.dir, session(p).ctx)
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx, { check: true }), 0)
+  assert.equal(
+    r.text(),
+    "! layerz                       unknown key, ignored (did you mean 'layers'?)\n" +
+      '✔ the generated files match the config',
+  )
 })

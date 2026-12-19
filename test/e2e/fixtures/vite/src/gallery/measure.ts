@@ -147,12 +147,19 @@ const around = (control: Element): Element[] => {
   return [...new Set([control, ...control.querySelectorAll('*'), ...(label?.querySelectorAll('*') ?? []), ...parents.filter(parent => parent && !parent.matches('[data-gallery], main')), ...(control.parentElement?.children ?? [])])].filter(box => box !== null && box !== undefined) as Element[]
 }
 const atRest = new Map<Element, string[]>()
+// an overlay page: its popup sits in a portal, outside the gallery
+const overlay = () => new URLSearchParams(location.search).get('only')
+const scope = () => (overlay() ? 'body' : '[data-gallery]')
 export function rememberRest() {
-  for (const box of document.querySelectorAll('[data-gallery] *')) atRest.set(box, drawn(box))
+  // an overlay can open with focus inside: start from no focus
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  for (const box of document.querySelectorAll(`${scope()} *`)) atRest.set(box, drawn(box))
 }
 export function focusProblem(): string | null {
   const control = document.activeElement
-  if (!control?.closest('[data-gallery]')) return null
+  if (!control || control === document.body || !control.closest(scope())) return null
+  // a focus trap with nothing to focus takes its own box: not a control
+  if (control.matches('[role=dialog], [role=alertdialog], [tabindex="-1"]:not([role])')) return null
   const told = around(control).flatMap(box => {
     const rest = atRest.get(box) ?? []
     const under = ground(box.parentElement)
@@ -160,6 +167,34 @@ export function focusProblem(): string | null {
   })
   const best = Math.max(1, ...told)
   const text = control.getAttribute('aria-label') ?? control.getAttribute('placeholder') ?? control.textContent ?? ''
-  const name = `${partOf(control, '')}: ${control.getAttribute('role') ?? control.tagName.toLowerCase()} "${text.trim().slice(0, 20)}" ${String(control.className).split(' ').filter(part => /[A-Za-z]{4}/.test(part)).slice(-2).join('.')}`
+  const name = `${partOf(control, overlay() ?? '')}: ${control.getAttribute('role') ?? control.tagName.toLowerCase()} "${text.trim().slice(0, 20)}" ${String(control.className).split(' ').filter(part => /[A-Za-z]{4}/.test(part)).slice(-2).join('.')}`
   return best < MIN_OUTLINE ? `${name} shows focus at ${best.toFixed(2)}` : null
+}
+
+// On an overlay page, every frame of an animation from the first one: its text reads no worse than at rest (the fade
+// aside), so a popup that zooms or slides in shows no other colours on its way
+const worst = new Map<Element, number>()
+let frames = 0
+let recording = Boolean(overlay())
+const ownText = (node: Element) => [...node.childNodes].some(child => child.nodeType === Node.TEXT_NODE && child.textContent?.trim())
+const readability = (node: Element) => ratio(over(parse(getComputedStyle(node).color), ground(node)), ground(node))
+function record() {
+  if (!recording) return
+  for (const animation of document.getAnimations()) {
+    const target = (animation.effect as KeyframeEffect | null)?.target
+    const texts = target ? [target, ...target.querySelectorAll('*')].filter(ownText) : []
+    if (animation.playState !== 'running' || !texts.length) continue
+    frames++
+    for (const node of texts) worst.set(node, Math.min(worst.get(node) ?? Infinity, readability(node)))
+  }
+  requestAnimationFrame(record)
+}
+requestAnimationFrame(record)
+export function openingProblems(): { frames: number; problems: string[] } {
+  recording = false
+  const problems = [...worst].flatMap(([node, told]) => {
+    const worse = node.isConnected && !node.closest(OFF) && told < 4.5 && told < readability(node) - 0.01
+    return worse ? [`${partOf(node, overlay() ?? '')}: "${node.textContent?.trim().slice(0, 24)}" is ${told.toFixed(2)} while opening`] : []
+  })
+  return { frames, problems: [...new Set(problems)] }
 }

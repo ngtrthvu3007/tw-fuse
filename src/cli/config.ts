@@ -5,8 +5,20 @@ import type { Config } from '../config.ts'
 import type { Issue } from '../types.ts'
 
 export const CONFIG_FILE = 'tw-fuse.config.ts'
-const CONFIG_KEYS = ['library', 'theme', 'extensions', 'layers', 'outDir', 'ssr', 'defaultMode']
-const MODES = ['system', 'light', 'dark']
+const CONFIG_KEYS = [
+  'library',
+  'theme',
+  'extensions',
+  'layers',
+  'outDir',
+  'ssr',
+  'defaultMode',
+  'breakpoints',
+]
+const CHOICES: Record<string, string[]> = {
+  defaultMode: ['system', 'light', 'dark'],
+  breakpoints: ['tailwind', 'library'],
+}
 
 type Loaded = { config?: Config; issues: Issue[] }
 
@@ -24,20 +36,20 @@ function checkShape(config: unknown, libraries: string[]): Loaded | null {
     return failure('tokens', "tokens was removed: put the path in theme: './x.json'")
   }
 
-  const { library, defaultMode } = config as Partial<Config>
-  if (!libraries.includes(library as string)) {
-    const got = JSON.stringify(library)
-    return failure('library', `expected one of ${libraries.join(', ')}; got ${got}`)
-  }
+  const choices: Record<string, string[]> = { library: libraries, ...CHOICES }
+  const given = config as Record<string, unknown>
+  const wrong = Object.keys(choices).find(
+    key =>
+      (key === 'library' || given[key] !== undefined) &&
+      !choices[key].includes(given[key] as string),
+  )
 
-  if (defaultMode !== undefined && !MODES.includes(defaultMode)) {
-    return failure(
-      'defaultMode',
-      `expected one of ${MODES.join(', ')}; got ${JSON.stringify(defaultMode)}`,
-    )
-  }
-
-  return null
+  return wrong
+    ? failure(
+        wrong,
+        `expected one of ${choices[wrong].join(', ')}; got ${JSON.stringify(given[wrong])}`,
+      )
+    : null
 }
 
 function configWarnings(config: object): Issue[] {

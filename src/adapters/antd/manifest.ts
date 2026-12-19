@@ -2,12 +2,13 @@ import type { Adapter } from '../contract.ts'
 import { antdSsrCss } from './ssr.ts'
 import { checkAntdExtensions, translateAntd } from './translate.ts'
 
-// antd draws the ring with colorPrimaryBorder, which is also the ground of a pressed button: the
-// button's own token is a tint, and the ring is put back here
-// by antd's variant class, since prefixCls can rename .ant-btn; repeated for its specificity
+// antd rings a button in colorPrimaryBorder, the ground of a pressed button: the ring is put back here,
+// by the variant class (prefixCls can rename .ant-btn), repeated for specificity
 const BEATS_ANTD = 4
 const BRIDGE_CSS = `@layer antd {
   ${"[class*='-btn-variant-']".repeat(BEATS_ANTD)}:focus-visible { outline-color: var(--fuse-ring); }
+  /* a primary tour is filled with the ring's own colour */
+  [class*='-tour-primary'] ${'[class]'.repeat(BEATS_ANTD)}:focus-visible { outline-color: var(--fuse-primary-foreground); }
 }
 `
 
@@ -34,6 +35,7 @@ export const antdAdapter: Adapter<ReturnType<typeof translateAntd>> = {
     'z.modal': 'mapped',
     'z.popover': 'derived',
     'z.tooltip': 'derived',
+    motion: 'mapped',
     'z.sticky': 'unsupported',
     'z.toast': 'unsupported',
     'focus.offset': 'unsupported',
@@ -51,5 +53,8 @@ export const antdAdapter: Adapter<ReturnType<typeof translateAntd>> = {
   css: { bridge: BRIDGE_CSS },
   ssrCss: antdSsrCss,
   check: checkAntdExtensions,
-  motion: { duration: '200ms', easing: 'cubic-bezier(0.645, 0.045, 0.355, 1)' },
+  // motionDurationMid, motionEaseInOut
+  motion: { duration: 200, easing: 'cubic-bezier(0.645, 0.045, 0.355, 1)' },
+  // xs is below sm, not a width of its own
+  breakpoints: { sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1600, xxxl: 1920 },
 }

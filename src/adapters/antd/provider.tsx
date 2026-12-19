@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { StyleProvider } from '@ant-design/cssinjs'
 import {
   ConfigProvider,
@@ -18,6 +18,19 @@ const DERIVED = {
   map: antdTheme.defaultAlgorithm(antdTheme.defaultSeed),
 }
 
+// antd has no switch of its own for the OS setting; jsdom has no matchMedia
+const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+const watchReducedMotion = (onChange: () => void) => {
+  reducedMotion()?.addEventListener('change', onChange)
+  return () => reducedMotion()?.removeEventListener('change', onChange)
+}
+const useReducedMotion = () =>
+  useSyncExternalStore(
+    watchReducedMotion,
+    () => reducedMotion()?.matches ?? false,
+    () => false,
+  )
+
 export type FuseOptions = Omit<ConfigProviderProps, 'theme' | 'children'> & {
   algorithm?: MappingAlgorithm[]
 }
@@ -35,17 +48,19 @@ export type FuseProviderProps = {
 export function AntdTheme({ theme, extensions, tokens, options, children }: FuseProviderProps) {
   // the resolved mode only: switching light ↔ system with the same colours re-renders nothing
   const resolvedMode = useResolvedMode()
+  const reduced = useReducedMotion()
   const { algorithm: extra, ...configProps } = options ?? {}
   // antd compares the theme by reference: a new object would re-render every component
-  const config = useMemo(
-    () =>
-      antdThemeConfig(theme[resolvedMode], extensions, {
-        base: resolvedMode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-        extra,
-        ...DERIVED,
-      }),
-    [theme, extensions, resolvedMode, extra],
-  )
+  const config = useMemo(() => {
+    const ours = theme[resolvedMode]
+    // under the user's extensions.token.motion
+    const token = reduced ? { ...ours.token, motion: false } : ours.token
+    return antdThemeConfig({ ...ours, token }, extensions, {
+      base: resolvedMode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+      extra,
+      ...DERIVED,
+    })
+  }, [theme, extensions, resolvedMode, extra, reduced])
 
   return (
     <ConfigProvider {...configProps} theme={config}>

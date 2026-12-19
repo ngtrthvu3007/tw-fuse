@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { STORAGE_KEY } from './probe'
+import { LIB, STORAGE_KEY } from './probe'
 
 declare global {
   interface Window {
@@ -78,4 +78,30 @@ test('mode survives a throwing localStorage', async ({ page }) => {
   await page.click('#toggle')
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
   expect(errors).toEqual([])
+})
+
+test("MUI's own setMode is tw-fuse's: stored, shown, kept on a reload", async ({ page }) => {
+  test.skip(LIB !== 'mui', 'the only library with a mode setter of its own')
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(String(error)))
+  const html = page.locator('html')
+  const stored = () => page.evaluate(key => localStorage.getItem(key), STORAGE_KEY)
+  await page.goto('/')
+  await expect(html).toHaveAttribute('data-mode', 'light')
+  await page.click('#library-dark')
+  await expect(page.locator('#mode')).toHaveText('dark')
+  await expect(html).toHaveAttribute('data-mode', 'dark')
+  expect(await stored()).toBe('dark')
+  await page.reload()
+  await expect(html).toHaveAttribute('data-mode', 'dark')
+  await expect(page.locator('#mode')).toHaveText('dark')
+  await page.click('#library-system')
+  await expect(page.locator('#mode')).toHaveText('system')
+  await expect(html).toHaveAttribute('data-mode', 'light')
+  expect(await stored()).toBe('system')
+  // and back: tw-fuse's own toggle still drives MUI
+  await page.click('#toggle')
+  await expect(html).toHaveAttribute('data-mode', 'dark')
+  await expect(page.locator('#mode')).toHaveText('dark')
+  expect(errors, 'no update loop').toEqual([])
 })

@@ -1,6 +1,5 @@
 'use client'
-// Emotion's server <style> tags in <body> are moved by its client cache before hydration (React
-// #418): collect them in <head>
+// Emotion's client cache moves its server <style> tags out of <body> before hydration (React #418)
 import createCache from '@emotion/cache'
 import { CacheProvider } from '@emotion/react'
 import { useServerInsertedHTML } from 'next/navigation'

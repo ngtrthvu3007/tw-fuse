@@ -230,3 +230,38 @@ test("a role's own palette stays its own when another colour points at it", () =
   assert.equal(theme.danger, 'danger')
   assert.deepEqual(theme.colors, { info: 'primary' })
 })
+
+test('motion: a duration token in ms or s, and a cubicBezier token', () => {
+  assert.deepEqual(readDtcg(doc).theme.motion, {
+    duration: 300,
+    easing: 'cubic-bezier(0.2, 0, 0, 1)',
+  })
+  const { theme, issues } = readDtcg({
+    motion: { duration: { $value: '150ms' }, easing: { $value: [0.4, 0, 0.2, 1] } },
+  })
+  assert.deepEqual(issues, [])
+  assert.deepEqual(theme.motion, { duration: 150, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' })
+  // only the tokens given
+  assert.deepEqual(readDtcg({ motion: { duration: { $value: '1s' } } }).theme.motion, {
+    duration: 1000,
+  })
+})
+
+test('motion: a bad duration or curve is an error at its path; an unknown token a warning', () => {
+  const { theme, issues } = readDtcg({
+    motion: {
+      duration: { $value: { value: 2, unit: 'min' } },
+      easing: { $value: 'ease-in' },
+      speed: { $value: 1 },
+    },
+  })
+  assert.deepEqual(theme.motion, {})
+  assert.deepEqual(
+    issues.map(issue => `${issue.level} ${issue.path}: ${issue.message}`),
+    [
+      'warning motion.speed: unknown key, ignored',
+      'error motion.duration: expected a duration in ms or s',
+      'error motion.easing: expected a cubicBezier: four numbers',
+    ],
+  )
+})

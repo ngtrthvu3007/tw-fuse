@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.4.0 beta (unreleased)
+
+The first version on npm: `npm i -D tw-fuse@beta`. Run `npx tw-fuse generate` after updating.
+
+### Changed: look at these in your app
+
+- The default `gray` is `stone`: Tailwind's `gray` leans navy in dark mode. `gray: 'gray'` keeps the old one.
+- Bare `rounded` follows `radius`, like `rounded-md`. It was Tailwind's 4px.
+- Under `prefers-reduced-motion`, Tailwind's default transition and the libraries' transition components stop.
+- Mantine: Tailwind's default transition runs at Mantine's 250ms `ease`. It stayed at Tailwind's 150ms, although 0.2.0
+  said it followed every library.
+- antd: Progress, the processing Tag and Badge follow `primary`, also with an `info` colour. Alert, message and
+  notification keep `info`.
+- antd: buttons are flat. `extensions.antd.components.Button` brings the shadow back.
+- Mantine: Badge, Chip and ThemeIcon default to `variant: 'filled'`.
+- `extensions` takes only the key of the library in use. Another library's key is a type error in `tw-fuse.config.ts`,
+  and `generate` refuses it instead of writing files that fail `tsc`.
+- MUI 9.1 or later.
+
+### Added
+
+- `theme.motion: { duration, easing }`: one speed for Tailwind's transitions and the library's. Token files take a
+  `motion` group.
+- `breakpoints: 'library'`: Tailwind's `sm:`, `md:` … switch at the library's widths, under its names.
+- `init` picks the library, the CSS entry and the primary colour with the arrow keys. The primary can be your own hex;
+  `--primary` takes one too.
+- `generate` and `init` print sections, a table of the colours picked for light and dark, one warning per line with its
+  file and line, and numbered next steps.
+
+### Fixed
+
+- Mantine: a checked Chip was unreadable in dark mode (2.97:1, now 5.24:1). So were Badge and ThemeIcon without a
+  variant, and the option reached with the arrow keys in Select-type inputs and Cascader.
+- MUI: `useColorScheme().setMode` changed the page but not tw-fuse's stored mode, so a reload undid it.
+- Next.js with antd and `cacheComponents`: a stored dark mode could flash white during hydration.
+- `generate` named a palette made from a hex "primary primary"; it now says "your colour #…".
+- Mantine: `Progress.Label` was hard to read on a fill in dark mode. It is now black or white, whichever the fill needs.
+- Chakra: toasts and their buttons show keyboard focus, and so does the item reached with the arrow keys in a Menu or a
+  Select.
+- antd: keyboard focus shows inside a primary Tour.
+
 ## 0.3.0 beta (2026-12-17)
 
 Run `npx tw-fuse generate` after updating. Nearly every component of the four libraries is now checked in light and

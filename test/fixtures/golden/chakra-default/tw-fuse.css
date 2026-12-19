@@ -16,14 +16,16 @@
     --fuse-focus-width: 2px;
     --fuse-focus-offset: 2px;
     --fuse-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --fuse-background: #f9fafb;
-    --fuse-foreground: #101828;
+    --fuse-duration: 200ms;
+    --fuse-easing: ease;
+    --fuse-background: #fafaf9;
+    --fuse-foreground: #1c1917;
     --fuse-surface: #ffffff;
-    --fuse-muted: #f3f4f6;
-    --fuse-muted-foreground: #4a5565;
-    --fuse-border: #e5e7eb;
-    --fuse-input: #6a7282;
-    --fuse-disabled-foreground: #99a1af;
+    --fuse-muted: #f5f5f4;
+    --fuse-muted-foreground: #57534d;
+    --fuse-border: #e7e5e4;
+    --fuse-input: #79716b;
+    --fuse-disabled-foreground: #a6a09b;
     --fuse-ring: #155dfc;
     --fuse-primary: #155dfc;
     --fuse-primary-foreground: #ffffff;
@@ -37,14 +39,14 @@
     --fuse-danger-subtle: #fef2f2;
   }
   :root[data-mode=dark] {
-    --fuse-background: #030712;
-    --fuse-foreground: #f9fafb;
-    --fuse-surface: #101828;
-    --fuse-muted: #1e2939;
-    --fuse-muted-foreground: #99a1af;
-    --fuse-border: #1e2939;
-    --fuse-input: #6a7282;
-    --fuse-disabled-foreground: #4a5565;
+    --fuse-background: #0c0a09;
+    --fuse-foreground: #fafaf9;
+    --fuse-surface: #1c1917;
+    --fuse-muted: #292524;
+    --fuse-muted-foreground: #a6a09b;
+    --fuse-border: #292524;
+    --fuse-input: #79716b;
+    --fuse-disabled-foreground: #57534d;
     --fuse-ring: #51a2ff;
     --fuse-primary: #51a2ff;
     --fuse-primary-foreground: #162456;
@@ -59,6 +61,9 @@
   }
   *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: var(--fuse-border); }
   body { background: var(--fuse-background); color: var(--fuse-foreground); font-family: var(--fuse-font-sans); }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --fuse-duration: 0s; }
+  }
 }
 
 /* Utilities: bg-background, text-foreground, bg-muted, text-muted-foreground, border-border, border-input, ring-ring,
@@ -86,11 +91,26 @@
   --radius-sm: var(--fuse-radius-sm);
   --radius-md: var(--fuse-radius-md);
   --radius-lg: var(--fuse-radius-lg);
+  --radius: var(--fuse-radius-md);
   --spacing: 0.25rem;
   --font-sans: var(--fuse-font-sans);
-  --default-transition-duration: 200ms;
-  --default-transition-timing-function: ease;
+  --default-transition-duration: var(--fuse-duration);
+  --default-transition-timing-function: var(--fuse-easing);
 }
 
 @custom-variant dark (&:where(:root[data-mode=dark], :root[data-mode=dark] *));
-/* tw-fuse 24bd0ec247af */
+
+@layer chakra {
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --chakra-durations-fastest: 0s;
+      --chakra-durations-faster: 0s;
+      --chakra-durations-fast: 0s;
+      --chakra-durations-moderate: 0s;
+      --chakra-durations-slow: 0s;
+      --chakra-durations-slower: 0s;
+      --chakra-durations-slowest: 0s;
+    }
+  }
+}
+/* tw-fuse 1b7e00219e81 */
