@@ -9,6 +9,8 @@ permissions:
   contents: read
   # npm trusted publishing: the OIDC token replaces an npm token
   id-token: write
+  # GitHub Packages copy, so it shows under the repo's Packages
+  packages: write
 
 jobs:
   publish:
@@ -26,3 +28,10 @@ jobs:
       - run: npm run size
       # prepack builds dist/
       - run: npm publish --provenance
+      # GitHub Packages needs the owner scope; dist/ is already built above
+      - run: |
+          npm pkg set name=@ngtrthvu3007/tw-fuse
+          npm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
+          npm publish --registry https://npm.pkg.github.com --ignore-scripts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
