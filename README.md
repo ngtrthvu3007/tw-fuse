@@ -1,9 +1,21 @@
-# tw-fuse
+<p align="center">
+  <img src="docs/logo.svg" width="88" height="88" alt="" />
+</p>
 
-One theme for Tailwind CSS v4 and your component library: antd, MUI, Mantine or Chakra UI.
+<h1 align="center">tw-fuse</h1>
 
-Name a few colours. tw-fuse picks readable steps for light and dark, then generates the CSS and the provider that give
-Tailwind's classes and the library's components the same look.
+<p align="center">
+  One theme for Tailwind CSS v4 and your component library: antd, MUI, Mantine or Chakra UI.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/tw-fuse"><img src="https://img.shields.io/npm/v/tw-fuse" alt="npm version" /></a>
+  <a href="https://github.com/ngtrthvu3007/tw-fuse/actions/workflows/ci.yml"><img src="https://github.com/ngtrthvu3007/tw-fuse/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/tw-fuse" alt="MIT licence" /></a>
+</p>
+
+Tailwind and a component library each keep their own theme. Change the brand colour and you change it twice; turn on
+dark mode and they disagree; their stylesheets fight over which rule wins. tw-fuse writes both from one config:
 
 ```tsx
 <Button type="primary">Save</Button> // antd, in your colour
@@ -11,41 +23,41 @@ Tailwind's classes and the library's components the same look.
 <Button className="rounded-full px-8">Save</Button> // utilities win, without !
 ```
 
-- One config for colours, radius, font and dark mode
-- Text at 4.5:1 and control outlines at 3:1, in light and dark
-- No flash in dark mode, with server rendering too
-- The same hooks and class names whatever the library
+- **One config** for colours, radius, font, motion and dark mode.
+- **Readable by default:** text at 4.5:1 and control outlines at 3:1, in light and dark. `generate` says when your own
+  colour had to move a step to get there.
+- **No flash in dark mode**, with server rendering too.
+- **The same class names and hooks** whatever the library, so switching library keeps your theme and your Tailwind code.
 
-> Nearly every component of the four libraries is checked, but no large production app has used it yet.
-> Read the [changelog](CHANGELOG.md) before you update.
+## Quick start
 
-## Install
-
-Needs Node 22.18 or later, React 19, Tailwind v4 already set up, and one of antd 6, MUI 9.1, Mantine 9 or Chakra UI 3.
+Needs Node 22.18 or later, React 19 and Tailwind v4 already set up.
 
 ```bash
 npm i -D tw-fuse
 npx tw-fuse init
 ```
 
-`init` asks for the library, the CSS entry and the primary colour (a Tailwind palette or your own `#hex`), with the
-arrow keys. Then it writes the config, installs the library, generates `tw-fuse/` and points your CSS entry at it. It
-lists what it did, then the next steps, if any.
+`init` asks, with the arrow keys, for the library, the CSS entry and the primary colour (a Tailwind palette or your own
+`#hex`). Then it:
 
-It also wraps your app in `FuseProvider` (Vite's `src/main.tsx`; in Next.js `app/layout.tsx`, see
-[docs/nextjs.md](docs/nextjs.md)) and removes create-next-app's template CSS. It asks first; `--yes` says yes, and
-without a terminal it leaves both as next steps. A file of another shape is left as it is, and the step says what to
-add:
+1. writes `tw-fuse.config.ts` and installs the library;
+2. generates `tw-fuse/` and points your CSS entry at it;
+3. adds `FuseProvider` to your app root, and in Next.js `ModeScript` too;
+4. removes create-next-app's template CSS that would override the theme.
 
-```tsx
-import { FuseProvider } from '../tw-fuse/provider'
+It asks before it edits a file. `--yes` says yes to everything; without a terminal, the edits become next steps.
 
-root.render(
-  <FuseProvider>
-    <App />
-  </FuseProvider>,
-)
-```
+## Libraries
+
+| Library   | Version | Next.js (`cacheComponents`)                     |
+| --------- | ------- | ----------------------------------------------- |
+| antd      | 6       | renders at request time ([how](docs/nextjs.md)) |
+| MUI       | 9.1     | static                                          |
+| Mantine   | 9       | static                                          |
+| Chakra UI | 3       | static                                          |
+
+What each library follows, and what stays Tailwind only: [docs/libraries.md](docs/libraries.md).
 
 ## Configure
 
@@ -68,6 +80,7 @@ After a change, run `npx tw-fuse generate`. Commit the generated files, but neve
 | To change                        | Edit                                      |
 | -------------------------------- | ----------------------------------------- |
 | A colour, the radius, the font   | `theme` ([all fields](docs/theme.md))     |
+| The speed of transitions         | `theme.motion`                            |
 | One value, in light or dark only | `theme.override`                          |
 | Something only the library has   | `extensions` ([rules](docs/libraries.md)) |
 | Something only Tailwind has      | `@theme inline` in your CSS               |
@@ -81,10 +94,14 @@ Classes: `bg-primary`, `hover:bg-primary-hover`, `bg-primary-subtle`, `text-mute
 import { useTheme, useToken } from 'tw-fuse/react'
 
 const { mode, setMode } = useTheme() // 'light' | 'dark' | 'system', remembered
-const color = useToken().color.primary.DEFAULT // the value in the current mode
+const t = useToken()
+t.color.primary.DEFAULT // the hex in the current mode, for a canvas
+t.cssVar.color.primary.DEFAULT // 'var(--fuse-primary)', for a style prop
+t.motion.duration // the ms Tailwind's transition runs at
+t.breakpoints.md // the px where md: switches
 ```
 
-For a light-only app, set `defaultMode: 'light'` in the config. [More on modes and hooks](docs/theme.md#dark-mode-and-hooks).
+For a light-only app, set `defaultMode: 'light'`. [More on modes and hooks](docs/theme.md#dark-mode-and-hooks).
 
 ## Commands
 
@@ -95,11 +112,14 @@ For a light-only app, set `defaultMode: 'light'` in the config. [More on modes a
 | `npx tw-fuse generate --watch` | The same on every save                                                  |
 | `npx tw-fuse generate --check` | Writes nothing; exits 1 when the files are out of date (for CI)         |
 
-`generate` prints the colours picked for light and dark, what the library follows and what stays Tailwind only, then
-warnings with the file and line, and numbered next steps. `init` prints the colours and a list of what it did instead.
+To switch library, change `library` and run `generate`: it swaps the packages and keeps the theme, the classes and the
+hooks. Your components still need rewriting, and `extensions` written for the old library is refused until you move it.
 
-Switching library carries over the theme, the classes and the hooks: `generate` prints `Library switch: antd → mui`
-and the commands that swap the packages. Your components still need rewriting.
+## Status
+
+Every component of the four libraries is checked in light and dark, in Chromium, Firefox and WebKit: text contrast,
+control outlines, hover, pressed and keyboard focus. No large production app has used it yet. Read the
+[changelog](CHANGELOG.md) before you update.
 
 ## Uninstall
 

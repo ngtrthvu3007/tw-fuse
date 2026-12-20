@@ -40,6 +40,29 @@ async function importWrittenConfig(text: string): Promise<unknown> {
   return module.default
 }
 
+// One file, one key: tests write '/app/src/index.css', and Windows' join gives '\\app\\src\\index.css'
+const posix = (path: string) => path.replaceAll('\\', '/')
+// what a real walk returns: the system's separator
+const native = (path: string) => path.split('/').join(sep)
+
+class PathMap<Value> extends Map<string, Value> {
+  override get(path: string) {
+    return super.get(posix(path))
+  }
+
+  override set(path: string, value: Value) {
+    return super.set(posix(path), value)
+  }
+
+  override has(path: string) {
+    return super.has(posix(path))
+  }
+
+  override delete(path: string) {
+    return super.delete(posix(path))
+  }
+}
+
 // the folders a file sits in, below the walked folder
 function foldersBetween(top: string, file: string): string[] {
   const folders: string[] = []
@@ -57,8 +80,8 @@ function foldersBetween(top: string, file: string): string[] {
 export function fakeContext(opts: FakeOptions = {}) {
   const dir = opts.dir ?? '/app'
   const root = opts.root ?? dir
-  const files = new Map<string, string>(Object.entries(opts.files ?? {}))
-  const configs = new Map<string, unknown>()
+  const files = new PathMap<string>(Object.entries(opts.files ?? {}))
+  const configs = new PathMap<unknown>()
   const watchers: { dir: string; onChange: (name: string) => void }[] = []
   const logs: string[] = []
   const runs: string[] = []
@@ -90,14 +113,17 @@ export function fakeContext(opts: FakeOptions = {}) {
     write: (path, text) => {
       files.set(path, text)
     },
-    exists: path => files.has(path) || [...files.keys()].some(f => f.startsWith(path + sep)),
+    exists: path => files.has(path) || [...files.keys()].some(f => f.startsWith(`${posix(path)}/`)),
     mkdir: () => {},
     walk: (folder, skip) =>
-      [...files.keys()].filter(
-        file => file.startsWith(`${folder}${sep}`) && !foldersBetween(folder, file).some(skip),
-      ),
+      [...files.keys()]
+        .filter(
+          file =>
+            file.startsWith(`${posix(folder)}/`) && !foldersBetween(posix(folder), file).some(skip),
+        )
+        .map(native),
     list: folder => [
-      ...new Set([...files.keys()].filter(f => dirname(f) === folder).map(f => basename(f))),
+      ...new Set([...files.keys()].filter(f => dirname(f) === posix(folder)).map(f => basename(f))),
     ],
     watch: (folder, onChange, signal) => {
       const w = { dir: folder, onChange }

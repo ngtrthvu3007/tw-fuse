@@ -1,4 +1,5 @@
 // Finding the CSS file that imports Tailwind, and pointing it at tw-fuse.css
+import { join } from 'node:path'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -22,9 +23,10 @@ test('finds the CSS files that import tailwindcss, skipping node_modules, hidden
       '/app/src/notes.md': '@import "tailwindcss";\n',
     },
   })
+  // the system's separator, as a real walk gives it
   assert.deepEqual(findCssEntries(ctx.fs, '/app', '/app/tw-fuse'), [
-    '/app/app/globals.css',
-    '/app/src/index.css',
+    join('/app', 'app', 'globals.css'),
+    join('/app', 'src', 'index.css'),
   ])
 })
 

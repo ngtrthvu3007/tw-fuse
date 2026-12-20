@@ -25,7 +25,8 @@ test('importConfig of the fake returns the config object it was given', async ()
 
 test('findInstalled walks up to a parent node_modules', () => {
   const { ctx } = fakeContext({ root: '/repo', dir: '/repo/apps/web' })
-  assert.equal(findInstalled(ctx.fs, '/repo/apps/web', 'react')?.dir, '/repo/node_modules/react')
+  const found = findInstalled(ctx.fs, '/repo/apps/web', 'react')?.dir
+  assert.equal(found, join('/repo', 'node_modules', 'react'))
 })
 
 test('nodeContext imports a real config file', async t => {
