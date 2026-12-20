@@ -1,3 +1,7 @@
+---
+description: "What antd, MUI, Mantine and Chakra UI each take from your tw-fuse theme, their library-only settings (extensions), and the known limits."
+---
+
 # Libraries
 
 What each library follows from your theme, its own settings, and the known limits.

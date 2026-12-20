@@ -1,3 +1,7 @@
+---
+description: "Keep your tw-fuse theme in a DTCG design token file and point tw-fuse.config.ts at it."
+---
+
 # Token files
 
 Your theme can live in a DTCG token file. Set `theme` in `tw-fuse.config.ts` to the file's path, relative to your

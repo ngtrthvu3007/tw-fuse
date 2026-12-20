@@ -1,3 +1,7 @@
+---
+description: "Agent skills for Claude Code, Codex, Cursor and any agent that reads SKILL.md, so it sets up and themes tw-fuse the way these docs describe."
+---
+
 # Coding agents
 
 Using Claude Code, Codex, Cursor or another agent that reads `SKILL.md`? Give it these skills and it'll use tw-fuse

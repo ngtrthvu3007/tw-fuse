@@ -1,3 +1,7 @@
+---
+description: "Everything you can set in tw-fuse.config.ts: colours, radius, spacing, motion, breakpoints and dark mode, plus the Tailwind classes and React hooks you get."
+---
+
 # Theme
 
 This page covers everything you can set in `tw-fuse.config.ts`, and the classes and hooks you get from it.

@@ -1,5 +1,6 @@
 ---
 title: tw-fuse-theme
+description: "tw-fuse-theme, an agent skill that changes colours, corners, fonts or motion the tw-fuse way."
 outline: false
 ---
 

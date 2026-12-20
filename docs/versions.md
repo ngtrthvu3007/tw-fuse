@@ -1,3 +1,7 @@
+---
+description: "How to update tw-fuse, how its versions work, and which Node, React, Tailwind CSS, Next.js, antd, MUI, Mantine and Chakra UI versions it supports."
+---
+
 <script setup>
 import pkg from '../package.json'
 </script>

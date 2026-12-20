@@ -1,5 +1,6 @@
 ---
 title: tw-fuse-setup
+description: "tw-fuse-setup, an agent skill for Claude Code, Codex or Cursor that adds tw-fuse to your project for you."
 outline: false
 ---
 

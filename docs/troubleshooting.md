@@ -1,3 +1,7 @@
+---
+description: "Common tw-fuse errors and what to do: the message you see, why it happens and how to fix it."
+---
+
 # Troubleshooting
 
 Common problems: the message you see, and what to do.

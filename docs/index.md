@@ -1,6 +1,7 @@
 ---
 layout: false
 title: tw-fuse
+description: "tw-fuse gives Tailwind CSS v4 and antd, MUI, Mantine or Chakra UI one theme: matched tokens, CSS layer order, dark mode, and useTheme and useToken hooks."
 titleTemplate: One theme for Tailwind and your UI library
 ---
 

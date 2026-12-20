@@ -1,3 +1,7 @@
+---
+description: "Use tw-fuse in a Next.js App Router project: server rendering for antd, MUI, Mantine or Chakra UI alongside Tailwind CSS v4."
+---
+
 # Next.js (App Router)
 
 `init` sets `ssr: 'next'` and installs any extra package your library needs:

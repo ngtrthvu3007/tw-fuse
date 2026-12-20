@@ -1,3 +1,7 @@
+---
+description: "How to report a tw-fuse bug: what to check first and what to put in the issue."
+---
+
 # Report a bug
 
 Found something off? Thank you, really. One person makes tw-fuse, so your reports are how it gets better. Small

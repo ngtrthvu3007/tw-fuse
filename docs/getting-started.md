@@ -1,3 +1,7 @@
+---
+description: "Install tw-fuse, run npx tw-fuse init, and Tailwind CSS v4 and your component library (antd, MUI, Mantine or Chakra UI) share one theme."
+---
+
 # Getting started
 
 Install tw-fuse, run `init`, and Tailwind and your component library share one theme.

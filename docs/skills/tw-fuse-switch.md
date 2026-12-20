@@ -1,5 +1,6 @@
 ---
 title: tw-fuse-switch
+description: "tw-fuse-switch, an agent skill that moves you from one UI library to another and keeps your theme."
 outline: false
 ---
 

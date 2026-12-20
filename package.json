@@ -20,7 +20,19 @@
     "chakra-ui",
     "design-tokens",
     "dark-mode",
-    "theme"
+    "theme",
+    "tailwind",
+    "tailwindcss-v4",
+    "tailwind-theme",
+    "ant-design",
+    "material-ui",
+    "chakra",
+    "react",
+    "nextjs",
+    "design-system",
+    "theming",
+    "css-variables",
+    "dtcg"
   ],
   "type": "module",
   "engines": {

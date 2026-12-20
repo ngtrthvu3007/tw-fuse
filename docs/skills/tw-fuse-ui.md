@@ -1,5 +1,6 @@
 ---
 title: tw-fuse-ui
+description: "tw-fuse-ui, an agent skill that writes components that follow your theme, in light and dark."
 outline: false
 ---
 
