@@ -25,4 +25,4 @@ jobs:
       - run: npm run coverage
       - run: npm run size
       # prepack builds dist/
-      - run: npm publish --tag beta --provenance
+      - run: npm publish --provenance

@@ -1,9 +1,11 @@
 // Reads the project's own tailwindcss/theme.css, so palettes match its Tailwind version
 import { STEPS, type Scale, type Step } from '../types.ts'
 import { CHANNEL_MAX, linearRgb, normalizeHex, SRGB, toHexByte, type Rgb } from './contrast.ts'
+import { PX_PER_REM } from './css.ts'
 
 const COLOR_VAR = /--color-([a-z]+)-(\d+):\s*oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+|none)\)/g
 const FONT_SANS = /--font-sans:\s*([^;]+);/
+const BREAKPOINT = /--breakpoint-([\w-]+):\s*([\d.]+)rem;/g
 const WHITESPACE_RUN = /\s+/g
 const PERCENT = 100
 const HALF_TURN_DEGREES = 180
@@ -182,6 +184,7 @@ function readColorVars(css: string): Record<string, Partial<Scale>> {
 export function parseTailwindTheme(css: string): {
   palettes: Record<string, Scale>
   fontSans: string
+  breakpoints: Record<string, number>
 } {
   const palettes: Record<string, Scale> = {}
   for (const [name, scale] of Object.entries(readColorVars(css))) {
@@ -192,5 +195,9 @@ export function parseTailwindTheme(css: string): {
 
   const fontSans = (FONT_SANS.exec(css)?.[1] ?? '').replace(WHITESPACE_RUN, ' ').trim()
 
-  return { palettes, fontSans }
+  const breakpoints = Object.fromEntries(
+    [...css.matchAll(BREAKPOINT)].map(([, name, rem]) => [name, Number(rem) * PX_PER_REM]),
+  )
+
+  return { palettes, fontSans, breakpoints }
 }

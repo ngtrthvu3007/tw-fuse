@@ -13,6 +13,8 @@ import {
 const MIN_CONTRAST = {
   text: 4.5, // WCAG 2.2 SC 1.4.3
   nonText: 3, // WCAG 2.2 SC 1.4.11: control boundaries, focus indicators
+  // WCAG exempts disabled text; 3:1 keeps a disabled button's label legible
+  disabled: 3,
 }
 // Radix step semantics: hover = next step, pressed = two steps on
 const STATE_OFFSETS = { base: 0, hover: 1, active: 2 }
@@ -27,7 +29,6 @@ const NEUTRAL_STEPS: Record<Mode, Record<string, Step>> = {
     foreground: '900',
     muted: '100',
     border: '200',
-    disabled: '400',
     subtle: '50',
   },
   dark: {
@@ -36,7 +37,6 @@ const NEUTRAL_STEPS: Record<Mode, Record<string, Step>> = {
     foreground: '50',
     muted: '800',
     border: '800',
-    disabled: '600',
     subtle: '950',
   },
 }
@@ -45,6 +45,8 @@ type Page = { background: string; surface: string }
 
 // hover / active move away from the surface: darker in light mode, lighter in dark mode
 const awayFromSurface = (mode: Mode) => (mode === 'light' ? 1 : -1)
+// from the page outwards: the palest step first
+const fromPage = (mode: Mode): Step[] => (mode === 'light' ? [...STEPS] : [...STEPS].reverse())
 const shiftStep = (step: Step, by: number): Step =>
   STEPS[Math.min(STEPS.length - 1, Math.max(0, STEPS.indexOf(step) + by))]
 
@@ -118,7 +120,12 @@ export function pickNeutral(
   )
 
   const input = stepOrder(mode).find(step => readable(step, MIN_CONTRAST.nonText))
-  if (!mutedForeground || !input) {
+  // the palest that MUI and Mantine can put on their disabled ground (muted): weaker than mutedForeground
+  const disabled = fromPage(mode).find(
+    step =>
+      readable(step, MIN_CONTRAST.disabled) && contrast(gray[step], muted) >= MIN_CONTRAST.disabled,
+  )
+  if (!mutedForeground || !input || !disabled) {
     return null
   }
 
@@ -130,7 +137,7 @@ export function pickNeutral(
       mutedForeground: gray[mutedForeground],
       border: gray[steps.border],
       input: gray[input],
-      disabledForeground: gray[steps.disabled],
+      disabledForeground: gray[disabled],
     },
     steps: { mutedForeground, input },
   }
@@ -158,6 +165,8 @@ function modePairs({ neutral, sets }: ResolvedTokens['color'][Mode]): Pair[] {
     ...onPage('foreground', MIN_CONTRAST.text),
     ...onPage('mutedForeground', MIN_CONTRAST.text),
     { text: 'mutedForeground', on: 'muted', minimum: MIN_CONTRAST.text },
+    ...onPage('disabledForeground', MIN_CONTRAST.disabled),
+    { text: 'disabledForeground', on: 'muted', minimum: MIN_CONTRAST.disabled },
     ...onPage('input', MIN_CONTRAST.nonText),
     ...onPage('ring', MIN_CONTRAST.nonText),
     ...setPairs,

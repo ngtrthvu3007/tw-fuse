@@ -25,6 +25,7 @@ test('default theme: the values of Appendix A.2', () => {
   assert.equal(light.token.colorSplit, '#e7e5e4') // border
   assert.equal(light.token.colorTextSecondary, '#57534d') // mutedForeground
   assert.equal(light.token.colorBgContainerDisabled, '#f5f5f4') // muted
+  assert.equal(light.token.controlItemBgActiveDisabled, '#f5f5f4')
   assert.equal(light.token.colorError, '#c10007')
   assert.equal(dark.token.colorTextLightSolid, '#162456') // primary.foreground
   assert.equal(dark.token.colorPrimaryHover, '#8ec5ff')
@@ -160,6 +161,7 @@ test('a Switch that is off has a track its text is readable on', () => {
 test('a danger item of a dark Menu is readable on the menu in both modes', () => {
   for (const { components } of Object.values(antdOf({}))) {
     assert.ok(contrast(components.Menu.darkDangerItemColor as string, '#001529') >= 4.5)
+    assert.ok(contrast(components.Menu.darkItemDisabledColor as string, '#001529') >= 3)
   }
 })
 

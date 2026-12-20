@@ -146,6 +146,7 @@ function nodeIo(cwd: string, yes: boolean, install: boolean): Io {
         spawn(command, { cwd, shell: true, stdio: 'inherit' }).on('close', code => done(code ?? 1))
       }),
     isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+    color: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR,
     yes,
     install,
   }

@@ -56,3 +56,20 @@ test('every outlined field reads the control border', () => {
     assert.equal(recipe.slots.length, defaultConfig.theme!.slotRecipes![name].slots.length, name)
   }
 })
+
+test('disabled text takes fg.disabled at full opacity, not Chakra opacity 0.5', () => {
+  const { layerStyles, recipes, slotRecipes } = createSystem(defaultConfig, {
+    theme: RECIPE_FIXES,
+  })._config.theme!
+  const disabled = { opacity: '1', color: 'fg.disabled' }
+  assert.deepEqual(layerStyles!.disabled.value, { ...disabled, cursor: 'disabled' })
+  const button = recipes!.button.base as unknown as { _disabled: Record<string, string> }
+  assert.equal(button._disabled.bg, 'bg.muted')
+  assert.equal(button._disabled.layerStyle, 'disabled')
+  const slots = { checkbox: 'label', radioGroup: 'label', tabs: 'trigger' }
+  for (const [name, slot] of Object.entries(slots)) {
+    const base = slotRecipes![name].base as Record<string, { _disabled: Record<string, unknown> }>
+    assert.equal(base[slot]._disabled.opacity, '1', name)
+    assert.equal(base[slot]._disabled.color, 'fg.disabled', name)
+  }
+})

@@ -9,12 +9,12 @@ import { nodeContext, type Context } from './context.ts'
 const help = (ctx: Context) => `tw-fuse ${VERSION}
 
   tw-fuse init [--library <${Object.keys(ctx.adapters).join('|')}>] [--primary <palette|#hex>] [--css <file>] [--yes] [--no-install]
-      writes tw-fuse.config.ts and installs the library
+      writes tw-fuse.config.ts, installs the library, adds the provider to the app root
   tw-fuse generate [--watch] [--check] [--yes] [--no-install]
       writes tw-fuse/tw-fuse.css, theme.ts and provider.tsx (outDir in the config moves them)
       --check writes nothing: exit 1 when the files differ from what the config gives (CI, prebuild)
 
-  --yes          install without asking
+  --yes          install, and edit the app root and CSS entry, without asking
   --no-install   only print install commands`
 
 const OPTIONS = {

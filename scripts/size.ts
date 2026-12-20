@@ -144,7 +144,15 @@ async function checkCss(tokens: ResolvedTokens) {
 
     check(
       `tw-fuse.css, default theme, ${lib}`,
-      gzipSize(emitCss(tokens, order, header, { ...adapter.css, motion: adapter.motion })),
+      // the library's own transition, as generate writes it
+      gzipSize(
+        emitCss(
+          { ...tokens, transition: adapter.motion ?? tokens.transition },
+          order,
+          header,
+          adapter.css,
+        ),
+      ),
       BUDGET.css,
     )
   }

@@ -16,6 +16,9 @@ export default {
   MUI `ThemeOptions`, Mantine `MantineThemeOverride`, Chakra `SystemConfig`.
 - After a change of `library`, the old key is a type error in `tw-fuse.config.ts`, and `generate` refuses to write
   until you move what still applies and delete it.
+- Another library's theme under the new key is refused too, before the new library is installed: `MuiButton` or
+  `styleOverrides` under `mantine`, `token` under `mui`, `globalCss` under `antd`. The editor says what is wrong, and
+  `generate` names the path and the shape the library in use takes.
 - The types come from the library's own package. With `skipLibCheck: false`, a project that has not installed all four
   libraries sees errors inside tw-fuse's `.d.ts`. The Vite and Next.js templates set `skipLibCheck: true`.
 
@@ -113,6 +116,8 @@ Don't nest a second provider of the library inside `FuseProvider`: it replaces t
   when the theme has them.
 - `useChakraContext().token()` returns `var(--chakra-…)` strings. A canvas needs a real colour: `useToken().color`.
 - Chakra ignores the OS setting for reduced motion: tw-fuse sets Chakra's durations to 0s then.
+- Disabled controls are not dimmed by opacity: their text is `fg.disabled` (`disabledForeground`), and a disabled
+  Button of any variant lies on `bg.muted`.
 - The indicators of `Tabs` and `SegmentGroup` carry a shadow. To drop it (Chakra's type asks for `slots`; an empty
   list keeps Chakra's):
 

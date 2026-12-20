@@ -6,8 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { init } from '../../../src/cli/index.ts'
+import { VERSION } from '../../../src/cli/generate.ts'
 import { fakeAdapter } from '../../helpers/fake-adapter.ts'
 import { fakeContext, type FakeOptions } from '../../helpers/fake-context.ts'
+import { NEXT_LAYOUT } from '../../helpers/next-layout.ts'
 
 const CSS_ENTRY = '/app/src/index.css'
 const PLAIN_CSS = '@import "tailwindcss";\n\nbody { margin: 0 }\n'
@@ -23,14 +25,11 @@ test('init sets everything up: config, install, generated files, the CSS entry, 
   assert.equal(await init(p.dir, p.ctx, { library: 'antd', primary: 'indigo' }), 0)
   assert.match(p.files.get(CONFIG)!, /library: 'antd'/)
   assert.match(p.files.get(CONFIG)!, /primary: 'indigo'/)
-  assert.match(p.text(), /npm install antd@\^6 @ant-design\/cssinjs@\^2 tw-fuse@\^0\.3\.0/)
+  assert.ok(p.text().includes(`npm install antd@^6 @ant-design/cssinjs@^2 tw-fuse@^${VERSION}`))
   assert.deepEqual(p.runs, [])
   assert.ok(p.files.has('/app/tw-fuse/theme.ts'))
   assert.equal(p.files.get(CSS_ENTRY), '@import "../tw-fuse/tw-fuse.css";\n\nbody { margin: 0 }\n')
-  assert.match(
-    p.text(),
-    /✔ src\/index\.css: @import "tailwindcss"; → @import "\.\.\/tw-fuse\/tw-fuse\.css";/,
-  )
+  assert.match(p.text(), /✔ src\/index\.css +imports \.\.\/tw-fuse\/tw-fuse\.css\n/)
   assert.match(p.text(), /src\/main\.tsx/)
   assert.match(p.text(), /import \{ FuseProvider \} from '\.\.\/tw-fuse\/provider'/)
   assert.doesNotMatch(p.text(), /Add once/)
@@ -169,10 +168,7 @@ test('when generate fails after the config is written, init prints every step le
   const ctx = { ...p.ctx, adapters: { ...p.ctx.adapters, fifth: adapter } }
   assert.equal(await init(p.dir, ctx, { library: 'fifth' }), 1)
   assert.equal(p.files.get(CSS_ENTRY), PLAIN_CSS)
-  assert.match(
-    p.text(),
-    /Fix the errors above in tw-fuse\.config\.ts, then run npx tw-fuse generate/,
-  )
+  assert.match(p.text(), /Fix the errors above, then run npx tw-fuse generate/)
   assert.match(
     p.text(),
     /In src\/index\.css, replace @import "tailwindcss"; with @import "\.\.\/tw-fuse\/tw-fuse\.css";/,
@@ -264,14 +260,15 @@ body {
 }
 `
 
-test('a Next.js app: the last step adds ModeScript and suppressHydrationWarning, and names the CSS that fights tw-fuse', async () => {
+test('a Next.js app, CSS removal declined: the last step adds ModeScript and suppressHydrationWarning, and names the CSS that fights tw-fuse', async () => {
   const p = setup({
     deps: { tailwindcss: '^4.3.5', next: '^16' },
     css: { '/app/app/globals.css': NEXT_GLOBALS },
     files: { '/app/app/layout.tsx': '// root' },
+    answers: ['n'],
   })
   // mui: antd's server-render prebuild needs a real antd install
-  assert.equal(await init(p.dir, p.ctx, { library: 'mui' }), 0)
+  assert.equal(await init(p.dir, p.ctx, { library: 'mui', primary: 'blue' }), 0)
   assert.match(p.text(), /import \{ FuseProvider, ModeScript \} from '\.\.\/tw-fuse\/provider'/)
   assert.match(p.text(), /<html suppressHydrationWarning>/)
   assert.match(p.text(), /<head><ModeScript \/><\/head>/)
@@ -356,9 +353,9 @@ test('the config init writes names the status colours, so warning and success te
   assert.match(p.files.get('/app/tw-fuse/tw-fuse.css')!, /--fuse-warning-subtle/)
 })
 
-test('output: init has the sections of generate, then its warnings and numbered next steps', async () => {
+test('output: the theme, what init did, its warnings and numbered next steps', async () => {
   const p = setup({
-    css: { [CSS_ENTRY]: '@import "tailwindcss";\n\nbody {\n  color: #213547;\n}\n' },
+    css: { [CSS_ENTRY]: '@import "tailwindcss";\n\nbody {\n  color: #213547;\n  margin: 0;\n}\n' },
     files: { '/app/src/main.tsx': '// root' },
   })
   assert.equal(await init(p.dir, p.ctx, { library: 'mantine', primary: 'teal' }), 0)
@@ -366,27 +363,173 @@ test('output: init has the sections of generate, then its warnings and numbered 
     .text()
     .split('\n')
     .filter(line => /^\S/.test(line))
-  assert.deepEqual(headings, [
-    'Project',
-    'Packages for mantine',
-    'Theme',
-    'Layers',
-    'Coverage for mantine',
-    'Files',
-    'CSS entry',
-    'Warnings',
-    'Next steps',
-  ])
+  assert.deepEqual(headings, ['Theme', 'Done', 'Warnings', 'Next steps'])
   assert.equal(
-    p.text().split('\nWarnings\n')[1],
+    p.text().split('\nDone\n')[1],
     [
+      "  ✔ tw-fuse.config.ts  library 'mantine', primary 'teal'",
+      '  ✔ tw-fuse/           tw-fuse.css, theme.ts, provider.tsx',
+      '  ✔ src/index.css      imports ../tw-fuse/tw-fuse.css',
+      '',
+      'Warnings',
       '  ! src/index.css:3  body sets the page colours or font after tw-fuse: remove it',
       '',
       'Next steps',
-      '  1. npm install @mantine/core@^9 @mantine/hooks@^9 tw-fuse@^0.3.0',
+      `  1. npm install @mantine/core@^9 @mantine/hooks@^9 tw-fuse@^${VERSION}`,
       '  2. Wrap your app root in src/main.tsx once:',
       "       import { FuseProvider } from '../tw-fuse/provider'",
       '       <FuseProvider><App /></FuseProvider>',
     ].join('\n'),
   )
+})
+
+// a create-next-app 16.5 app, its CSS as create-next-app writes it
+function nextApp(io: FakeOptions['io'] = {}, layout = NEXT_LAYOUT) {
+  const asked: string[] = []
+  const answer = (io as { answer?: string }).answer ?? ''
+  const p = setup({
+    deps: { tailwindcss: '^4.3.5', next: '^16' },
+    css: {
+      '/app/app/globals.css': NEXT_GLOBALS.replace('--font-sans', '--font-mono: x;\n  --font-sans'),
+    },
+    files: { '/app/app/layout.tsx': layout },
+    io: {
+      ask: async question => {
+        asked.push(question)
+        return answer
+      },
+      ...io,
+    },
+  })
+  return {
+    ...p,
+    asked,
+    layout: () => p.files.get('/app/app/layout.tsx')!,
+    css: () => p.files.get('/app/app/globals.css')!,
+  }
+}
+
+test('create-next-app, the user agrees: the layout gets ModeScript and FuseProvider, the template CSS goes, Geist moves to the config', async () => {
+  const p = nextApp()
+  assert.equal(await init(p.dir, p.ctx, { library: 'mui', primary: 'blue' }), 0)
+  assert.deepEqual(p.asked, [
+    'Remove the template CSS in app/globals.css that overrides tw-fuse (:root colours, dark mode @media, body colours and font, @theme colours and font)? (Y/n)',
+    'Add ModeScript and FuseProvider to app/layout.tsx? (Y/n)',
+  ])
+  assert.match(p.layout(), /import \{ FuseProvider, ModeScript \} from "\.\.\/tw-fuse\/provider";/)
+  assert.match(p.layout(), /<FuseProvider>\{children\}<\/FuseProvider>/)
+  assert.equal(
+    p.css(),
+    '@import "../tw-fuse/tw-fuse.css";\n\n@theme inline {\n  --font-mono: x;\n}\n',
+  )
+  assert.match(
+    p.files.get(CONFIG)!,
+    /colors: \{ success: 'green', warning: 'amber', info: 'sky' \},\n {4}font: 'var\(--font-geist-sans\)',/,
+  )
+  assert.match(
+    p.text(),
+    /✔ app\/globals\.css +imports \.\.\/tw-fuse\/tw-fuse\.css, without the template's colours and font/,
+  )
+  assert.match(p.text(), /✔ app\/layout\.tsx +ModeScript and FuseProvider added/)
+  assert.match(p.text(), /font var\(--font-geist-sans\)/)
+  assert.doesNotMatch(p.text(), /Wrap your app root|! app\/globals\.css/)
+})
+
+test('the font in the config keeps a stack with quotes readable', async () => {
+  const p = setup({
+    css: {
+      [CSS_ENTRY]: `@import "tailwindcss";\n@theme {\n  --font-sans: 'Inter', sans-serif;\n}\n`,
+    },
+  })
+  assert.equal(await init(p.dir, p.ctx, { library: 'mui' }), 0)
+  assert.match(p.files.get(CONFIG)!, /font: '"Inter", sans-serif',/)
+})
+
+test('create-next-app, the user says no: the files stay and the steps are printed', async () => {
+  const p = nextApp({ answer: 'n' } as FakeOptions['io'])
+  assert.equal(await init(p.dir, p.ctx, { library: 'mui', primary: 'blue' }), 0)
+  assert.equal(p.layout(), NEXT_LAYOUT)
+  assert.match(p.css(), /font-family: Arial/)
+  assert.match(p.text(), /Wrap your app root in app\/layout\.tsx once:/)
+  assert.match(p.text(), /! app\/globals\.css:\d+ {2}body sets/)
+})
+
+test('no terminal: nothing is asked or edited but the CSS import; --yes edits without asking', async () => {
+  const quiet = nextApp({ isTTY: false })
+  assert.equal(await init(quiet.dir, quiet.ctx, { library: 'mui' }), 0)
+  assert.deepEqual(quiet.asked, [])
+  assert.equal(quiet.layout(), NEXT_LAYOUT)
+  assert.match(quiet.css(), /@import "\.\.\/tw-fuse\/tw-fuse\.css";\n\n:root/)
+  assert.match(quiet.text(), /Wrap your app root in app\/layout\.tsx once:/)
+
+  const yes = nextApp({ isTTY: false, yes: true })
+  assert.equal(await init(yes.dir, yes.ctx, { library: 'mui' }), 0)
+  assert.deepEqual(yes.asked, [])
+  assert.match(yes.layout(), /<ModeScript \/>/)
+  assert.doesNotMatch(yes.css(), /Arial/)
+})
+
+test('a layout with FuseProvider already is left alone; one init does not know stays a step', async () => {
+  const wired = NEXT_LAYOUT.replace(
+    '{children}</body>',
+    '<FuseProvider>{children}</FuseProvider></body>',
+  )
+  const done = nextApp({}, wired)
+  assert.equal(await init(done.dir, done.ctx, { library: 'mui', primary: 'blue' }), 0)
+  assert.equal(done.layout(), wired)
+  assert.match(done.text(), /✔ app\/layout\.tsx +has FuseProvider already, left as it is/)
+  assert.doesNotMatch(done.text(), /Wrap your app root/)
+  assert.ok(!done.asked.some(question => question.includes('layout')))
+
+  const other = NEXT_LAYOUT.replace('{children}</body>', '{children}<Footer /></body>')
+  const left = nextApp({}, other)
+  assert.equal(await init(left.dir, left.ctx, { library: 'mui', primary: 'blue' }), 0)
+  assert.equal(left.layout(), other)
+  assert.match(left.text(), /Wrap your app root in app\/layout\.tsx once:/)
+})
+
+test("Vite's src/main.tsx gets FuseProvider; installed packages are in the summary", async () => {
+  const main = "import App from './App.tsx'\n\nroot.render(\n  <App />,\n)\n"
+  const p = setup({ files: { '/app/src/main.tsx': main }, io: { install: true, yes: true } })
+  assert.equal(await init(p.dir, p.ctx, { library: 'mantine' }), 0)
+  assert.equal(
+    p.files.get('/app/src/main.tsx'),
+    "import App from './App.tsx'\nimport { FuseProvider } from '../tw-fuse/provider'\n\n" +
+      'root.render(\n  <FuseProvider>\n    <App />\n  </FuseProvider>,\n)\n',
+  )
+  assert.match(p.text(), /✔ src\/main\.tsx +FuseProvider added/)
+  assert.match(p.text(), /✔ packages +installed @mantine\/core, @mantine\/hooks, tw-fuse/)
+  assert.match(p.text(), /Next steps\n {2}Nothing to do\./)
+})
+
+test('Next steps stand out in a terminal with colour, plain text otherwise', async () => {
+  const coloured = setup({ io: { color: true } })
+  await init(coloured.dir, coloured.ctx, { library: 'mantine' })
+  assert.match(
+    coloured.text(),
+    /\n\x1b\[1;36mNext steps\x1b\[0m\n {2}\x1b\[1;36m1\.\x1b\[0m npm install/,
+  )
+  const plain = setup()
+  await init(plain.dir, plain.ctx, { library: 'mantine' })
+  assert.doesNotMatch(plain.text(), /\x1b/)
+})
+
+test('a library that renders at request time under cacheComponents gets the wrapper in the layout, not a step', async () => {
+  const p = nextApp()
+  p.files.set('/app/next.config.ts', 'export default {\n  cacheComponents: true,\n}\n')
+  // antd is the one; its server-render prebuild needs a real antd install, so mui stands in
+  const ctx = {
+    ...p.ctx,
+    adapters: { ...p.ctx.adapters, mui: { ...p.ctx.adapters.mui, rendersAtRequest: true } },
+  }
+  assert.equal(await init(p.dir, ctx, { library: 'mui', primary: 'blue' }), 0)
+  assert.match(
+    p.layout(),
+    /<Suspense><AtRequest><FuseProvider>\{children\}<\/FuseProvider><\/AtRequest><\/Suspense>/,
+  )
+  assert.match(
+    p.layout(),
+    /async function AtRequest\(\{ children \}: \{ children: React\.ReactNode \}\)/,
+  )
+  assert.doesNotMatch(p.text(), /render the provider at request time/)
 })

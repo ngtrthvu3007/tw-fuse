@@ -2,6 +2,9 @@ import type { MuiPalette, MuiTheme, Swatch } from './shape.ts'
 import type { Mode, Motion, ResolvedTokens } from '../../types.ts'
 
 const STATUS = ['success', 'warning', 'info'] as const
+// menu and list items, an accordion and pagination fade their text by it, not text.disabled:
+// the foreground at half reaches 3.2:1 on every Tailwind gray (MUI's 0.38: 2.4:1)
+const DISABLED_OPACITY = 0.5
 
 function muiPalette(tokens: ResolvedTokens, mode: Mode): MuiPalette {
   const { neutral, sets } = tokens.color[mode]
@@ -24,7 +27,11 @@ function muiPalette(tokens: ResolvedTokens, mode: Mode): MuiPalette {
       secondary: neutral.mutedForeground,
       disabled: neutral.disabledForeground,
     },
-    action: { disabledBackground: neutral.muted, disabled: neutral.disabledForeground },
+    action: {
+      disabledBackground: neutral.muted,
+      disabled: neutral.disabledForeground,
+      disabledOpacity: DISABLED_OPACITY,
+    },
     divider: neutral.border,
   }
 }

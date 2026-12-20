@@ -16,7 +16,7 @@ Tailwind's classes and the library's components the same look.
 - No flash in dark mode, with server rendering too
 - The same hooks and class names whatever the library
 
-> **Beta.** Nearly every component of the four libraries is checked, but no large production app has used it yet.
+> Nearly every component of the four libraries is checked, but no large production app has used it yet.
 > Read the [changelog](CHANGELOG.md) before you update.
 
 ## Install
@@ -24,13 +24,18 @@ Tailwind's classes and the library's components the same look.
 Needs Node 22.18 or later, React 19, Tailwind v4 already set up, and one of antd 6, MUI 9.1, Mantine 9 or Chakra UI 3.
 
 ```bash
-npm i -D tw-fuse@beta
+npm i -D tw-fuse
 npx tw-fuse init
 ```
 
 `init` asks for the library, the CSS entry and the primary colour (a Tailwind palette or your own `#hex`), with the
-arrow keys. Then it writes the config, installs the library, generates `tw-fuse/` and updates your CSS entry. It also
-names the template CSS to remove. Then wrap your app:
+arrow keys. Then it writes the config, installs the library, generates `tw-fuse/` and points your CSS entry at it. It
+lists what it did, then the next steps, if any.
+
+It also wraps your app in `FuseProvider` (Vite's `src/main.tsx`; in Next.js `app/layout.tsx`, see
+[docs/nextjs.md](docs/nextjs.md)) and removes create-next-app's template CSS. It asks first; `--yes` says yes, and
+without a terminal it leaves both as next steps. A file of another shape is left as it is, and the step says what to
+add:
 
 ```tsx
 import { FuseProvider } from '../tw-fuse/provider'
@@ -41,8 +46,6 @@ root.render(
   </FuseProvider>,
 )
 ```
-
-In Next.js the layout needs one more step, and antd a second one: see [docs/nextjs.md](docs/nextjs.md).
 
 ## Configure
 
@@ -92,8 +95,8 @@ For a light-only app, set `defaultMode: 'light'` in the config. [More on modes a
 | `npx tw-fuse generate --watch` | The same on every save                                                  |
 | `npx tw-fuse generate --check` | Writes nothing; exits 1 when the files are out of date (for CI)         |
 
-Each run prints the colours picked for light and dark, what the library follows and what stays Tailwind only, then
-warnings with the file and line, and numbered next steps.
+`generate` prints the colours picked for light and dark, what the library follows and what stays Tailwind only, then
+warnings with the file and line, and numbered next steps. `init` prints the colours and a list of what it did instead.
 
 Switching library carries over the theme, the classes and the hooks: `generate` prints `Library switch: antd → mui`
 and the commands that swap the packages. Your components still need rewriting.

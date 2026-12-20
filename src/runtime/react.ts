@@ -38,6 +38,8 @@ type CssVars<Colors> = {
 
 export type CssVarTree = {
   color: CssVars<RegisteredTokens extends { color: infer Colors } ? Colors : Tokens['color']>
+  /** tw-fuse.css zeroes the duration under prefers-reduced-motion */
+  motion: { duration: string; easing: string }
 }
 
 // The server renders light, the client corrects after hydration; inside <Suspense> React may paint
@@ -86,7 +88,8 @@ function cssVarsOf(color: Tokens['color']): CssVarTree {
     ]),
   )
 
-  return { color: vars } as CssVarTree
+  const motion = { duration: 'var(--fuse-duration)', easing: 'var(--fuse-easing)' }
+  return { color: vars, motion } as CssVarTree
 }
 
 type TokenResult = RegisteredTokens & { cssVar: CssVarTree }

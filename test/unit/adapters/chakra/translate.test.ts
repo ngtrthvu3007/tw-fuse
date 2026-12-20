@@ -38,6 +38,10 @@ test('default theme: semantic tokens per mode, control border, radii and z', () 
     _light: '#ffffff',
     _dark: '#1c1917',
   })
+  assert.deepEqual(c.semanticTokens.colors.fg.disabled.value, {
+    _light: '#79716b',
+    _dark: '#79716b',
+  })
   assert.equal(c.semanticTokens.radii.l2.value, '{radii.md}')
   assert.equal(c.tokens.radii.md.value, '6px')
   assert.equal(c.tokens.zIndex.modal.value, 1400)

@@ -1,5 +1,6 @@
 // Type-level checks of the public config, run by `tsc --noEmit` (no runtime).
 import { defineConfig } from '../../src/index.ts'
+import type { LibraryName, NotOtherThemes } from '../../src/adapters/index.ts'
 
 defineConfig({ library: 'antd', theme: { primary: 'indigo' } })
 
@@ -37,3 +38,31 @@ defineConfig({
   // @ts-expect-error: primaryShadow is an antd Button token
   extensions: { mui: { components: { MuiButton: { primaryShadow: 'none' } } } },
 })
+
+// What only another library's theme has is refused under this library's key
+defineConfig({ library: 'mantine', extensions: { mantine: { primaryColor: 'green' } } })
+defineConfig({
+  library: 'mantine',
+  // @ts-expect-error: token is antd's
+  extensions: { mantine: { token: { colorText: '#111' } } },
+})
+defineConfig({
+  library: 'mantine',
+  // @ts-expect-error: MuiButton is MUI's name for Button
+  extensions: { mantine: { components: { MuiButton: { defaultProps: {} } } } },
+})
+defineConfig({
+  library: 'antd',
+  // @ts-expect-error: globalCss is Chakra's
+  extensions: { antd: { globalCss: {} } },
+})
+
+// A library whose own types are missing (right after a switch) still refuses another library's theme,
+// and still takes its own component names
+type Untyped<Library extends LibraryName> = Record<string, unknown> & NotOtherThemes<Library>
+const ownNames: Untyped<'mantine'> = { components: { Button: { styles: {} } } }
+// @ts-expect-error: MuiButton is MUI's name for Button
+const muiNames: Untyped<'mantine'> = { components: { MuiButton: {} } }
+// @ts-expect-error: token is antd's
+const antdTokens: Untyped<'chakra'> = { token: {} }
+export { ownNames, muiNames, antdTokens }

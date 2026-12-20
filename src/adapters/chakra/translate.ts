@@ -97,6 +97,8 @@ function semanticColors(tokens: ResolvedTokens, names: string[]) {
       DEFAULT: neutral('foreground'),
       muted: neutral('mutedForeground'),
       subtle: neutral('mutedForeground'),
+      // ours: the disabled recipes in recipes.ts read it
+      disabled: neutral('disabledForeground'),
       error: danger,
       ...Object.fromEntries(statusText.map(name => [name, set(name, 'DEFAULT')])),
     },

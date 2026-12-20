@@ -8,7 +8,7 @@ export type MuiPalette = {
   info?: Swatch
   background: { default: string; paper: string }
   text: { primary: string; secondary: string; disabled: string }
-  action: { disabledBackground: string; disabled: string }
+  action: { disabledBackground: string; disabled: string; disabledOpacity: number }
   divider: string
 }
 

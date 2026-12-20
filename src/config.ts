@@ -1,5 +1,5 @@
 // Kept out of types.ts: run-time code imports types.ts and must not pull in the registry
-import type { LibraryExtensions, LibraryName } from './adapters/index.ts'
+import type { LibraryExtensions, LibraryName, NotOtherThemes } from './adapters/index.ts'
 import type { ThemeInput } from './types.ts'
 
 export type { LibraryName } from './adapters/index.ts'
@@ -19,11 +19,22 @@ interface Common {
   breakpoints?: 'tailwind' | 'library'
 }
 
+// Another library's key: the editor shows this sentence rather than a type mismatch
+type Moved<Library extends LibraryName> = {
+  [Other in Exclude<
+    LibraryName,
+    Library
+  >]?: `extensions.${Other} is ${Other}'s theme, but library is '${Library}': move what still applies into extensions.${Library}`
+}
+
 // One member per library, so extensions takes only the key of the library in use
 export type Config = {
   [Library in LibraryName]: Common & {
+    /** after changing it, run npx tw-fuse generate: it swaps the packages and rewrites tw-fuse/ */
     library: Library
     /** library-only theme data, written into theme.ts and checked by the project's tsc */
-    extensions?: { [Key in Library]?: Typed<LibraryExtensions[Key]> }
+    extensions?: {
+      [Key in Library]?: Typed<LibraryExtensions[Key]> & NotOtherThemes<Library>
+    } & Moved<Library>
   }
 }[LibraryName]

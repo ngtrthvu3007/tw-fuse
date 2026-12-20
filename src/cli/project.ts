@@ -88,9 +88,12 @@ export function prerequisites(project: Project): string[] {
 }
 
 /** create-next-app turns cacheComponents on, and `next build` then fails for such a library. */
+export const rendersAtRequest = (dir: string, ctx: Context, adapter: Adapter): boolean =>
+  Boolean(adapter.rendersAtRequest) &&
+  NEXT_CONFIGS.some(name => CACHE_COMPONENTS.test(ctx.fs.read(join(dir, name)) ?? ''))
+
 export function requestTimeStep(dir: string, ctx: Context, adapter: Adapter): string[] {
-  const on = NEXT_CONFIGS.some(name => CACHE_COMPONENTS.test(ctx.fs.read(join(dir, name)) ?? ''))
-  if (!on || !adapter.rendersAtRequest) {
+  if (!rendersAtRequest(dir, ctx, adapter)) {
     return []
   }
 

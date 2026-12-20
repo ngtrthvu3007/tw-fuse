@@ -25,6 +25,8 @@ test("breakpoints: 'library': the library's hook and Tailwind's classes switch a
     const [narrowest, narrowestPx] = breakpoints[0]
     await page.setViewportSize({ width: narrowestPx, height: HEIGHT })
     await expect.poll(() => servedNames(page), { timeout: 15_000 }).toContain(narrowest)
+    // useToken() hands JS the widths the classes switch at
+    await expect(page.locator('#tok-breakpoints')).toHaveText(JSON.stringify(expected.breakpoints))
     for (const [name, px] of breakpoints) {
       // one pixel under the boundary, then on it
       for (const width of [px - 1, px]) {

@@ -1,4 +1,5 @@
 import type { Adapter } from '../contract.ts'
+import { components } from '../marks.ts'
 import { ownedWarnings } from '../owned.ts'
 import type { MuiTheme } from './shape.ts'
 import { translateMui } from './translate.ts'
@@ -27,6 +28,9 @@ const checkMuiExtensions: Adapter['check'] = (tokens, extensions) => {
     }),
   ]
 }
+
+// MUI names its components MuiButton, MuiCard…
+const MUI_NAME = /^Mui[A-Z]/
 
 export const muiAdapter: Adapter<MuiTheme> = {
   name: 'mui',
@@ -69,4 +73,9 @@ export const muiAdapter: Adapter<MuiTheme> = {
   // a button's colour change (transitions.duration.short, easing.easeInOut)
   motion: { duration: 250, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
   breakpoints: { sm: 600, md: 900, lg: 1200, xl: 1536 },
+  themeMarks: {
+    find: extensions =>
+      components(extensions, (name, options) => MUI_NAME.test(name) || 'styleOverrides' in options),
+    shape: 'components.MuiButton with styleOverrides or defaultProps',
+  },
 }

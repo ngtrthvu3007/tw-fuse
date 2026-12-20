@@ -105,11 +105,9 @@ test('a named palette gets its steps as classes, whether or not a role uses it',
 })
 
 test("the transition becomes Tailwind's default through a variable, which reduced motion zeroes", () => {
-  const { tokens } = readTokens({ theme: {}, tailwind })
   const motion = { duration: 200, easing: 'ease' }
-  const out = emitCss(tokens!, ['theme', 'base', 'antd', 'components', 'utilities'], HEADER, {
-    motion,
-  })
+  const { tokens } = readTokens({ theme: {}, tailwind, motion })
+  const out = emitCss(tokens!, ['theme', 'base', 'antd', 'components', 'utilities'], HEADER)
   assert.match(out, /:root \{\n[^}]*--fuse-duration: 200ms;\n {4}--fuse-easing: ease;\n/)
   assert.match(
     out,
@@ -119,7 +117,8 @@ test("the transition becomes Tailwind's default through a variable, which reduce
     out,
     /@layer base \{[\s\S]*@media \(prefers-reduced-motion: reduce\) \{\n {4}:root \{ --fuse-duration: 0s; \}\n {2}\}\n\}/,
   )
-  assert.doesNotMatch(css({}), /--default-transition|--fuse-duration|reduced-motion/)
+  // without a library: Tailwind's own, written out
+  assert.match(css({}), /--fuse-duration: 150ms;/)
 })
 
 test("a library's breakpoints replace Tailwind's, in rem; none without them", () => {

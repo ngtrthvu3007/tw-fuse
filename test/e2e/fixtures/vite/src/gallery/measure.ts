@@ -4,8 +4,10 @@ import axe, { type NodeResult } from 'axe-core'
 
 type Rgba = number[]
 const MIN_OUTLINE = 3 // WCAG 2.2 SC 1.4.11
+const MIN_DISABLED = 3 // tw-fuse's disabledForeground, on muted and on the page
 // WCAG exempts a disabled control; a loading one is dimmed the same way
 const OFF = '[disabled], [aria-disabled=true], [data-disabled], [data-loading], .Mui-disabled, [class*=disabled], [class*=loading]'
+const LOADING = '[data-loading], [class*=loading]'
 const CONTROLS = 'input:not([type=hidden], [type=file], [type=range]), textarea, select, [role=combobox], [role=checkbox], [role=radio], [role=switch]'
 
 const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
@@ -117,6 +119,34 @@ function controlProblem(control: Element, only: string): string[] {
   return [...(best < MIN_OUTLINE ? [`${name} stands out ${best.toFixed(2)}`] : []), ...(isCircle ? [`${name} is a circle`] : [])]
 }
 
+// text and its ground as painted: an opacity on the way up fades both into what lies behind
+function painted(node: Element): Rgba[] {
+  let back = ground(node)
+  let text = over(parse(getComputedStyle(node).color), back)
+  for (let box: Element | null = node; box; box = box.parentElement) {
+    const alpha = parseFloat(getComputedStyle(box).opacity)
+    if (alpha >= 1) continue
+    const behind = ground(box.parentElement)
+    const fade = (color: Rgba) => over([color[0], color[1], color[2], alpha * 255], behind)
+    ;[text, back] = [fade(text), fade(back)]
+  }
+  return [text, back]
+}
+
+// WCAG exempts disabled text; tw-fuse keeps it at 3:1, so a disabled button still tells what it would do
+function disabledProblems(only: string): string[] {
+  const boxes = [...document.querySelectorAll(OFF)].filter(box => !box.closest(LOADING)).flatMap(box => [box, ...box.querySelectorAll('*')])
+  const value = (node: Element) => (node.matches('input:not([type=checkbox], [type=radio]), textarea') ? (node as HTMLInputElement).value : '')
+  const visible = (node: Element) => shown(node) && node.checkVisibility({ visibilityProperty: true }) && !node.closest('[aria-hidden=true]')
+  const texts = [...new Set(boxes)].filter(node => (ownText(node) || value(node)) && visible(node))
+  return texts.flatMap(node => {
+    const [text, back] = painted(node)
+    const told = ratio(text, back)
+    const label = (node.textContent?.trim() || value(node)).slice(0, 24)
+    return told < MIN_DISABLED ? [`${partOf(node, only)}: disabled "${label}" is ${told.toFixed(2)}`] : []
+  })
+}
+
 /** minimum: text contrast; 4.5 at rest, less under a pointer, where libraries lay a translucent tint over */
 export async function measure(minimum = 4.5): Promise<string[]> {
   const only = new URLSearchParams(location.search).get('only') ?? 'page'
@@ -124,7 +154,7 @@ export async function measure(minimum = 4.5): Promise<string[]> {
   const pictures = [...document.querySelectorAll('input, img, svg, [class*=oader]')]
   if (!document.body.innerText.trim() && !pictures.some(picture => size(picture).width > 8)) return [`${only}: shows nothing`]
   const controls = [...document.querySelectorAll(CONTROLS)].flatMap(control => controlProblem(control, only))
-  return [...new Set([...(await textProblems(only, minimum)), ...controls, ...stateProblems(only)])].sort()
+  return [...new Set([...(await textProblems(only, minimum)), ...controls, ...stateProblems(only), ...disabledProblems(only)])].sort()
 }
 
 // Keyboard focus shows as a change in what an element, or a box around it, draws besides its text

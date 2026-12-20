@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-const PORT = Number(process.env.E2E_NEXT_PORT ?? 5300)
+const PORT = 5300
 
 // Serves the production build of e2e/fixtures/next (run.ts --next builds it first)
 export default defineConfig({

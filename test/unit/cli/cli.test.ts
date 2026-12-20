@@ -114,6 +114,45 @@ test("breakpoints: 'library' writes the library's in place of Tailwind's, and sa
   assert.doesNotMatch(out(off, 'tw-fuse.css')!, /--breakpoint/)
 })
 
+// One mark of each library's own theme
+const THEMES: Record<string, { theme: Record<string, unknown>; path: string }> = {
+  antd: { theme: { token: { colorText: '#111' } }, path: 'token' },
+  mui: {
+    theme: { components: { MuiButton: { styleOverrides: {} } } },
+    path: 'components.MuiButton',
+  },
+  mantine: { theme: { components: { Button: { styles: {} } } }, path: 'components.Button' },
+  chakra: { theme: { theme: { tokens: {} } }, path: 'theme' },
+}
+
+test("another library's theme under this library's key stops generate, for every switch", async () => {
+  for (const library of Object.keys(THEMES)) {
+    for (const [other, { theme, path }] of Object.entries(THEMES).filter(
+      ([name]) => name !== library,
+    )) {
+      const p = project({ config: { library, extensions: { [library]: theme } } })
+      const r = session(p)
+      assert.equal(await generate(p.dir, r.ctx), 1, `${other} → ${library}`)
+      assert.match(
+        r.text(),
+        new RegExp(
+          `extensions\\.${library}\\.${path.replace('.', '\\.')} +looks like ${other}'s theme: ${library} takes `,
+        ),
+      )
+      assert.equal(out(p, 'theme.ts'), undefined)
+    }
+  }
+})
+
+test("a library's own theme under its own key is not taken for another's", async () => {
+  for (const [library, { theme }] of Object.entries(THEMES)) {
+    const p = project({ config: { library, extensions: { [library]: theme } } })
+    const r = session(p)
+    await generate(p.dir, r.ctx)
+    assert.doesNotMatch(r.text(), /looks like/, library)
+  }
+})
+
 test("another library's extensions key stops generate with what to do, for every switch", async () => {
   const libraries = ['antd', 'mui', 'mantine', 'chakra']
   for (const library of libraries) {

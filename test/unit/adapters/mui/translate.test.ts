@@ -22,8 +22,12 @@ test('default theme: palettes per mode; primary.dark is the hover colour', () =>
   assert.equal(t.light.error.main, '#c10007')
   assert.equal(t.light.divider, '#e7e5e4')
   assert.deepEqual(t.light.background, { default: '#fafaf9', paper: '#ffffff' })
-  assert.deepEqual(t.light.text, { primary: '#1c1917', secondary: '#57534d', disabled: '#a6a09b' })
-  assert.deepEqual(t.light.action, { disabledBackground: '#f5f5f4', disabled: '#a6a09b' })
+  assert.deepEqual(t.light.text, { primary: '#1c1917', secondary: '#57534d', disabled: '#79716b' })
+  assert.deepEqual(t.light.action, {
+    disabledBackground: '#f5f5f4',
+    disabled: '#79716b',
+    disabledOpacity: 0.5,
+  })
   assert.equal(t.borderRadius, 6)
   assert.equal(t.spacing, 4)
   assert.deepEqual(t.zIndex, { modal: 1400, snackbar: 1700, tooltip: 1800 })

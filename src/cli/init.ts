@@ -1,14 +1,24 @@
 import { join, relative, resolve, sep } from 'node:path'
 import { normalizeHex, parseTailwindTheme } from '../core/index.ts'
 import { CONFIG_FILE } from './config.ts'
-import { cssImportPath, findCssEntries, relativeImport, rewriteCssEntry } from './css-entry.ts'
 import {
+  cssImportPath,
+  findCssEntries,
+  relativeImport,
+  removeTemplateCss,
+  rewriteCssEntry,
+  templateFont,
+} from './css-entry.ts'
+import { OUTPUT_FILES } from './emit.ts'
+import {
+  confirm,
   DEFAULT_OUT_DIR,
   type Followup,
   generate,
   printFollowup,
   printSection,
   runInstall,
+  table,
   VERSION,
 } from './generate.ts'
 import { detectPackageManager, installCommands } from './install.ts'
@@ -16,26 +26,30 @@ import type { Context, Io } from './context.ts'
 import {
   prerequisites,
   readProject,
+  rendersAtRequest,
   requestTimeStep,
   TAILWIND_GUIDE,
   type Project,
 } from './project.ts'
+import { wireEntry, wireLayout } from './root-file.ts'
 
 const DEFAULT_PRIMARY = 'blue'
 const OWN_COLOUR = 'my own colour (#hex)'
 const ASK_ATTEMPTS = 3
 const PACKAGE_NAME = 'tw-fuse'
-// Where the app root usually lives, for the one step init leaves to the user
+// Where the app root usually lives: init adds the provider there, or names it in the step
 const ROOT_FILES = [
   'src/main.tsx',
   'src/main.jsx',
   'src/index.tsx',
   'app/layout.tsx',
+  'app/layout.jsx',
   'src/app/layout.tsx',
+  'src/app/layout.jsx',
   'pages/_app.tsx',
 ]
 
-// Rules a starter template leaves in the CSS entry that win over tw-fuse's; named, never deleted
+// Rules in the CSS entry that win over tw-fuse's: named when init did not remove them
 const CSS_CONFLICTS: [rule: string, found: RegExp, why: string][] = [
   ['--color-background', /--color-background\s*:/, "replaces tw-fuse's bg-background"],
   ['--color-foreground', /--color-foreground\s*:/, "replaces tw-fuse's text-foreground"],
@@ -63,20 +77,28 @@ const CSS_CONFLICTS: [rule: string, found: RegExp, why: string][] = [
 ]
 
 type Flags = { library?: string; primary?: string; css?: string }
-type Choice = { library: string; primary: string; cssEntry: string; next: boolean }
+type Choice = {
+  library: string
+  primary: string
+  cssEntry: string
+  next: boolean
+  /** generate wrote tw-fuse/: the CSS entry and the root file may point at it */
+  generated?: boolean
+}
+/** what init did, as [file, what], and what is left */
+type Report = Followup & { done: [string, string][] }
 
 // A type-only import: the config loads before tw-fuse is installed (npx, --no-install)
 const template = (
-  library: string,
-  primary: string,
-  next: boolean,
+  { library, primary, next }: Choice,
+  font?: string,
 ) => `import type { Config } from 'tw-fuse'
 
 export default {
   library: '${library}',
   theme: {
     primary: '${primary}',
-    colors: { success: 'green', warning: 'amber', info: 'sky' },
+    colors: { success: 'green', warning: 'amber', info: 'sky' },${font ? `\n    font: '${font.replaceAll("'", '"')}',` : ''}
   },${next ? "\n  ssr: 'next'," : ''}
 } satisfies Config
 `
@@ -202,40 +224,54 @@ async function chooseTheme(ctx: Context, project: Project, flags: Flags) {
   return { library, primary }
 }
 
-// tw-fuse itself too when init ran through npx
-function installPackages(ctx: Context, project: Project, choice: Choice, steps: string[]) {
+// tw-fuse itself too when init ran through npx; the commands are only shown when they may run
+async function installPackages(ctx: Context, project: Project, choice: Choice, report: Report) {
   const self: Record<string, string> =
     PACKAGE_NAME in project.dependencies ? {} : { [PACKAGE_NAME]: `^${VERSION}` }
   const adapter = ctx.adapters[choice.library]
   const packages = { ...adapter.packages, ...(choice.next ? adapter.nextPackages : {}), ...self }
   const commands = installCommands(detectPackageManager(project.files), packages, [])
-  printSection(ctx.io, `Packages for ${choice.library}`, commands)
+  if (ctx.io.install) {
+    printSection(ctx.io, `Packages for ${choice.library}`, commands)
+  }
 
-  return runInstall(ctx.io, commands, steps)
+  const left = report.steps.length
+  const code = await runInstall(ctx.io, commands, report.steps)
+  if (code === 0 && report.steps.length === left) {
+    report.done.push(['packages', `installed ${Object.keys(packages).join(', ')}`])
+  }
+
+  return code
 }
 
-// Points the CSS entry at tw-fuse.css; with write false, only says what to change
-function rewireCssEntry(
-  dir: string,
-  ctx: Context,
-  { cssEntry, write }: { cssEntry: string; write: boolean },
-  followup: Followup,
-) {
+// Points the CSS entry at tw-fuse.css; once generate failed, only says what to change
+async function rewireCssEntry(dir: string, ctx: Context, choice: Choice, report: Report) {
+  const { cssEntry } = choice
   const importPath = cssImportPath(cssEntry, resolve(dir, DEFAULT_OUT_DIR))
   const result = rewriteCssEntry(ctx.fs.read(cssEntry) ?? '', importPath)
   const name = shown(dir, cssEntry)
   if ('manual' in result) {
     const reason = 'tw-fuse.css imports Tailwind without them'
-    followup.warnings.push(
+    report.warnings.push(
       `${name}  ${result.manual} has options tw-fuse does not support yet (${reason}): ` +
         'left as it is, so tw-fuse.css is not imported',
     )
-  } else if (write) {
-    printSection(ctx.io, 'CSS entry', [`✔ ${name}: ${result.line} → @import "${importPath}";`])
-    ctx.fs.write(cssEntry, result.text)
+  } else if (choice.generated) {
+    const cleaned = await cleanTemplateCss(ctx, name, result.text)
+    ctx.fs.write(cssEntry, cleaned ?? result.text)
+    const note = cleaned ? ", without the template's colours and font" : ''
+    report.done.push([name, `imports ${importPath}${note}`])
   } else {
-    followup.steps.push(`In ${name}, replace ${result.line} with @import "${importPath}";`)
+    report.steps.push(`In ${name}, replace ${result.line} with @import "${importPath}";`)
   }
+}
+
+// The CSS without create-next-app's rules, when the user agrees; null to keep it
+async function cleanTemplateCss(ctx: Context, name: string, css: string) {
+  const { text, removed } = removeTemplateCss(css)
+  const question = `Remove the template CSS in ${name} that overrides tw-fuse (${removed.join(', ')})?`
+
+  return removed.length && (await confirm(ctx.io, question)) ? text : null
 }
 
 function warnCssConflicts(dir: string, ctx: Context, cssEntry: string, warnings: string[]) {
@@ -249,9 +285,8 @@ function warnCssConflicts(dir: string, ctx: Context, cssEntry: string, warnings:
   }
 }
 
-function providerStep(dir: string, ctx: Context, next: boolean): string {
+function providerStep(dir: string, root: string | undefined, next: boolean): string {
   const outDir = resolve(dir, DEFAULT_OUT_DIR)
-  const root = ROOT_FILES.find(file => ctx.fs.exists(join(dir, file)))
   const from = root
     ? relativeImport(join(dir, root), join(outDir, 'provider'))
     : `<path to>/${shown(dir, outDir)}/provider`
@@ -272,25 +307,65 @@ function providerStep(dir: string, ctx: Context, next: boolean): string {
   return [title, ...code.map(line => `  ${line}`)].join('\n')
 }
 
-// After the config is written nothing stops init: what is left becomes the next steps
-async function writeAndGenerate(dir: string, ctx: Context, project: Project, choice: Choice) {
-  const followup: Followup = { warnings: [], steps: [] }
-  ctx.fs.write(join(dir, CONFIG_FILE), template(choice.library, choice.primary, choice.next))
-  printSection(ctx.io, 'Project', [
-    `✔ tailwindcss ${project.tailwind!.version} · react ${project.react!.version}`,
-    `✔ ${CONFIG_FILE}  library: '${choice.library}' · primary: '${choice.primary}'`,
-  ])
-  const installed = await installPackages(ctx, project, choice, followup.steps)
-  const generated = await generate(dir, ctx, { followup })
-  if (generated !== 0) {
-    followup.steps.push(`Fix the errors above in ${CONFIG_FILE}, then run npx tw-fuse generate`)
+// The edited root file, or null when its shape is not one init knows
+function wiredRoot(dir: string, ctx: Context, choice: Choice, root: string, text: string) {
+  const from = relativeImport(join(dir, root), join(resolve(dir, DEFAULT_OUT_DIR), 'provider'))
+  if (!choice.next) {
+    return wireEntry(text, from)
   }
 
-  rewireCssEntry(dir, ctx, { cssEntry: choice.cssEntry, write: generated === 0 }, followup)
-  warnCssConflicts(dir, ctx, choice.cssEntry, followup.warnings)
-  followup.steps.push(providerStep(dir, ctx, choice.next))
-  followup.steps.push(...requestTimeStep(dir, ctx, ctx.adapters[choice.library]))
-  printFollowup(ctx.io, followup)
+  const atRequest = rendersAtRequest(dir, ctx, ctx.adapters[choice.library])
+  return wireLayout(text, { from, atRequest, typed: root.endsWith('.tsx') })
+}
+
+// Adds the provider to the app root when the user agrees; otherwise it stays a next step
+async function wireRootFile(dir: string, ctx: Context, choice: Choice, report: Report) {
+  const root = ROOT_FILES.find(file => ctx.fs.exists(join(dir, file)))
+  const atRequestStep = requestTimeStep(dir, ctx, ctx.adapters[choice.library])
+  const text = root ? (ctx.fs.read(join(dir, root)) ?? '') : ''
+  if (root && text.includes('FuseProvider')) {
+    report.done.push([root, 'has FuseProvider already, left as it is'])
+    report.steps.push(...atRequestStep)
+    return
+  }
+
+  const wired = root && choice.generated ? wiredRoot(dir, ctx, choice, root, text) : null
+  const what = choice.next ? 'ModeScript and FuseProvider' : 'FuseProvider'
+  if (root && wired && (await confirm(ctx.io, `Add ${what} to ${root}?`))) {
+    ctx.fs.write(join(dir, root), wired)
+    report.done.push([root, `${what} added`])
+    return
+  }
+
+  report.steps.push(providerStep(dir, root, choice.next), ...atRequestStep)
+}
+
+const summary = (done: Report['done']) => table(done.map(([name, what]) => [`✔ ${name}`, what]))
+
+// After the config is written nothing stops init: what is left becomes the next steps
+async function writeAndGenerate(dir: string, ctx: Context, project: Project, choice: Choice) {
+  const report: Report = { warnings: [], steps: [], done: [] }
+  const font = templateFont(ctx.fs.read(choice.cssEntry) ?? '')
+  ctx.fs.write(join(dir, CONFIG_FILE), template(choice, font))
+  const fontNote = font ? `, font ${font}` : ''
+  report.done.push([
+    CONFIG_FILE,
+    `library '${choice.library}', primary '${choice.primary}'${fontNote}`,
+  ])
+  const installed = await installPackages(ctx, project, choice, report)
+  const generated = await generate(dir, ctx, { followup: report })
+  if (generated === 0) {
+    report.done.push([`${DEFAULT_OUT_DIR}/`, Object.values(OUTPUT_FILES).join(', ')])
+  } else {
+    report.steps.push('Fix the errors above, then run npx tw-fuse generate')
+  }
+
+  const after = { ...choice, generated: generated === 0 }
+  await rewireCssEntry(dir, ctx, after, report)
+  warnCssConflicts(dir, ctx, choice.cssEntry, report.warnings)
+  await wireRootFile(dir, ctx, after, report)
+  printSection(ctx.io, 'Done', summary(report.done))
+  printFollowup(ctx.io, report)
 
   return generated === 0 ? installed : generated
 }

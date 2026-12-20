@@ -1,4 +1,5 @@
 import type { Adapter } from '../contract.ts'
+import { components, topKeys } from '../marks.ts'
 import { ownedWarnings } from '../owned.ts'
 import type { MantineTheme } from './shape.ts'
 import { translateMantine } from './translate.ts'
@@ -41,6 +42,16 @@ const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself. Each 
   .mantine-SegmentedControl-label.mantine-SegmentedControl-label[data-active] {
     color: var(--fuse-on-color, var(--sc-label-color, var(--fuse-foreground)));
   }
+  /* disabled text at 3:1, not faded by 0.4 to 0.6 */
+  .mantine-Menu-item[data-disabled],
+  .mantine-Input-input.mantine-Input-input:disabled,
+  .mantine-Accordion-control:disabled,
+  .mantine-NavLink-root[data-disabled],
+  .mantine-Pagination-control:disabled {
+    opacity: 1;
+    color: var(--mantine-color-disabled-color);
+    --pagination-active-bg: var(--mantine-color-disabled);
+  }
   /* an option reached with the arrow keys: text on the primary fill; Mantine's rules are (0,1,0) */
   [data-combobox-option][data-combobox-selected],
   [data-combobox-selected] .mantine-TreeSelect-expandIcon,
@@ -66,6 +77,11 @@ const BRIDGE_CSS = `/* Mantine's component CSS picks palette steps itself. Each 
   }
 }
 `
+
+/** top-level keys only Mantine's theme has */
+export const MANTINE_KEYS = ['primaryColor', 'primaryShade', 'autoContrast'] as const
+// what a Mantine component takes in theme.components, and no other library's does
+const MANTINE_OPTIONS = ['styles', 'classNames', 'vars']
 
 export const mantineAdapter: Adapter<MantineTheme> = {
   name: 'mantine',
@@ -114,4 +130,11 @@ export const mantineAdapter: Adapter<MantineTheme> = {
   // Transition's defaults
   motion: { duration: 250, easing: 'ease' },
   breakpoints: { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 },
+  themeMarks: {
+    find: extensions => [
+      ...topKeys(extensions, MANTINE_KEYS),
+      ...components(extensions, (_, options) => MANTINE_OPTIONS.some(key => key in options)),
+    ],
+    shape: 'components.Button with styles, classNames or defaultProps',
+  },
 }

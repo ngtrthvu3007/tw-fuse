@@ -1,4 +1,4 @@
-import type { Issue, Motion, ResolvedTokens } from '../types.ts'
+import type { Issue, Motion, Plain, ResolvedTokens } from '../types.ts'
 
 export type Coverage = 'mapped' | 'derived' | 'unsupported'
 
@@ -25,4 +25,7 @@ export interface Adapter<Theme = unknown> {
   motion?: Motion
   /** the library's breakpoints in px, by its own names, for config breakpoints: 'library' */
   breakpoints?: Record<string, number>
+  /** paths that only this library's theme has, so its theme under another library's key is caught
+   * even before that library is installed; shape: how its own theme is written, for the message */
+  themeMarks?: { find(extensions: Plain): string[]; shape: string }
 }

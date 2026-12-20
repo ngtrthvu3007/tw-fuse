@@ -2,7 +2,13 @@
 
 `init` sets `ssr: 'next'` and installs the extra package a library needs (antd `@ant-design/nextjs-registry`; MUI
 `@mui/material-nextjs` and `@emotion/cache`; Chakra `@emotion/cache`; Mantine none). The layout also gets `ModeScript`,
-which sets the mode before the first paint:
+which sets the mode before the first paint.
+
+`init` edits `app/layout.tsx` (or `.jsx`, or under `src/`) for you when it asks and you agree, or with `--yes`: the
+import, `suppressHydrationWarning` on `<html>`, `<ModeScript />` in `<head>` (a `<head>` is added if there is none),
+and `<FuseProvider>` around the body's `{children}`. Classes, fonts and the rest stay as they are. It edits only a
+layout whose `<body>` holds just `{children}`, and never one that has `FuseProvider` already; otherwise the next step
+shows what to add:
 
 ```tsx
 // app/layout.tsx
@@ -26,10 +32,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 `suppressHydrationWarning` is needed because `ModeScript` changes `<html>` before React hydrates. With a strict
 Content-Security-Policy, pass the nonce: `<ModeScript nonce={nonce} />`.
 
+## create-next-app's CSS
+
+`app/globals.css` from create-next-app sets the page colours in `:root`, again under `prefers-color-scheme: dark`, and in
+`body`, with a font. These win over tw-fuse: the page follows the OS instead of the mode switch. `init` offers to remove
+them, with the `--color-background` and `--color-foreground` lines of `@theme inline`.
+
+The template's `--font-sans` (Geist, from `next/font`) moves to `theme.font` in `tw-fuse.config.ts`, so Tailwind, the
+page and the library's components all use it. `--font-mono` stays in `@theme inline`: tw-fuse does not set a mono font.
+
 ## antd with `cacheComponents`
 
 create-next-app turns `cacheComponents` on, and `next build` then fails with antd: its components read `Math.random()`
-or the clock while rendering, which Next refuses to prerender. Render the provider at request time:
+or the clock while rendering, which Next refuses to prerender. Render the provider at request time (`init` writes this
+into the layout when it edits it):
 
 ```tsx
 import { Suspense } from 'react'

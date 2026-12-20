@@ -5,6 +5,8 @@ export type Io = {
   select(question: string, choices: string[], initial?: number): Promise<string | null>
   run(command: string): Promise<number>
   isTTY: boolean
+  /** the terminal shows colour (a TTY, NO_COLOR unset) */
+  color?: boolean
   yes: boolean
   install: boolean
 }

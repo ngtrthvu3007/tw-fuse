@@ -32,6 +32,12 @@ export const COMPONENT_OVERRIDES: ThemeOptions['components'] = {
       },
     },
   },
+  // the current page of a disabled Pagination: on the disabled ground, not action.selected (2.7:1)
+  MuiPaginationItem: {
+    styleOverrides: {
+      root: { '&.Mui-selected.Mui-disabled': { backgroundColor: 'var(--fuse-muted)' } },
+    },
+  },
   MuiTableCell: { styleOverrides: { root: { borderBottomColor: 'var(--fuse-border)' } } },
   // a halo at 16% by default
   MuiSlider: { styleOverrides: { thumb: { '&.Mui-focusVisible': FOCUS_RING } } },

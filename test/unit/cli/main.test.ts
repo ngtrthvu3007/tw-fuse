@@ -58,7 +58,7 @@ test('init runs in the current folder with the flags', async () => {
   const fake = fakeContext({ dir: process.cwd(), files: { [css]: '@import "tailwindcss";\n' } })
   const argv = ['init', '--library', 'mui', '--primary', 'teal', '--css', 'styles/main.css']
   assert.equal(await main(argv, fake.ctx), 0)
-  assert.match(fake.text(), /library: 'mui' · primary: 'teal'/)
+  assert.match(fake.text(), /library 'mui', primary 'teal'/)
   assert.match(fake.files.get(css)!, /tw-fuse\.css/)
 })
 

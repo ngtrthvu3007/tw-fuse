@@ -21,6 +21,9 @@ export function App() {
       <output id="tok">{t.color.primary.DEFAULT}</output>
       <output id="tok-success">{t.color.success.DEFAULT}</output>
       <output id="cssvar">{t.cssVar.color.primary.DEFAULT}</output>
+      <output id="tok-motion">{JSON.stringify(t.motion)}</output>
+      <output id="tok-breakpoints">{JSON.stringify(t.breakpoints)}</output>
+      <output id="cssvar-motion">{t.cssVar.motion.duration}</output>
       <div id="success" className="bg-success size-4" />
       <div id="rounded" className="rounded size-4" />
       <div id="rounded-md" className="rounded-md size-4" />

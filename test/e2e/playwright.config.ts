@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-const PORT = Number(process.env.E2E_PORT ?? 5199)
+const PORT = 5199
 // BROWSER=webkit or firefox: run the same specs there (npx playwright install <name> first)
 const BROWSER = (process.env.BROWSER ?? 'chromium') as 'chromium' | 'firefox' | 'webkit'
 

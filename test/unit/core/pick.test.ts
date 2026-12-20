@@ -129,7 +129,7 @@ test('gray neutrals in light', () => {
     mutedForeground: '#4a5565',
     border: '#e5e7eb',
     input: '#6a7282',
-    disabledForeground: '#99a1af',
+    disabledForeground: '#6a7282',
   })
 })
 
@@ -144,8 +144,24 @@ test('gray neutrals in dark', () => {
     mutedForeground: '#99a1af',
     border: '#1e2939',
     input: '#6a7282',
-    disabledForeground: '#4a5565',
+    disabledForeground: '#6a7282',
   })
+})
+
+test('disabledForeground: 3:1 on muted and the page, and weaker than mutedForeground', () => {
+  for (const name of ['stone', 'gray', 'neutral', 'zinc', 'slate']) {
+    for (const mode of ['light', 'dark'] as const) {
+      const { muted, background, surface, mutedForeground, disabledForeground } = pickNeutral(
+        palettes[name],
+        mode,
+      )!.neutral
+      const label = `${name} ${mode}`
+      for (const ground of [muted, background, surface]) {
+        assert.ok(contrast(disabledForeground, ground) >= 3, label)
+      }
+      assert.ok(contrast(disabledForeground, muted) < contrast(mutedForeground, muted), label)
+    }
+  }
 })
 
 test('contrastFailures: none for the default theme', () => {
@@ -155,13 +171,24 @@ test('contrastFailures: none for the default theme', () => {
 
 test('contrastFailures: an override that makes text unreadable is named with its pair', () => {
   const { tokens } = readTokens({
-    theme: { override: { light: { foreground: '#eeeeee' }, dark: { input: 'gray.900' } } },
+    theme: {
+      override: {
+        light: { foreground: '#eeeeee', disabledForeground: 'gray.300' },
+        dark: { input: 'gray.900' },
+      },
+    },
     tailwind: { palettes, fontSans: '' },
   })
   const failures = contrastFailures(tokens!)
   assert.ok(
     failures.some(line =>
       /^light foreground #eeeeee on background #fafaf9: 1\.\d+:1 < 4\.5:1$/.test(line),
+    ),
+    failures.join('\n'),
+  )
+  assert.ok(
+    failures.some(line =>
+      /^light disabledForeground #\w+ on muted #\w+: 1\.\d+:1 < 3:1$/.test(line),
     ),
     failures.join('\n'),
   )

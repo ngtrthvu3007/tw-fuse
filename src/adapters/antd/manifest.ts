@@ -1,4 +1,5 @@
 import type { Adapter } from '../contract.ts'
+import { topKeys } from '../marks.ts'
 import { antdSsrCss } from './ssr.ts'
 import { checkAntdExtensions, translateAntd } from './translate.ts'
 
@@ -11,6 +12,9 @@ const BRIDGE_CSS = `@layer antd {
   [class*='-tour-primary'] ${'[class]'.repeat(BEATS_ANTD)}:focus-visible { outline-color: var(--fuse-primary-foreground); }
 }
 `
+
+/** top-level keys only antd's theme has */
+export const ANTD_KEYS = ['token', 'algorithm'] as const
 
 export const antdAdapter: Adapter<ReturnType<typeof translateAntd>> = {
   name: 'antd',
@@ -57,4 +61,8 @@ export const antdAdapter: Adapter<ReturnType<typeof translateAntd>> = {
   motion: { duration: 200, easing: 'cubic-bezier(0.645, 0.045, 0.355, 1)' },
   // xs is below sm, not a width of its own
   breakpoints: { sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1600, xxxl: 1920 },
+  themeMarks: {
+    find: extensions => topKeys(extensions, ANTD_KEYS),
+    shape: "token, and components.Button with antd's token names",
+  },
 }

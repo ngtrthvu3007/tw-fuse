@@ -16,5 +16,5 @@ export default defineConfig({
     ],
   },
   define: { 'import.meta.env.VITE_LIB': JSON.stringify(process.env.LIB ?? 'antd') },
-  server: { port: Number(process.env.E2E_PORT ?? 5199), strictPort: true },
+  server: { port: 5199, strictPort: true },
 })

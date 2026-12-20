@@ -74,7 +74,11 @@ const TAILWIND_MOTION: Motion = { duration: 150, easing: 'cubic-bezier(0.4, 0, 0
 const RADIUS_KEYS = ['sm', 'md', 'lg']
 const PALETTE_STEP_REF = /^([a-z][\w-]*)\.(\d+)$/i
 
-type Tailwind = { palettes: Record<string, Scale>; fontSans: string }
+type Tailwind = {
+  palettes: Record<string, Scale>
+  fontSans: string
+  breakpoints?: Record<string, number>
+}
 type Report = (path: string, message: string) => void
 type PaletteState = {
   tailwind: Tailwind
@@ -459,13 +463,35 @@ function readMotion(theme: ThemeInput, library: Motion, report: Report): Motion 
   return motion as Motion
 }
 
-export function readTokens(input: {
+type ReadInput = {
   theme: ThemeInput
   tailwind: Tailwind
   extensions?: Record<string, unknown>
   /** the library's transition, for a key theme.motion leaves out */
   motion?: Motion
-}): { tokens?: ResolvedTokens; draft: DraftTokens; issues: Issue[] } {
+  /** the library's, with breakpoints: 'library'; Tailwind's otherwise */
+  breakpoints?: Record<string, number>
+}
+
+// Sizes and motion, with what Tailwind's default transition and its sm: / md: end up following
+function scales({ theme, tailwind, motion: library, breakpoints }: ReadInput, report: Report) {
+  const motion = readMotion(theme, library ?? TAILWIND_MOTION, report)
+  return {
+    radius: radiusFrom(theme.radius),
+    focus: { ...DEFAULT_FOCUS, ...pickKeys(theme.focus, FOCUS_KEYS) },
+    spacing: theme.spacing ?? DEFAULT_SPACING,
+    font: { sans: theme.font ?? tailwind.fontSans },
+    motion,
+    transition: motion ?? library ?? TAILWIND_MOTION,
+    breakpoints: { ...(breakpoints ?? tailwind.breakpoints) },
+  }
+}
+
+export function readTokens(input: ReadInput): {
+  tokens?: ResolvedTokens
+  draft: DraftTokens
+  issues: Issue[]
+} {
   const { theme, tailwind } = input
   const issues: Issue[] = []
   const report: Report = (path, message) => issues.push({ level: 'error', path, message })
@@ -489,12 +515,8 @@ export function readTokens(input: {
     palette: state.palette,
     color,
     step,
-    radius: radiusFrom(theme.radius),
-    focus: { ...DEFAULT_FOCUS, ...pickKeys(theme.focus, FOCUS_KEYS) },
-    spacing: theme.spacing ?? DEFAULT_SPACING,
-    font: { sans: theme.font ?? tailwind.fontSans },
+    ...scales(input, report),
     z: zIndex,
-    motion: readMotion(theme, input.motion ?? TAILWIND_MOTION, report),
     extensions: input.extensions ?? {},
   }
   if (issues.some(issue => issue.level === 'error')) {
@@ -513,5 +535,7 @@ export function hookTokens(tokens: ResolvedTokens, mode: Mode): Tokens {
     focus: { ...tokens.focus },
     spacing: tokens.spacing,
     font: { ...tokens.font },
+    motion: { ...tokens.transition },
+    breakpoints: { ...tokens.breakpoints },
   }
 }

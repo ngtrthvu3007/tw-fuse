@@ -87,20 +87,17 @@ const REDUCED_MOTION = `
   }`
 
 // Tailwind's transition-* at the library's speed, through a variable so reduced motion can stop it
-const motionVars = (motion?: Motion) =>
-  motion
-    ? {
-        root: [
-          `${FUSE_PREFIX}duration: ${motion.duration}ms;`,
-          `${FUSE_PREFIX}easing: ${motion.easing};`,
-        ],
-        theme: [
-          `--default-transition-duration: var(${FUSE_PREFIX}duration);`,
-          `--default-transition-timing-function: var(${FUSE_PREFIX}easing);`,
-        ],
-        reduced: REDUCED_MOTION,
-      }
-    : { root: [], theme: [], reduced: '' }
+const motionVars = (motion: Motion) => ({
+  root: [
+    `${FUSE_PREFIX}duration: ${motion.duration}ms;`,
+    `${FUSE_PREFIX}easing: ${motion.easing};`,
+  ],
+  theme: [
+    `--default-transition-duration: var(${FUSE_PREFIX}duration);`,
+    `--default-transition-timing-function: var(${FUSE_PREFIX}easing);`,
+  ],
+  reduced: REDUCED_MOTION,
+})
 
 // The library's breakpoints replace Tailwind's, under the library's names
 const breakpointVars = (breakpoints?: Record<string, number>) =>
@@ -121,11 +118,10 @@ export function emitCss(
     import?: string
     bridge?: string
     ssr?: string
-    motion?: Motion
     breakpoints?: Record<string, number>
   } = {},
 ): string {
-  const motion = motionVars(library.motion)
+  const motion = motionVars(tokens.transition)
   const rootVars = [...scaleVars(tokens), ...motion.root, ...colorVars(tokens, 'light')]
   return `${header}
 ${layerStatement(order)}

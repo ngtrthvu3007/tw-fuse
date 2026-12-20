@@ -1,7 +1,13 @@
 // Finding the CSS file that imports Tailwind, and pointing it at tw-fuse.css
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cssImportPath, findCssEntries, rewriteCssEntry } from '../../../src/cli/css-entry.ts'
+import {
+  cssImportPath,
+  findCssEntries,
+  removeTemplateCss,
+  rewriteCssEntry,
+  templateFont,
+} from '../../../src/cli/css-entry.ts'
 import { fakeContext } from '../../helpers/fake-context.ts'
 
 test('finds the CSS files that import tailwindcss, skipping node_modules, hidden folders and outDir', () => {
@@ -45,4 +51,60 @@ test('the import path is relative to the CSS entry, with ./ when needed', () => 
   assert.equal(cssImportPath('/app/src/index.css', '/app/tw-fuse'), '../tw-fuse/tw-fuse.css')
   assert.equal(cssImportPath('/app/index.css', '/app/tw-fuse'), './tw-fuse/tw-fuse.css')
   assert.equal(cssImportPath('/app/src/styles/main.css', '/app/src/theme'), '../theme/tw-fuse.css')
+})
+
+// create-next-app 16.5's app/globals.css, after init pointed it at tw-fuse.css
+const NEXT_GLOBALS = `@import "../tw-fuse/tw-fuse.css";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+`
+
+test("create-next-app's template CSS goes; its mono font stays, its sans font is read for the config", () => {
+  assert.equal(templateFont(NEXT_GLOBALS), 'var(--font-geist-sans)')
+  assert.deepEqual(removeTemplateCss(NEXT_GLOBALS), {
+    text: '@import "../tw-fuse/tw-fuse.css";\n\n@theme inline {\n  --font-mono: var(--font-geist-mono);\n}\n',
+    removed: [
+      ':root colours',
+      'dark mode @media',
+      'body colours and font',
+      '@theme colours and font',
+    ],
+  })
+  const noMono = NEXT_GLOBALS.replace('  --font-mono: var(--font-geist-mono);\n', '')
+  assert.equal(removeTemplateCss(noMono).text, '@import "../tw-fuse/tw-fuse.css";\n')
+})
+
+test('CSS of another shape stays: own variables, a body with margins, a :root with colours', () => {
+  const own = [
+    '@import "tailwindcss";',
+    ':root {\n  --background: #fff;\n  --brand: #7c63ff;\n}',
+    'body {\n  margin: 0;\n  color: red;\n}',
+    ':root {\n  color: #213547;\n}',
+    '',
+  ].join('\n')
+  assert.deepEqual(removeTemplateCss(own), { text: own, removed: [] })
+  assert.equal(templateFont(own), undefined)
 })

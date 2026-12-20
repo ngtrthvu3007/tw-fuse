@@ -94,6 +94,10 @@ export interface ResolvedTokens {
   z: ZScale
   // only when the theme sets it: each library otherwise keeps its own
   motion?: Motion
+  // what Tailwind's default transition runs at: the theme's motion, or the library's own
+  transition: Motion
+  /** px by name: where sm: / md: switch (Tailwind's, or the library's with breakpoints: 'library') */
+  breakpoints: Record<string, number>
   extensions: Record<string, unknown>
 }
 
@@ -110,4 +114,6 @@ export type Tokens = {
   focus: { width: number; offset: number }
   spacing: number
   font: { sans: string }
+  motion: Motion
+  breakpoints: Record<string, number>
 }

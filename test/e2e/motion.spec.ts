@@ -68,6 +68,8 @@ test("Tailwind's default transition is the library's own", async ({ page }) => {
   for (const run of await bothWays(page)) {
     expect(run[TAILWIND]).toEqual([expected.motion])
   }
+  // useToken() hands JS the same transition
+  await expect(page.locator('#tok-motion')).toHaveText(JSON.stringify(expected.motion))
 })
 
 test('theme.motion: Tailwind and a library transition component run at it', async ({ page }) => {
@@ -85,6 +87,7 @@ test('theme.motion: Tailwind and a library transition component run at it', asyn
         expect(timing).toEqual(MOTION)
       }
     }
+    await expect(page.locator('#tok-motion')).toHaveText(JSON.stringify(MOTION))
   } finally {
     regenerate()
   }

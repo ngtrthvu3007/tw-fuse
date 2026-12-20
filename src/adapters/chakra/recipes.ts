@@ -20,11 +20,19 @@ const TOAST_FOCUS = { focusVisibleRing: 'outside', focusRingColor: 'currentcolor
 // core/tokens.ts checkboxRadius, as CSS: a larger radius turns a checkbox into a circle
 const CHECKBOX_SHAPE = { borderRadius: 'min({radii.l1}, 4px)' }
 
+// disabled text in its own colour (3:1), not Chakra's opacity 0.5 (2.1 to 2.7:1)
+const DISABLED = { opacity: '1', color: 'fg.disabled' }
+const disabledLabel = (slot: string) => ({ [slot]: { _disabled: DISABLED } })
+
 // partial: createSystem merges them key by key; slots [] keeps Chakra's (arrays merge by index)
 export const RECIPE_FIXES = {
+  // what button, input, menu and select items read when disabled; cursor stays Chakra's
+  layerStyles: { disabled: { value: DISABLED } },
   recipes: {
     // solid buttons hover to the same colour at 90% alpha (off the scale): use the token steps
     button: {
+      // one ground for every variant, as in MUI and Mantine: a solid fill would hide the text
+      base: { _disabled: { bg: 'bg.muted', borderColor: 'transparent' } },
       variants: {
         variant: {
           solid: {
@@ -61,11 +69,12 @@ export const RECIPE_FIXES = {
     nativeSelect: outlinedSlot('field'),
     pinInput: outlinedSlot('input'),
     combobox: outlinedSlot('input'),
-    datePicker: outlinedSlot('input'),
+    // days of another month are disabled too (opacity 0.4)
+    datePicker: { ...outlinedSlot('input'), base: disabledLabel('tableCellTrigger') },
     dateInput: outlinedSlot('segmentGroup'),
     tagsInput: outlinedSlot('control'),
     colorPicker: outlinedSlot('channelInput'),
-    radioGroup: outlinedMark('itemControl'),
+    radioGroup: { ...outlinedMark('itemControl'), base: disabledLabel('label') },
     radioCard: {
       slots: [],
       // the description is dimmed on a fill with no room for it; focus is a 20% tint: a ring instead
@@ -79,7 +88,11 @@ export const RECIPE_FIXES = {
     },
     // on a solid tag the ring colour is the ground itself
     tag: { slots: [], base: { closeTrigger: { focusRingColor: 'currentcolor' } } },
-    checkbox: { ...outlinedMark('control'), base: { control: CHECKBOX_SHAPE } },
+    checkbox: {
+      ...outlinedMark('control'),
+      base: { control: CHECKBOX_SHAPE, ...disabledLabel('label') },
+    },
+    tabs: { slots: [], base: disabledLabel('trigger') },
     switch: { slots: [], variants: { variant: { solid: SWITCH_OFF, raised: SWITCH_OFF } } },
   },
 }

@@ -34,7 +34,14 @@ import {
 } from './project.ts'
 import type { Adapter } from '../adapters/index.ts'
 import type { Config } from '../config.ts'
-import { MODES, type Issue, type Mode, type ResolvedTokens, type ThemeInput } from '../types.ts'
+import {
+  isPlain,
+  MODES,
+  type Issue,
+  type Mode,
+  type ResolvedTokens,
+  type ThemeInput,
+} from '../types.ts'
 
 import pkg from '../../package.json' with { type: 'json' }
 
@@ -43,6 +50,7 @@ export const DEFAULT_OUT_DIR = 'tw-fuse'
 const WATCH_DEBOUNCE_MS = 100
 const ISSUE_PATH_WIDTH = 28
 const YES = /^(y|yes)?$/i
+const ESC = '\x1b['
 const MIDDLE_STEP = '500'
 const COVERAGE_WIDTH = 15
 const COVERAGE_LABELS = [
@@ -88,7 +96,8 @@ function report(io: Io, issues: Issue[]) {
   printWarnings(io, issues)
 }
 
-async function confirmInstall(io: Io, commands: string[]): Promise<boolean> {
+/** --yes says yes, no terminal says no, a terminal is asked (Enter is yes). */
+export async function confirm(io: Io, question: string): Promise<boolean> {
   if (io.yes) {
     return true
   }
@@ -97,10 +106,11 @@ async function confirmInstall(io: Io, commands: string[]): Promise<boolean> {
     return false
   }
 
-  const question = commands.length > 1 ? 'Run these now? (Y/n)' : 'Run this now? (Y/n)'
-
-  return YES.test((await io.ask(question)).trim())
+  return YES.test((await io.ask(`${question} (Y/n)`)).trim())
 }
+
+// bold cyan: the part the user acts on, when the terminal shows colour
+const strong = (io: Io, text: string) => (io.color ? `${ESC}1;36m${text}${ESC}0m` : text)
 
 /** What is left for the user after a run: warnings, then numbered next steps. */
 export type Followup = { warnings: string[]; steps: string[] }
@@ -124,14 +134,17 @@ export function printFollowup(io: Io, { warnings, steps }: Followup) {
     warnings.map(warning => `! ${warning}`),
   )
   const numbered = [...new Set(steps)].flatMap((step, index) =>
-    step.split('\n').map((line, at) => (at ? `   ${line}` : `${index + 1}. ${line}`)),
+    step
+      .split('\n')
+      .map((line, at) => (at ? `   ${line}` : `${strong(io, `${index + 1}.`)} ${line}`)),
   )
-  printSection(io, 'Next steps', numbered.length ? numbered : ['Nothing to do.'])
+  printSection(io, strong(io, 'Next steps'), numbered.length ? numbered : ['Nothing to do.'])
 }
 
 // Commands not run (no --yes, declined, failed) become next steps
 export async function runInstall(io: Io, commands: string[], steps: string[]): Promise<number> {
-  if (!io.install || !(await confirmInstall(io, commands))) {
+  const question = commands.length > 1 ? 'Run these now?' : 'Run this now?'
+  if (!io.install || !(await confirm(io, question))) {
     steps.push(...commands)
     return 0
   }
@@ -198,7 +211,7 @@ function themeRows(tokens: ResolvedTokens): string[][] {
   ]
 }
 
-function table(rows: string[][]): string[] {
+export function table(rows: string[][]): string[] {
   const widths = rows[0].map((_, column) => Math.max(...rows.map(row => row[column].length)))
   return rows.map(row =>
     row
@@ -250,6 +263,48 @@ const foreignExtensions = (
       ),
     )
 
+// Another library's theme under this library's key, found by what only that library's theme has:
+// right after a switch the library is not installed yet, so its types cannot catch it
+function foreignTheme(extensions: unknown, adapter: Adapter, adapters: Record<string, Adapter>) {
+  if (!isPlain(extensions)) {
+    return []
+  }
+
+  const takes = adapter.themeMarks?.shape ?? adapter.types.extensions
+  return Object.values(adapters)
+    .filter(other => other.name !== adapter.name)
+    .flatMap(other =>
+      (other.themeMarks?.find(extensions) ?? []).map(path =>
+        errorIssue(
+          `extensions.${adapter.name}.${path}`,
+          `looks like ${other.name}'s theme: ${adapter.name} takes ${takes}`,
+        ),
+      ),
+    )
+}
+
+// What the config asks of its library that the library cannot take
+function libraryIssues(
+  extensions: Record<string, unknown>,
+  config: Config,
+  adapters: Record<string, Adapter>,
+) {
+  const adapter = adapters[config.library]
+  const ssr =
+    config.ssr === 'next' && !adapter.runtimeEntry.next
+      ? [errorIssue('ssr', `ssr 'next' is not supported for ${config.library} yet`)]
+      : []
+  return [
+    ...foreignExtensions(extensions, config, adapter),
+    ...foreignTheme(extensions[config.library], adapter, adapters),
+    ...ssr,
+  ]
+}
+
+// breakpoints: 'library' puts the library's in place of Tailwind's
+const libraryBreakpoints = ({ config, adapter }: { config: Config; adapter: Adapter }) =>
+  config.breakpoints === 'library' ? adapter.breakpoints : undefined
+
 // A token file's issues are named as the file writes them
 const inThemeFile = (config: Config, issues: Issue[]) =>
   typeof config.theme === 'string'
@@ -266,17 +321,20 @@ function prepare(
   const sources = readThemeSources(dir, config, ctx, issues)
 
   const adapter = ctx.adapters[config.library]
-  issues.push(...foreignExtensions(sources.extensions, config, adapter))
-  if (config.ssr === 'next' && !adapter.runtimeEntry.next) {
-    issues.push(errorIssue('ssr', `ssr 'next' is not supported for ${config.library} yet`))
-  }
+  issues.push(...libraryIssues(sources.extensions, config, ctx.adapters))
 
   const layers = resolveLayers(config.layers, adapter.layer)
   issues.push(...layers.issues)
 
   const extensions = sources.extensions[config.library] as Record<string, unknown> | undefined
   const tailwind = parseTailwindTheme(project.tailwind!.themeCss)
-  const read = readTokens({ theme: sources.theme, tailwind, extensions, motion: adapter.motion })
+  const read = readTokens({
+    theme: sources.theme,
+    tailwind,
+    extensions,
+    motion: adapter.motion,
+    breakpoints: libraryBreakpoints({ config, adapter }),
+  })
 
   issues.push(...inThemeFile(config, read.issues))
   if (!read.tokens || hasError(issues)) {
@@ -317,9 +375,6 @@ async function prebuildSsrCss({ adapter, config, tokens, dir, ctx, extensions }:
   }
 }
 
-const libraryBreakpoints = ({ config, adapter }: Generation) =>
-  config.breakpoints === 'library' ? adapter.breakpoints : undefined
-
 // The three files, sealed so a later generate can tell a hand edit
 function buildOutputs(generation: Generation, ssrCss: string): Map<string, string> {
   const { dir, config, adapter, tokens, layers, extensions } = generation
@@ -327,7 +382,6 @@ function buildOutputs(generation: Generation, ssrCss: string): Map<string, strin
   const cssHeader = header(config.library, VERSION, 'block')
   const library = {
     ...adapter.css,
-    motion: tokens.motion ?? adapter.motion,
     breakpoints: libraryBreakpoints(generation),
     ssr: ssrCss,
   }
@@ -430,7 +484,7 @@ const themeFile = ({ config }: Generation) =>
   typeof config.theme === 'string' ? config.theme : CONFIG_FILE
 
 function reportTheme(generation: Generation, warnings: string[]) {
-  const { ctx, tokens, layers } = generation
+  const { ctx, tokens } = generation
   const failures = contrastFailures(tokens)
   warnings.push(
     ...failures.map(failure => `${themeFile(generation)}  override: ${failure}: change it`),
@@ -442,8 +496,11 @@ function reportTheme(generation: Generation, warnings: string[]) {
       : 'WCAG: text ≥ 4.5:1 and controls ≥ 3:1 in both modes',
     ...themeNotes(generation),
   ])
-  const layerNotes = layers.notes.map(note => `note: ${note}`)
-  printSection(ctx.io, 'Layers', [layers.order.join(', '), ...layerNotes])
+}
+
+function reportLayers({ ctx, layers }: Generation) {
+  const notes = layers.notes.map(note => `note: ${note}`)
+  printSection(ctx.io, 'Layers', [layers.order.join(', '), ...notes])
 }
 
 function reportCoverage(generation: Generation) {
@@ -581,14 +638,16 @@ function reportGenerated(
   const { dir, ctx, config, adapter, warnings } = generation
   const missing = !afterInit && reportPackages(generation, next)
   reportTheme(generation, next.warnings)
-  reportCoverage(generation)
-  reportWritten(generation)
   const issues = warnings.filter(issue => issue.level === 'warning')
   next.warnings.push(...issues.map(issue => warningLine(generation, issue)))
+  // init sums up the files itself; layers and coverage can wait for a later generate
   if (afterInit) {
     return 0
   }
 
+  reportLayers(generation)
+  reportCoverage(generation)
+  reportWritten(generation)
   next.steps.push(...(previous ? [] : firstSteps(generation)))
   if (previous !== config.library) {
     next.steps.push(...requestTimeStep(dir, ctx, adapter))
@@ -616,13 +675,16 @@ export async function generate(
   const previous = previousLibrary(generation)
   const swapped = followup || check ? 0 : await swapPackages(generation, previous, next.steps)
   const ssrCss = swapped === 0 ? await prebuildSsrCss(generation) : null
+  // a failed prebuild is often the library missing; init prints its own install step and followup
   if (ssrCss === null) {
-    // a failed prebuild is often the library missing
-    if (swapped === 0) {
+    if (!followup && swapped === 0) {
       reportPackages(generation, next)
     }
 
-    printFollowup(ctx.io, next)
+    if (!followup) {
+      printFollowup(ctx.io, next)
+    }
+
     return swapped || 1
   }
 

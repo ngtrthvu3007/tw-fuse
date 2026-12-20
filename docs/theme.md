@@ -122,6 +122,11 @@ Tailwind's own classes (`bg-indigo-300`) keep working.
 - `useToken()` returns the same object while the mode stays, so it can sit in an effect's dependencies. In a long list,
   prefer classes to calling it in every row.
 - `useToken().cssVar.color.primary.DEFAULT` is `'var(--fuse-primary)'`, for inline styles that follow the mode.
+- `useToken().motion` is `{ duration, easing }`, what Tailwind's `transition` runs at (ms), for a JS animation that
+  should move with the rest. It does not drop to 0 under reduced motion: use `cssVar.motion.duration`
+  (`var(--fuse-duration)`, which `tw-fuse.css` zeroes then), or your animation library's own reduced-motion switch.
+- `useToken().breakpoints` holds the widths in px where `sm:`, `md:` … switch (the library's with
+  `breakpoints: 'library'`), typed with their names, for `matchMedia`: `` `(min-width: ${t.breakpoints.md}px)` ``.
 - Outside React, import `tokens` from the generated `theme.ts`.
 
 **Animate the switch.** `setMode` writes `<html>` before it returns, so it works inside a View Transition:

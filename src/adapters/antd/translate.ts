@@ -73,6 +73,8 @@ function neutralSlots(neutral: ModeColors['neutral']) {
     colorBorderSecondary: neutral.border,
     colorSplit: neutral.border,
     colorBgContainerDisabled: neutral.muted,
+    // the current page of a disabled Pagination, a checked disabled radio button
+    controlItemBgActiveDisabled: neutral.muted,
     colorTextDisabled: neutral.disabledForeground,
     colorBorderDisabled: neutral.border,
   }
@@ -171,6 +173,7 @@ function componentTokens(tokens: ResolvedTokens, mode: Mode) {
       // at rest it is text on the dark menu, in light mode too
       darkDangerItemColor: dangerOnDark.DEFAULT,
       darkDangerItemHoverColor: dangerOnDark.hover,
+      darkItemDisabledColor: tokens.color.dark.neutral.disabledForeground,
     },
     Avatar: { colorTextLightSolid: WHITE, colorTextPlaceholder: avatarFill(tokens) },
     Button: {

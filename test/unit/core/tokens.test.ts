@@ -149,6 +149,20 @@ test('hookTokens flattens one mode for useToken', () => {
   assert.equal(t.color.background, '#0c0a09')
   assert.equal(t.color.ring, '#51a2ff')
   assert.equal(t.z.modal, 1400)
+  // Tailwind's own without a library, as tw-fuse.css writes them
+  assert.deepEqual(t.motion, { duration: 150, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' })
+  assert.deepEqual(t.breakpoints, tailwind.breakpoints)
+})
+
+test("hookTokens carries the theme's motion, the library's, and the library's breakpoints", () => {
+  const library = { duration: 250, easing: 'ease' }
+  const own = readTokens({ theme: { motion: { duration: 400 } }, tailwind, motion: library })
+    .tokens!
+  assert.deepEqual(hookTokens(own, 'light').motion, { duration: 400, easing: 'ease' })
+  const kept = readTokens({ theme: {}, tailwind, motion: library, breakpoints: { sm: 600 } })
+    .tokens!
+  assert.deepEqual(hookTokens(kept, 'light').motion, library)
+  assert.deepEqual(hookTokens(kept, 'light').breakpoints, { sm: 600 })
 })
 
 test('readTokens lists every issue in config order', () => {
