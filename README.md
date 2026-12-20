@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/tw-fuse"><img src="https://img.shields.io/npm/v/tw-fuse" alt="npm version" /></a>
   <a href="https://github.com/ngtrthvu3007/tw-fuse/actions/workflows/ci.yml"><img src="https://github.com/ngtrthvu3007/tw-fuse/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/npm/l/tw-fuse" alt="MIT licence" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT licence" /></a>
 </p>
 
 Tailwind and a component library each keep their own theme. Change the brand colour and you change it twice; turn on
