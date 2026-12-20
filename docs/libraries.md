@@ -32,6 +32,8 @@ changes the library and Tailwind together. Your settings for single components a
 
 ## antd
 
+![antd: the primary colour, the radius and the mode change; Tailwind and antd follow](media/antd.gif)
+
 - Base text is 14px, Tailwind's 16px. For 16px: `extensions.antd.token.fontSize: 16`.
 - `Modal.confirm()`, `message.success()` and the other static methods render outside the React tree and miss the theme.
   Put antd's `<App>` inside `FuseProvider` and use `App.useApp()`:
@@ -86,6 +88,8 @@ Don't nest a second provider of the library inside `FuseProvider`: it replaces t
 
 ### MUI
 
+![MUI: the primary colour, the radius and the mode change; Tailwind and MUI follow](media/mui.gif)
+
 - `secondary` keeps MUI's purple: set it in `extensions.mui.colorSchemes`. In dark mode raised surfaces keep the
   surface colour, without MUI's white overlay.
 - MUI's `useColorScheme().setMode` and tw-fuse's `setMode` do the same thing: the mode is stored, shown, and kept on
@@ -101,6 +105,8 @@ Don't nest a second provider of the library inside `FuseProvider`: it replaces t
 
 ### Mantine
 
+![Mantine: the primary colour, the radius and the mode change; Tailwind and Mantine follow](media/mantine.gif)
+
 - Your colour names are Mantine colours: `<Button color="danger">`, and `danger.6` means the same.
 - `Badge`, `Chip` and `ThemeIcon` default to `variant: 'filled'`, so their text on the fill is readable. Options
   reached with the arrow keys show the primary foreground on the primary fill.
@@ -110,6 +116,8 @@ Don't nest a second provider of the library inside `FuseProvider`: it replaces t
 - `hidden-from` and `visible-from` sit outside every layer.
 
 ### Chakra
+
+![Chakra UI: the primary colour, the radius and the mode change; Tailwind and Chakra UI follow](media/chakra.gif)
 
 - Your colour names are palettes: `colorPalette="danger"`. Alert, Toast and invalid states ask for Chakra's own
   palettes, so tw-fuse fills `red` with `danger`, and `green`, `orange` and `blue` with `success`, `warning` and `info`

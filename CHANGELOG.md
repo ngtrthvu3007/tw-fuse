@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1 (unreleased)
+
+### New
+
+- Four skills for coding agents in `skills/`: setup, theme, switching library, writing UI.
+- The docs ship in the package (`node_modules/tw-fuse/docs/`), so they match the installed version.
+- `tw-fuse/package.json` can be imported (it is in `exports`).
+- README and `docs/libraries.md` show each library changing with the theme (GIFs in `docs/media/`).
+
+### Changed
+
+- README: the licence badge no longer depends on npm.
+
 ## 0.4.0 (2026-12-20)
 
 The first version on npm: `npm i tw-fuse`. Run `npx tw-fuse generate` after updating.

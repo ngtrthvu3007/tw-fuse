@@ -17,7 +17,7 @@ const help = (ctx: Context) => `tw-fuse ${VERSION}
   --yes          install, and edit the app root and CSS entry, without asking
   --no-install   only print install commands`
 
-const OPTIONS = {
+export const OPTIONS = {
   library: { type: 'string' },
   primary: { type: 'string' },
   css: { type: 'string' },

@@ -14,6 +14,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT licence" /></a>
 </p>
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ngtrthvu3007/tw-fuse/main/docs/media/mui.gif" width="900" alt="Changing the primary colour, the radius and the mode: Tailwind's classes and MUI's components change together" />
+</p>
+
 Tailwind and a component library each keep their own theme. Change the brand colour and you change it twice; turn on
 dark mode and they disagree; their stylesheets fight over which rule wins. tw-fuse writes both from one config:
 
@@ -115,6 +119,18 @@ For a light-only app, set `defaultMode: 'light'`. [More on modes and hooks](docs
 
 To switch library, change `library` and run `generate`: it swaps the packages and keeps the theme, the classes and the
 hooks. Your components still need rewriting, and `extensions` written for the old library is refused until you move it.
+
+## Coding agents
+
+Four skills teach a coding agent (Claude Code, Codex, Cursor and others that read `SKILL.md`) to set up tw-fuse,
+change the theme, switch library and write UI that follows the theme:
+
+```sh
+npx skills add ngtrthvu3007/tw-fuse
+```
+
+Or copy the folders in [`skills/`](skills) into your agent's skills folder (`.claude/skills/` for Claude Code). They
+read the docs of the version you installed.
 
 ## Status
 

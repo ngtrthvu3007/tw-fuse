@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.gen.ts", "!test/fixtures", "!test/e2e/fixtures", "!dist", "!docs"]
+    "includes": [
+      "**",
+      "!**/*.gen.ts",
+      "!test/fixtures",
+      "!test/e2e/fixtures",
+      "!dist",
+      "!docs",
+      "!skills"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
