@@ -22,7 +22,6 @@
     "dark-mode",
     "theme"
   ],
-  "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.18"

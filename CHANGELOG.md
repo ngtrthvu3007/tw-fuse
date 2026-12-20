@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-20)
 
 The first version on npm: `npm i -D tw-fuse`. Run `npx tw-fuse generate` after updating.
 
