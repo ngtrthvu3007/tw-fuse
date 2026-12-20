@@ -4,7 +4,7 @@ import type { ThemeInput } from './types.ts'
 
 export type { LibraryName } from './adapters/index.ts'
 
-// A library whose types are not installed resolves to any: then any object passes
+// Types not installed resolve to any, which would swallow NotOtherThemes: an open record instead
 type Typed<Options> = unknown extends Options ? Record<string, unknown> : Options
 
 interface Common {

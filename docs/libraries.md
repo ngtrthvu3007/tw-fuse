@@ -138,7 +138,8 @@ Don't nest a second provider of the library inside `FuseProvider`: it replaces t
 
 By default plain utilities beat library styles. `layers` changes that; `'library'` stands for the library's own layer.
 With `layers: ['theme', 'base', 'components', 'utilities', 'library']` the library beats utilities, and only `!` wins.
-This affects the whole app, without any message: `w-full` on an antd InputNumber stops working. A library before `base`
+This affects the whole app: `w-full` on an antd InputNumber stops working. Nothing fails; `generate` only prints a
+note under Layers. A library before `base`
 is refused, because Tailwind's preflight would wipe it.
 
 ## Limits
@@ -147,11 +148,16 @@ is refused, because Tailwind's preflight would wipe it.
 on (a wrapper for MUI and Mantine inputs). Breakpoints too, unless you set
 [`breakpoints: 'library'`](theme.md#breakpoints).
 
-**Known to be hard to read:**
+**Known to be hard to read or to see:**
 
-- text in Mantine's `Progress.Label` on a fill, in dark mode: Mantine picks it in JS, from light mode;
 - the next button of antd's Tour with `type="primary"`, in dark mode;
-- text in antd's `Layout.Header` and `Layout.Sider`, in light mode, as in plain antd: set its colour yourself.
+- text in antd's `Layout.Header` and `Layout.Sider`, in light mode, as in plain antd: set its colour yourself;
+- no focus ring in antd's Carousel, Calendar and TimePicker columns: antd draws none;
+- no outline on MUI's rows-per-page select in a Table, on Mantine's `filled` and `unstyled` TextInput, and on
+  Chakra's `subtle` Select;
+- Mantine's NavLink description and Blockquote cite, dimmed by Mantine to 4.1–4.4:1;
+- Chakra's `raised` Switch, a pale track under a solid thumb, and its ColorPicker area, a white focus ring on the
+  colours it picks from.
 
 **No message when:**
 

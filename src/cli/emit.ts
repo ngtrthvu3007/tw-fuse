@@ -69,7 +69,7 @@ export const extensions = ${literal(extensions ?? {})} satisfies ${adapter.types
 // The cascade layer order, for providers that declare it in their own sheet (MUI)
 export const layers = '${layers}'
 
-// What useToken() returns: library-neutral, the same for antd / MUI / Mantine / Chakra
+// What useToken() returns: the same shape for every library
 export const tokens = ${literal({ light: hookTokens(tokens, 'light'), dark: hookTokens(tokens, 'dark') })}
 
 // Types useToken() with your colour names (the import makes the module known before the app imports it)

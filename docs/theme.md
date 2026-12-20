@@ -25,7 +25,8 @@ The theme can also be a design-token file: see [token-file.md](token-file.md).
 
 A fill has to carry text, so tw-fuse takes the step closest to 500 that is readable. `#7c63ff` at 500 fills buttons with
 step 600 in light mode. `generate` says so, and names the way to force your colour:
-`override: { light: { primary: { DEFAULT: 'brand.500' } } }`. It then lists every pair that falls below the minimum.
+`override: { light: { primary: { DEFAULT: 'primary.500' } } }` (a palette made from your own colour takes the role's
+name). It then lists every pair that falls below the minimum.
 
 ## Radius and spacing
 
@@ -161,5 +162,5 @@ const switchTo = (mode: 'light' | 'dark') =>
 | `layers`      | The order of the cascade layers, see [libraries.md](libraries.md#layer-order)       |
 
 `init` and `generate` ask before they install anything: `--yes` agrees, `--no-install` only prints the commands.
-`generate` also warns about unknown keys, colours below the minimum and hand edits it replaces, each with the file and
-line to change. Types are for `tsc`, so run both: `npx tw-fuse generate && npx tsc --noEmit`.
+`generate` also warns about unknown keys, colours below the minimum and hand edits it replaces, each with the file to
+change (and the line, for a key the config names once). Types are for `tsc`, so run both: `npx tw-fuse generate && npx tsc --noEmit`.

@@ -39,7 +39,7 @@ export type FuseProviderProps = {
   theme: AntdModes
   extensions?: ThemeConfig
   tokens: Record<Mode, Tokens>
-  /** the @layer statement; antd's StyleProvider puts its CSS in @layer antd without it */
+  /** unused: StyleProvider puts antd's CSS in @layer antd, and tw-fuse.css declares the order */
   layers?: string
   options?: FuseOptions
   children: ReactNode

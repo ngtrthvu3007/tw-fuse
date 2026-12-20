@@ -9,7 +9,8 @@ export const ALL_LIBRARIES = Object.fromEntries(
   Object.values(adapters).flatMap(adapter =>
     Object.entries({ ...adapter.packages, ...adapter.nextPackages }).map(([name, range]) => [
       name,
-      `${range.replace('^', '')}.0.0`,
+      // '^9' → 9.0.0, '^9.1' → 9.1.0
+      `${range.replace('^', '')}.0.0`.split('.').slice(0, 3).join('.'),
     ]),
   ),
 )

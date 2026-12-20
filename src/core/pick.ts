@@ -120,7 +120,7 @@ export function pickNeutral(
   )
 
   const input = stepOrder(mode).find(step => readable(step, MIN_CONTRAST.nonText))
-  // the palest that MUI and Mantine can put on their disabled ground (muted): weaker than mutedForeground
+  // the palest at 3:1 on the page and on muted, the disabled ground every library uses
   const disabled = fromPage(mode).find(
     step =>
       readable(step, MIN_CONTRAST.disabled) && contrast(gray[step], muted) >= MIN_CONTRAST.disabled,

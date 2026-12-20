@@ -86,7 +86,7 @@ const REDUCED_MOTION = `
     :root { ${FUSE_PREFIX}duration: 0s; }
   }`
 
-// Tailwind's transition-* at the library's speed, through a variable so reduced motion can stop it
+// Tailwind's transition-* at tokens.transition, through a variable so reduced motion can stop it
 const motionVars = (motion: Motion) => ({
   root: [
     `${FUSE_PREFIX}duration: ${motion.duration}ms;`,

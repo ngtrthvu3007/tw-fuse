@@ -1,4 +1,4 @@
-// init against a fake project: checks, config, install, generate, the CSS entry, the provider step
+// init against a fake project: checks, config, install, generate, the CSS entry, the root file
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'

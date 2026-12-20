@@ -75,7 +75,7 @@ export const extensions = {} satisfies ThemeOptions
 // The cascade layer order, for providers that declare it in their own sheet (MUI)
 export const layers = '@layer theme, base, mui, components, utilities;'
 
-// What useToken() returns: library-neutral, the same for antd / MUI / Mantine / Chakra
+// What useToken() returns: the same shape for every library
 export const tokens = {
   "light": {
     "color": {
@@ -200,4 +200,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse ec099c692e69
+// tw-fuse 35b0e1ee2874

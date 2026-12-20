@@ -32,15 +32,15 @@ two are shown here:
 - `radius` is three sizes, or one (`{ "$value": "12px" }`), which means the same as `radius: 12` in the config.
 - `motion` is `theme.motion`: `duration` in `ms` or `s`, `easing` a `cubicBezier` of four numbers. A keyword such as
   `ease` works only in the config.
-- Refused with an error: a colour that points at one step (`{color.brand.600}`), nested groups, a step that
-  aliases another step, `oklch` colours.
-- Errors and warnings name the path in the file (`design.dtcg.json: color.brand.100`).
+- Refused with an error: a colour that points at one step (`{color.brand.600}`), a step that aliases another step,
+  `oklch` colours. Nested groups (`color.brand.light.500`) are ignored: the `$schema` flags them in the editor.
+- Errors and warnings name the path in the file (`./design.dtcg.json: color.brand.100`).
 
 ## Moving a theme from the config to a file
 
 `theme` takes one or the other, never both. Replace the whole object with the path and move every field: what you
-leave out falls back to the default. `library`, `extensions`, `layers`, `ssr`, `defaultMode` and `breakpoints` stay in
-the config.
+leave out falls back to the default. `library`, `extensions`, `layers`, `outDir`, `ssr`, `defaultMode` and
+`breakpoints` stay in the config.
 
 | In the config                        | In the file                                                        |
 | ------------------------------------ | ------------------------------------------------------------------ |

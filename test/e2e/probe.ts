@@ -35,7 +35,7 @@ const SELECTORS: Record<
 > = {
   antd: {
     option: '.ant-select-item-option',
-    modalSurface: '.modal .ant-modal-container', // antd 6; antd 5 painted .ant-modal-content
+    modalSurface: '.modal .ant-modal-container', // antd 6
     tableCell: '#table tbody td',
     inputBorder: '#input',
     invalidBorder: '#input-invalid',

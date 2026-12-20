@@ -1,4 +1,4 @@
-// The library, the layer order and an override come from the environment: one app for every run
+// What a spec varies comes from the environment (LIB, THEME, OVERRIDE, MOTION, LAYERS, BREAKPOINTS): one app for every run
 export default {
   library: process.env.LIB ?? 'antd',
   // radius 12: small controls must not turn into circles

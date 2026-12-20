@@ -243,7 +243,7 @@ async function installPackages(ctx: Context, project: Project, choice: Choice, r
   return code
 }
 
-// Points the CSS entry at tw-fuse.css; once generate failed, only says what to change
+// Points the CSS entry at tw-fuse.css and offers to drop the template CSS; after a failed generate, only says what to change
 async function rewireCssEntry(dir: string, ctx: Context, choice: Choice, report: Report) {
   const { cssEntry } = choice
   const importPath = cssImportPath(cssEntry, resolve(dir, DEFAULT_OUT_DIR))

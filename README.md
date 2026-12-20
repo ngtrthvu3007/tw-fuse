@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="88" height="88" alt="" />
+  <img src="https://raw.githubusercontent.com/ngtrthvu3007/tw-fuse/main/docs/logo.svg" width="88" height="88" alt="" />
 </p>
 
 <h1 align="center">tw-fuse</h1>
@@ -31,10 +31,10 @@ dark mode and they disagree; their stylesheets fight over which rule wins. tw-fu
 
 ## Quick start
 
-Needs Node 22.18 or later, React 19 and Tailwind v4 already set up.
+Needs Node 22.18 or later, React 19 and Tailwind v4 already set up; with Next.js, version 16 and the App Router.
 
 ```bash
-npm i -D tw-fuse
+npm i tw-fuse
 npx tw-fuse init
 ```
 
@@ -46,7 +46,8 @@ npx tw-fuse init
 3. adds `FuseProvider` to your app root, and in Next.js `ModeScript` too;
 4. removes create-next-app's template CSS that would override the theme.
 
-It asks before it edits a file. `--yes` says yes to everything; without a terminal, the edits become next steps.
+It asks before it edits a file, and `--yes` says yes to everything. Without a terminal, pass `--library` (and `--css`
+if several CSS files import Tailwind); the edits then become next steps.
 
 ## Libraries
 
@@ -117,8 +118,8 @@ hooks. Your components still need rewriting, and `extensions` written for the ol
 
 ## Status
 
-Every component of the four libraries is checked in light and dark, in Chromium, Firefox and WebKit: text contrast,
-control outlines, hover, pressed and keyboard focus. No large production app has used it yet. Read the
+Nearly every component of the four libraries is checked in light and dark, in Chromium, Firefox and WebKit: text
+contrast, control outlines, pressed and keyboard focus, and hover in Chromium. No large production app has used it yet. Read the
 [changelog](CHANGELOG.md) before you update.
 
 ## Uninstall

@@ -48,23 +48,33 @@ or the clock while rendering, which Next refuses to prerender. Render the provid
 into the layout when it edits it):
 
 ```tsx
+// app/layout.tsx
 import { Suspense } from 'react'
 import { connection } from 'next/server'
-import { FuseProvider } from '../tw-fuse/provider'
+import { FuseProvider, ModeScript } from '../tw-fuse/provider'
+import './globals.css'
 
 async function AtRequest({ children }: { children: React.ReactNode }) {
   await connection()
   return children
 }
 
-// in <body>, instead of <FuseProvider> alone
-export const Providers = ({ children }: { children: React.ReactNode }) => (
-  <Suspense>
-    <AtRequest>
-      <FuseProvider>{children}</FuseProvider>
-    </AtRequest>
-  </Suspense>
-)
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ModeScript />
+      </head>
+      <body>
+        <Suspense>
+          <AtRequest>
+            <FuseProvider>{children}</FuseProvider>
+          </AtRequest>
+        </Suspense>
+      </body>
+    </html>
+  )
+}
 ```
 
 The server still sends complete HTML, but per request instead of prerendered. (With `<Suspense>` alone the build passes

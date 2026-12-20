@@ -1,4 +1,4 @@
-// The only list of libraries: adding one is a folder under adapters/ and its two entries here.
+// The only list of libraries: adding one is a folder under adapters/ and its three entries here.
 import type { SystemConfig as ChakraExtensions } from '@chakra-ui/react'
 import type { MantineThemeOverride as MantineExtensions } from '@mantine/core'
 import type { ThemeOptions as MuiExtensions } from '@mui/material/styles'

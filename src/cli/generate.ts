@@ -142,7 +142,7 @@ export function printFollowup(io: Io, { warnings, steps }: Followup) {
   printSection(io, strong(io, 'Next steps'), numbered.length ? numbered : ['Nothing to do.'])
 }
 
-// Commands not run (no --yes, declined, failed) become next steps
+// Commands not run (--no-install, no terminal, declined, failed) become next steps
 export async function runInstall(io: Io, commands: string[], steps: string[]): Promise<number> {
   const question = commands.length > 1 ? 'Run these now?' : 'Run this now?'
   if (!io.install || !(await confirm(io, question))) {
@@ -264,8 +264,8 @@ const foreignExtensions = (
       ),
     )
 
-// Another library's theme under this library's key, found by what only that library's theme has:
-// right after a switch the library is not installed yet, so its types cannot catch it
+// Another library's theme under this library's key, by what only that library's theme has: NotOtherThemes
+// flags it in the editor, but generate runs without tsc
 function foreignTheme(extensions: unknown, adapter: Adapter, adapters: Record<string, Adapter>) {
   if (!isPlain(extensions)) {
     return []
@@ -698,7 +698,6 @@ export async function generate(
   return reportGenerated(generation, previous, next, followup !== undefined)
 }
 
-// watches folders, not files, so rename-on-save is seen
 async function watchTargets(dir: string, ctx: Context): Promise<string[]> {
   const { config } = await loadConfig(dir, ctx)
   const themeFile = typeof config?.theme === 'string' ? [resolve(dir, config.theme)] : []
@@ -715,6 +714,7 @@ export async function watch(dir: string, ctx: Context, signal: AbortSignal): Pro
   await generate(dir, ctx)
 
   const files = await watchTargets(dir, ctx)
+  // folders, not files, so rename-on-save is seen
   for (const folder of new Set(files.map(file => dirname(file)))) {
     const names = new Set(
       files.filter(file => dirname(file) === folder).map(file => basename(file)),

@@ -2,7 +2,7 @@
 
 ## 0.4.0 (2026-12-20)
 
-The first version on npm: `npm i -D tw-fuse`. Run `npx tw-fuse generate` after updating.
+The first version on npm: `npm i tw-fuse`. Run `npx tw-fuse generate` after updating.
 
 ### Changed: look at these in your app
 
@@ -18,7 +18,7 @@ The first version on npm: `npm i -D tw-fuse`. Run `npx tw-fuse generate` after u
 - `extensions` takes only the key of the library in use. Another library's key is a type error in `tw-fuse.config.ts`,
   and `generate` refuses it instead of writing files that fail `tsc`. So is another library's theme moved under the new
   key (`MuiButton` under `mantine`), even before the new library is installed.
-- MUI 9.1 or later.
+- MUI 9.1 or a later 9.x.
 - Disabled controls look a little stronger: their text reads at 3:1 in every library, light and dark (it was 1.9:1 to
   2.7:1). `disabledForeground` is the palest gray that reaches 3:1 on `muted` and the page. Chakra's disabled controls
   take it instead of being dimmed by opacity; faded menu items, inputs and pages in MUI, Mantine and antd stay above it.
@@ -29,10 +29,11 @@ The first version on npm: `npm i -D tw-fuse`. Run `npx tw-fuse generate` after u
   `motion` group.
 - `breakpoints: 'library'`: Tailwind's `sm:`, `md:` … switch at the library's widths, under its names.
 - `useToken()` gives `motion` and `breakpoints`: the transition and the widths the CSS uses, for JavaScript.
+  `motion.duration` stays as set under reduced motion; `cssVar.motion.duration` drops to 0 with the CSS.
 - `init` picks the library, the CSS entry and the primary colour with the arrow keys. The primary can be your own hex;
   `--primary` takes one too.
 - `generate` and `init` print sections, a table of the colours picked for light and dark, one warning per line with its
-  file and line, and numbered next steps.
+  file (and line, where known), and numbered next steps.
 - `init` adds `FuseProvider` to the app root (Vite's `src/main.tsx`; in Next.js `app/layout.tsx`, with `ModeScript`,
   `suppressHydrationWarning` and, for antd under `cacheComponents`, the request-time wrapper) and removes
   create-next-app's template CSS, moving its font to `theme.font`. It asks first; `--yes` does it. It prints one list of
@@ -49,6 +50,7 @@ The first version on npm: `npm i -D tw-fuse`. Run `npx tw-fuse generate` after u
 - Chakra: toasts and their buttons show keyboard focus, and so does the item reached with the arrow keys in a Menu or a
   Select.
 - antd: keyboard focus shows inside a primary Tour.
+- Windows: `init` and `generate` print paths with forward slashes.
 
 ## 0.3.0 beta (2026-12-17)
 
