@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
-import { basename, dirname, join, sep } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { adapters } from '../../src/adapters/index.ts'
 import type { Context, Fs, Io } from '../../src/cli/index.ts'
 
@@ -40,10 +40,10 @@ async function importWrittenConfig(text: string): Promise<unknown> {
   return module.default
 }
 
-// One file, one key: tests write '/app/src/index.css', and Windows' join gives '\\app\\src\\index.css'
-const posix = (path: string) => path.replaceAll('\\', '/')
-// what a real walk returns: the system's separator
-const native = (path: string) => path.split('/').join(sep)
+// One file, one key: tests write '/app/src/index.css', and on Windows resolve() gives 'D:\\app\\src\\index.css'
+const posix = (path: string) => path.replaceAll('\\', '/').replace(/^[a-z]:(?=\/)/i, '')
+// what a real walk returns: the system's drive and separator
+const native = (path: string) => resolve(path)
 
 class PathMap<Value> extends Map<string, Value> {
   override get(path: string) {
