@@ -27,3 +27,6 @@ jobs:
       - run: npm run check
       - run: npm run coverage
       - run: npm run size
+      # the docs site still builds: a dead link or a broken include fails here, not at release
+      - run: npm run docs:build
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 'latest'

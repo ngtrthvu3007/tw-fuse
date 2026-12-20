@@ -16,3 +16,5 @@ test/e2e/fixtures/next-plain/
 # local notes and tool settings
 .impeccable/
 .DS_Store
+docs/.vitepress/cache/
+docs/.vitepress/dist/

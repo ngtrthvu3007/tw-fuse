@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="tw-fuse">
+  <title>tw-fuse</title>
+  <defs>
+    <clipPath id="tailwind">
+      <rect x="6" y="6" width="34" height="34" rx="9" />
+    </clipPath>
+  </defs>
+  <!-- Tailwind's side and the component library's side; where they overlap, their colours fuse -->
+  <rect x="6" y="6" width="34" height="34" rx="9" fill="#38BDF8" />
+  <rect x="24" y="24" width="34" height="34" rx="9" fill="#FACC15" />
+  <rect x="24" y="24" width="34" height="34" rx="9" fill="#22C55E" clip-path="url(#tailwind)" />
+</svg>

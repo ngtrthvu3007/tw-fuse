@@ -1,9 +1,10 @@
-# Token file
+# Token files
 
-The `theme` of `tw-fuse.config.ts` can be the path of a token file in the DTCG format instead of an object:
-`theme: './design.dtcg.json'` (from the project folder). The file is then the whole theme, never merged with an
-object; library-only data stays in `extensions` in the config. Every field is optional. A palette has all 11 steps;
-two are shown here:
+Your theme can live in a DTCG token file. Set `theme` in `tw-fuse.config.ts` to the file's path, relative to your
+project folder: `theme: './design.dtcg.json'`.
+
+The file is the whole theme. It is never merged with a theme object. Library-only settings stay in `extensions` in the
+config. Every field is optional. A palette needs all 11 steps; the example shows two:
 
 ```json
 {
@@ -26,21 +27,35 @@ two are shown here:
 }
 ```
 
-- A step group (all 11 steps, 50 … 950) is a palette; an alias (`{color.brand}`) or a Tailwind palette name is a
-  colour. A step group no alias points at is a colour of its own name: `color.success` as 11 steps gives
-  `bg-success`.
-- `radius` is three sizes, or one (`{ "$value": "12px" }`), which means the same as `radius: 12` in the config.
-- `motion` is `theme.motion`: `duration` in `ms` or `s`, `easing` a `cubicBezier` of four numbers. A keyword such as
-  `ease` works only in the config.
-- Refused with an error: a colour that points at one step (`{color.brand.600}`), a step that aliases another step,
-  `oklch` colours. Nested groups (`color.brand.light.500`) are ignored: the `$schema` flags them in the editor.
-- Errors and warnings name the path in the file (`./design.dtcg.json: color.brand.100`).
+## The rules
+
+Colours:
+
+- A step group (all 11 steps, 50 … 950) is a palette.
+- An alias (`{color.brand}`) or a Tailwind palette name is a colour.
+- A step group that no alias points at is a colour with its own name. `color.success` as 11 steps gives `bg-success`.
+- One hex colour works too. `"primary": { "$value": "#7c63ff" }` gives 11 steps with yours at 500 (`bg-primary-500`).
+- An alias needs a palette written out in full. If `brand` is one hex colour, `{color.brand}` is an error.
+
+Other tokens:
+
+- `radius` is three sizes, or one (`{ "$value": "12px" }`). One size works like `radius: 12` in the config.
+- `motion` matches `theme.motion`. `duration` is in `ms` or `s`. `easing` is a `cubicBezier` of four numbers; keywords
+  such as `ease` only work in the config.
+
+What fails:
+
+- These are errors: a colour that points at one step (`{color.brand.600}`), a step that aliases another step, and
+  `oklch` colours.
+- Nested groups (`color.brand.light.500`) are ignored. With `$schema` set, your editor flags them.
+- Errors and warnings name the place in the file, for example `./design.dtcg.json: color.brand.100`.
 
 ## Moving a theme from the config to a file
 
-`theme` takes one or the other, never both. Replace the whole object with the path and move every field: what you
-leave out falls back to the default. `library`, `extensions`, `layers`, `outDir`, `ssr`, `defaultMode` and
-`breakpoints` stay in the config.
+`theme` takes an object or a path, never both. Swap the whole object for the path and move every field into the file.
+Anything you leave out goes back to the default.
+
+These stay in the config: `library`, `extensions`, `layers`, `outDir`, `ssr`, `defaultMode` and `breakpoints`.
 
 | In the config                        | In the file                                                        |
 | ------------------------------------ | ------------------------------------------------------------------ |
@@ -51,6 +66,3 @@ leave out falls back to the default. `library`, `extensions`, `layers`, `outDir`
 | `font: 'Inter, sans-serif'`          | `"font": { "sans": { "$value": ["Inter", "sans-serif"] } }`        |
 | `motion: { duration: 200 }`          | `"motion": { "duration": { "$value": "200ms" } }`                  |
 | `override: { dark: { input: '…' } }` | `"override": { "dark": { "input": { "$value": "…" } } }`           |
-
-One hex colour works on the colour itself: `"primary": { "$value": "#7c63ff" }` gives 11 steps with yours at 500, as
-`bg-primary-500`. An alias needs a palette written out: `{color.brand}` is an error while `brand` is one hex colour.

@@ -1,0 +1,349 @@
+/* tw-fuse's docs: the logo's two rounded squares are the one shape; stone ink and ground, the logo's sky, yellow and
+   green as flat fields. Surfaces are told apart by a tone step, not by lines. */
+:root {
+  --ink: #1c1917;
+  --ground: #fafaf9;
+  --tone: #f0efed;
+  --sky: #38bdf8;
+  --yellow: #facc15;
+  --green: #22c55e;
+  --corner: 26%;
+  --display: "League Spartan", "Arial Black", sans-serif;
+
+  --vp-font-family-base: "Figtree", system-ui, sans-serif;
+  --vp-c-bg: var(--ground);
+  --vp-c-bg-alt: var(--tone);
+  --vp-c-bg-soft: var(--tone);
+  --vp-c-text-1: var(--ink);
+  --vp-c-text-2: #44403b;
+  --vp-c-divider: transparent;
+  --vp-c-gutter: var(--tone);
+  --vp-c-brand-1: #0369a1;
+  --vp-c-brand-2: #0284c7;
+  --vp-c-brand-3: #0369a1;
+  --vp-c-brand-soft: rgba(56, 189, 248, 0.16);
+  --vp-code-block-bg: #f0efed;
+  --code-surface: #ffffff;
+}
+.dark {
+  --ground: #0c0a09;
+  --tone: #1c1917;
+  --ink: #fafaf9;
+  --vp-c-text-2: #d6d3d1;
+  --vp-c-brand-1: #38bdf8;
+  --vp-c-brand-2: #7dd3fc;
+  --vp-c-brand-3: #0369a1;
+  --vp-code-block-bg: #1c1917;
+  --code-surface: #0c0a09;
+}
+
+/* Reading pages: body at 16px in the full ink, headings in the display face, no rules between sections */
+.vp-doc {
+  font-size: 17px;
+}
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  font-family: var(--display);
+  letter-spacing: -0.02em;
+}
+.vp-doc h1 {
+  font-size: 44px;
+  line-height: 1;
+}
+.vp-doc h2 {
+  border-top: 0;
+  margin-top: 56px;
+  font-size: 30px;
+}
+.vp-doc img {
+  border-radius: 12px;
+}
+.VPNav,
+.VPNavBar,
+.VPNavBar .divider,
+.VPNavBar .divider-line,
+.VPFooter,
+.VPSidebar .group + .group {
+  border: 0 !important;
+}
+.VPNavBar .divider-line {
+  background: transparent !important;
+}
+.VPSidebar {
+  background: var(--tone) !important;
+}
+.VPLocalNav {
+  border-bottom: 0 !important;
+}
+/* on a phone, code blocks keep the page margins instead of running to the screen edge */
+@media (max-width: 639px) {
+  .vp-doc div[class*="language-"] {
+    margin: 16px 0;
+    border-radius: 12px;
+  }
+}
+
+/* The footer on every page, the landing page included: its own band, a step apart from the page and the sidebar */
+.site-footer {
+  position: relative;
+  z-index: 1;
+  padding: 32px clamp(16px, 4vw, 48px) 20px;
+  background: #0c0a09;
+  color: #fafaf9;
+  font-size: 15px;
+}
+.dark .site-footer {
+  background: #292524;
+}
+/* VitePress fades the bottom of the outline with a gradient that would lie over the footer */
+.VPDoc .aside-curtain {
+  display: none !important;
+}
+/* beside the fixed sidebar, never over it: the footer starts where the content column starts */
+@media (min-width: 960px) {
+  .VPContent.has-sidebar ~ .site-footer {
+    margin-left: var(--vp-sidebar-width);
+  }
+}
+@media (min-width: 1440px) {
+  .VPContent.has-sidebar ~ .site-footer {
+    margin-left: calc((100vw - var(--vp-layout-max-width)) / 2 + var(--vp-sidebar-width));
+  }
+}
+.site-footer a {
+  color: #fafaf9;
+}
+.foot-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 40px;
+}
+.foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 22px var(--display);
+  text-decoration: none;
+}
+.foot-about p {
+  margin: 8px 0 0;
+  color: #d6d3d1;
+}
+.foot-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 56px;
+}
+.foot-cols h2 {
+  margin: 0 0 4px;
+  font: 700 17px var(--display);
+}
+.foot-cols a {
+  display: block;
+  padding: 2px 0;
+  text-decoration: none;
+}
+.foot-cols a:hover {
+  text-decoration: underline;
+}
+.foot-about .foot-last {
+  margin: 20px 0 0;
+  color: #d6d3d1;
+  font-size: 14px;
+}
+
+/* copy buttons: on the install commands, and the whole SKILL.md on each skill page */
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--vp-c-text-1);
+  color: var(--vp-c-bg);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+.copy-button:active {
+  transform: scale(0.97);
+}
+.skill-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0 0 32px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--tone);
+}
+.skill-copy span {
+  font-size: 15px;
+}
+.skill-full {
+  margin-top: 40px;
+  padding: 4px 20px;
+  border-radius: 16px;
+  background: var(--tone);
+}
+.skill-full > summary {
+  padding: 14px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* the invitation at the end of every doc page */
+.page-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 56px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: #fdf3c4;
+  color: #1c1917;
+}
+.dark .page-feedback {
+  background: #3b3214;
+  color: #fafaf9;
+}
+.page-feedback p {
+  margin: 0;
+  max-width: 34em;
+}
+.page-feedback-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: #1c1917;
+  color: #fafaf9 !important;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+.dark .page-feedback-button {
+  background: #facc15;
+  color: #1c1917 !important;
+}
+
+/* the package manager picker, on the landing page */
+.install-tabs {
+  display: grid;
+  gap: 8px;
+}
+.install-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.install-tabs-row button {
+  padding: 4px 12px;
+  border-radius: 8px;
+  color: inherit;
+  font: 500 14px "Figtree", sans-serif;
+  cursor: pointer;
+  opacity: 1;
+}
+.install-tabs-row button:hover {
+  background: rgba(127, 127, 127, 0.16);
+}
+.install-tabs-row button[aria-pressed="true"] {
+  background: #38bdf8;
+  color: #0c0a09;
+  font-weight: 600;
+}
+.install-tabs-code {
+  position: relative;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: var(--p-ground, var(--vp-c-bg));
+}
+.install-tabs-code pre {
+  margin: 0;
+  overflow-x: auto;
+  padding-right: 72px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.install-tabs-code .copy-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* sections rise in as they scroll in; the script adds .reveal, so nothing is hidden without it */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 600ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+.VPNavBar .divider {
+  display: none;
+}
+/* npm sits in the nav as a button */
+.VPNavBarMenuLink[href*="npmjs.com"] {
+  align-self: center;
+  height: 36px;
+  margin-left: 8px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--vp-c-text-1);
+  color: var(--vp-c-bg) !important;
+  line-height: 36px;
+}
+.VPNavBarMenuLink[href*="npmjs.com"]::after {
+  display: none !important;
+}
+/* icons drawn from one mask, in the text colour: npm's mark on npm links, a prompt on commands */
+.VPNavBarMenuLink[href*="npmjs.com"],
+.landing .p-npm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.VPNavBarMenuLink[href*="npmjs.com"]::before,
+.landing .p-npm::before,
+.landing .p-install code::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.landing .p-install code::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='4 17 10 11 4 5'/%3E%3Cline x1='12' y1='19' x2='20' y2='19'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='4 17 10 11 4 5'/%3E%3Cline x1='12' y1='19' x2='20' y2='19'/%3E%3C/svg%3E");
+}

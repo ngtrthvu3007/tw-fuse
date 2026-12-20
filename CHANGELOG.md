@@ -1,12 +1,13 @@
 # Changelog
 
-## 0.4.1 (unreleased)
+## 0.4.1 (2026-12-20)
 
-### New
+### Added
 
 - Four skills for coding agents in `skills/`: setup, theme, switching library, writing UI.
 - The docs ship in the package (`node_modules/tw-fuse/docs/`), so they match the installed version.
 - `tw-fuse/package.json` can be imported (it is in `exports`).
+- A docs site: https://ngtrthvu3007.github.io/tw-fuse/ (VitePress, deployed on each release).
 - README and `docs/libraries.md` show each library changing with the theme (GIFs in `docs/media/`).
 
 ### Changed
@@ -31,7 +32,7 @@ The first version on npm: `npm i tw-fuse`. Run `npx tw-fuse generate` after upda
 - `extensions` takes only the key of the library in use. Another library's key is a type error in `tw-fuse.config.ts`,
   and `generate` refuses it instead of writing files that fail `tsc`. So is another library's theme moved under the new
   key (`MuiButton` under `mantine`), even before the new library is installed.
-- MUI 9.1 or a later 9.x.
+- MUI 9.1+.
 - Disabled controls look a little stronger: their text reads at 3:1 in every library, light and dark (it was 1.9:1 to
   2.7:1). `disabledForeground` is the palest gray that reaches 3:1 on `muted` and the page. Chakra's disabled controls
   take it instead of being dimmed by opacity; faded menu items, inputs and pages in MUI, Mantine and antd stay above it.

@@ -1,6 +1,6 @@
 {
   "name": "tw-fuse",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "One config for Tailwind v4 and antd / MUI / Mantine / Chakra UI: matched tokens, layer order, dark mode, useTheme / useToken",
   "license": "MIT",
   "author": "ngtrthvu3007",
@@ -8,7 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/ngtrthvu3007/tw-fuse.git"
   },
-  "homepage": "https://github.com/ngtrthvu3007/tw-fuse#readme",
+  "homepage": "https://ngtrthvu3007.github.io/tw-fuse/",
   "bugs": {
     "url": "https://github.com/ngtrthvu3007/tw-fuse/issues"
   },
@@ -32,7 +32,10 @@
   "files": [
     "dist",
     "schema",
-    "docs/*.md",
+    "docs/theme.md",
+    "docs/libraries.md",
+    "docs/nextjs.md",
+    "docs/token-file.md",
     "CHANGELOG.md"
   ],
   "exports": {
@@ -97,7 +100,9 @@
     "build": "tsdown",
     "prepack": "npm run build",
     "e2e": "node test/e2e/run.ts",
-    "size": "npm run build && node scripts/size.ts"
+    "size": "npm run build && node scripts/size.ts",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs"
   },
   "peerDependencies": {
     "@ant-design/cssinjs": "^2",
@@ -181,6 +186,7 @@
     "tailwindcss": "^4.3.5",
     "tsdown": "^0.23.8",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitepress": "^1.6.4"
   }
 }

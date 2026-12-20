@@ -1,0 +1,300 @@
+/* The landing page (docs/index.md, layout: false), dressed as a package page: the name and description, a tab row,
+   the readme on the left, install and the facts in a sidebar. Tone steps instead of rules. */
+.landing {
+  --p-ink: #1c1917;
+  --p-soft: #57534d;
+  --p-ground: #fafaf9;
+  --p-panel: #f0efed;
+  --p-link: #0369a1;
+  --p-width: 1200px;
+  background: var(--p-ground);
+  color: var(--p-ink);
+  font: 400 17px / 1.6 "Figtree", system-ui, sans-serif;
+}
+.dark .landing {
+  --p-ink: #fafaf9;
+  --p-soft: #d6d3d1;
+  --p-ground: #0c0a09;
+  --p-panel: #1c1917;
+  --p-link: #7dd3fc;
+}
+.landing h1,
+.landing h2,
+.landing p,
+.landing figure,
+.landing dl,
+.landing dd {
+  margin: 0;
+}
+.landing a {
+  color: var(--p-link);
+}
+.landing :focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+}
+.landing code,
+.landing pre {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.landing p code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--p-panel);
+  font-size: 0.88em;
+}
+
+/* the bar */
+.p-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: min(var(--p-width), 100% - 2 * clamp(16px, 4vw, 40px));
+  margin: 0 auto;
+  padding: 18px 0;
+}
+.landing .p-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--p-ink);
+  font: 700 20px "League Spartan", sans-serif;
+  text-decoration: none;
+}
+.p-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  font-size: 15px;
+}
+.landing .p-nav a {
+  color: var(--p-ink);
+  text-decoration: none;
+}
+.landing .p-nav a:hover {
+  text-decoration: underline;
+}
+.landing .p-nav .p-npm {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--p-ink);
+  color: var(--p-ground);
+  font-weight: 600;
+}
+
+/* the package header and its tabs */
+.p-head,
+.p-tabs,
+.p-body {
+  width: min(var(--p-width), 100% - 2 * clamp(16px, 4vw, 40px));
+  margin: 0 auto;
+}
+.p-head {
+  padding-top: 48px;
+}
+.p-head h1 {
+  font: 700 clamp(64px, 9vw, 136px) / 0.9 "League Spartan", sans-serif;
+  letter-spacing: -0.045em;
+}
+.p-meta {
+  margin-top: 10px !important;
+  color: var(--p-soft);
+  font-size: 15px;
+}
+.p-desc {
+  max-width: 40em;
+  text-wrap: pretty;
+  margin-top: 14px !important;
+  font-size: 20px;
+}
+.p-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 32px;
+}
+.landing .p-tabs a {
+  padding: 10px 16px;
+  border-radius: 10px;
+  color: var(--p-ink);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+.landing .p-tabs a:hover {
+  background: var(--p-panel);
+}
+.landing .p-tabs a[aria-current="page"] {
+  background: #38bdf8;
+  color: #0c0a09;
+  font-weight: 600;
+}
+
+/* the one primary action, in the logo's sky; a quiet second one beside it */
+.p-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 28px;
+}
+.landing .p-primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 12px;
+  background: #38bdf8;
+  color: #0c0a09;
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: none;
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+.landing .p-primary:hover {
+  background: #7dd3fc;
+}
+.landing .p-primary:active {
+  transform: scale(0.97);
+}
+.landing .p-secondary {
+  color: var(--p-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.landing .p-secondary:hover {
+  text-decoration: underline;
+}
+
+/* the readme and the sidebar */
+.p-body {
+  margin-top: 16px !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 56px;
+  align-items: start;
+  padding: 40px 0 96px;
+}
+.p-readme {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 56px;
+  min-width: 0;
+}
+.p-readme section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.p-readme p {
+  max-width: 42em;
+}
+.p-readme h2 {
+  font: 700 28px / 1.1 "League Spartan", sans-serif;
+  letter-spacing: -0.015em;
+}
+.p-shot {
+  display: grid;
+  gap: 10px;
+}
+.p-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.p-shot figcaption {
+  color: var(--p-soft);
+  font-size: 15px;
+}
+.p-code {
+  position: relative;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: var(--p-panel);
+}
+.p-code pre {
+  margin: 0;
+  overflow-x: auto;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.p-code .copy-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.p-side {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 28px;
+}
+.p-box {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--p-panel);
+}
+.p-side h2 {
+  font: 600 15px "Figtree", sans-serif;
+  color: var(--p-soft);
+}
+.p-install {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 10px;
+  background: var(--p-ground);
+  font-size: 15px;
+}
+.p-install .copy-button {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.p-facts {
+  display: grid;
+  gap: 18px;
+}
+.p-facts dt {
+  color: var(--p-soft);
+  font-size: 14px;
+}
+.p-facts dd {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .p-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p-side {
+    position: static;
+    order: -1;
+  }
+  .p-bar {
+    flex-wrap: wrap;
+  }
+  .p-nav {
+    gap: 6px 16px;
+  }
+}
+
+/* in the readme column the command sits on the panel tone, like the other code */
+.p-readme .install-tabs-code {
+  background: var(--p-panel);
+}

@@ -1,0 +1,37 @@
+name: Something looks or works wrong
+description: Hard-to-read text, a component that ignores the theme, an error from init or generate.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time. A short report with a screenshot is plenty.
+  - type: dropdown
+    id: library
+    attributes:
+      label: Library
+      options: [antd, MUI, Mantine, Chakra UI, Not about a library]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: A screenshot helps a lot, in light or dark mode as it happens.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Your tw-fuse.config.ts
+      render: ts
+  - type: textarea
+    id: output
+    attributes:
+      label: What init or generate printed, if it's about them
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: tw-fuse, the library, React, Next.js if you use it, Node
+      placeholder: tw-fuse 0.4.1, @mui/material 9.1, React 19, Next 16, Node 22
