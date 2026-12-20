@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, sep } from 'node:path'
 import { adapters } from '../../src/adapters/index.ts'
 import type { Context, Fs, Io } from '../../src/cli/index.ts'
 
@@ -90,11 +90,11 @@ export function fakeContext(opts: FakeOptions = {}) {
     write: (path, text) => {
       files.set(path, text)
     },
-    exists: path => files.has(path) || [...files.keys()].some(f => f.startsWith(path + '/')),
+    exists: path => files.has(path) || [...files.keys()].some(f => f.startsWith(path + sep)),
     mkdir: () => {},
     walk: (folder, skip) =>
       [...files.keys()].filter(
-        file => file.startsWith(`${folder}/`) && !foldersBetween(folder, file).some(skip),
+        file => file.startsWith(`${folder}${sep}`) && !foldersBetween(folder, file).some(skip),
       ),
     list: folder => [
       ...new Set([...files.keys()].filter(f => dirname(f) === folder).map(f => basename(f))),

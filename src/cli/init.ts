@@ -30,6 +30,7 @@ import {
   requestTimeStep,
   TAILWIND_GUIDE,
   type Project,
+  shown,
 } from './project.ts'
 import { wireEntry, wireLayout } from './root-file.ts'
 
@@ -102,8 +103,6 @@ export default {
   },${next ? "\n  ssr: 'next'," : ''}
 } satisfies Config
 `
-
-const shown = (dir: string, path: string) => relative(dir, path).split(sep).join('/')
 
 // Everything that stops init before it writes anything; the project when all is well
 function checkProject(dir: string, ctx: Context): Project | null {

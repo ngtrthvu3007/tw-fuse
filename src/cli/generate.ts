@@ -31,6 +31,7 @@ import {
   readProject,
   requestTimeStep,
   type Project,
+  shown,
 } from './project.ts'
 import type { Adapter } from '../adapters/index.ts'
 import type { Config } from '../config.ts'
@@ -417,9 +418,7 @@ function writeOutputs(
   for (const [path, text] of outputs) {
     const old = readGenerated(ctx, path)
     if (old !== null && editedByHand(old)) {
-      warnings.push(
-        `${relative(dir, path)}  edited by hand, replaced: change ${CONFIG_FILE} instead`,
-      )
+      warnings.push(`${shown(dir, path)}  edited by hand, replaced: change ${CONFIG_FILE} instead`)
     }
 
     ctx.fs.write(path, text)
@@ -430,7 +429,7 @@ function writeOutputs(
 function checkOutputs({ dir, ctx }: Generation, outputs: Map<string, string>): number {
   const stale = [...outputs].filter(([path, text]) => readGenerated(ctx, path) !== text)
   for (const [path] of stale) {
-    ctx.io.log(`✖ ${relative(dir, path)} is out of date: run npx tw-fuse generate`)
+    ctx.io.log(`✖ ${shown(dir, path)} is out of date: run npx tw-fuse generate`)
   }
 
   if (!stale.length) {
@@ -544,7 +543,7 @@ function firstSteps({ config }: Generation): string[] {
 
 function reportWritten({ ctx, config }: Generation) {
   const outDir = config.outDir ?? DEFAULT_OUT_DIR
-  const files = Object.values(OUTPUT_FILES).map(file => `✔ ${join(outDir, file)}`)
+  const files = Object.values(OUTPUT_FILES).map(file => `✔ ${outDir}/${file}`)
   printSection(ctx.io, 'Files', files)
 }
 

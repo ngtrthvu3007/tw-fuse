@@ -1,5 +1,5 @@
 // Walks up node_modules (hoisted monorepos, pnpm links); versions are the installed ones
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import type { Context, Fs } from './context.ts'
 import type { Adapter } from '../adapters/index.ts'
 
@@ -69,6 +69,9 @@ export function inRange(version: string, range: string) {
 
 const installedNote = (found?: { version: string }) =>
   found ? ` (installed: ${found.version})` : ''
+
+/** A path as the user reads it, from the project folder: forward slashes on every system. */
+export const shown = (dir: string, path: string) => relative(dir, path).split(sep).join('/')
 
 export function prerequisites(project: Project): string[] {
   const problems: string[] = []
