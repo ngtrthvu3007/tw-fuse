@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitepress'
-import pkg from '../../package.json'
+import pkg from '../../package.json' with { type: 'json' }
 
 const repo = 'https://github.com/ngtrthvu3007/tw-fuse'
 const site = 'https://ngtrthvu3007.github.io/tw-fuse/'

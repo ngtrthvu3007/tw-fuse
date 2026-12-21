@@ -199,9 +199,6 @@
     "tsdown": "^0.23.8",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vitepress": "^1.6.4"
-  },
-  "overrides": {
-    "@docsearch/js": "3.9.0"
+    "vitepress": "2.0.0-alpha.21"
   }
 }
