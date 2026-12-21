@@ -311,10 +311,14 @@
 .VPNavBar .divider {
   display: none;
 }
-/* npm sits in the nav as a button */
+/* npm sits in the nav as a button (VitePress 2 wraps each link in an li, so the list centres them) */
+.VPNavBarMenu > .list {
+  align-items: center;
+}
 .VPNavBarMenuLink[href*="npmjs.com"] {
   align-self: center;
   height: 36px;
+  min-height: 0;
   margin-left: 8px;
   padding: 0 16px;
   border-radius: 10px;
