@@ -5,12 +5,7 @@ body:
   - type: textarea
     id: need
     attributes:
-      label: What you want to do
-      description: The thing you're trying to build, not only the option you'd add.
+      label: What would you like to do?
+      description: What you're building, and how you get by today if you have a workaround.
     validations:
       required: true
-  - type: textarea
-    id: now
-    attributes:
-      label: How you do it today
-      description: A workaround, extensions you use, or "I can't".
