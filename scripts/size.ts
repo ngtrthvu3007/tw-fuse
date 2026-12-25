@@ -15,7 +15,7 @@ import {
 import type { ResolvedTokens } from '../src/types.ts'
 
 // gzip bytes; Mantine is the largest: it picks its colours in JS and in CSS, each corrected on its own
-const BUDGET = { adapter: 2304, hooks: 2048, css: 2176 }
+const BUDGET = { adapter: 2432, hooks: 2048, css: 2176 }
 // the libraries come from the registry, so a new adapter is measured without its library inlined
 const PEER_PACKAGES = [
   'react',

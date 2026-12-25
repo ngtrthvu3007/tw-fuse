@@ -1,4 +1,10 @@
-import { useDeferredValue, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { StyleProvider } from '@ant-design/cssinjs'
 import {
   ConfigProvider,
@@ -8,7 +14,8 @@ import {
   type ThemeConfig,
 } from 'antd'
 
-import { TokenProvider, useResolvedMode } from '../../runtime/index.ts'
+import { TokenProvider, readMode } from '../../runtime/index.ts'
+import { useProviderMode } from '../../runtime/provider-mode.ts'
 import type { Mode, Tokens } from '../../types.ts'
 import { antdThemeConfig, type AntdTheme as AntdModes } from './theme-config.ts'
 
@@ -47,9 +54,12 @@ export type FuseProviderProps = {
 
 export function AntdTheme({ theme, extensions, tokens, options, children }: FuseProviderProps) {
   // the resolved mode only: switching light ↔ system with the same colours re-renders nothing
-  const resolvedMode = useResolvedMode()
-  // deferred: an update right after hydration makes React drop the server HTML of a <Suspense> that has
-  // not hydrated yet, and render it again; a deferred one hydrates it first
+  const resolvedMode = useProviderMode()
+  // until the server's light is corrected, the prebuilt dark variables (ssr.ts) win over antd's light ones
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-antd-hydrating', resolvedMode !== readMode())
+  }, [resolvedMode])
+  // deferred: see useProviderMode
   const reduced = useDeferredValue(useReducedMotion())
   const { algorithm: extra, ...configProps } = options ?? {}
   // antd compares the theme by reference: a new object would re-render every component

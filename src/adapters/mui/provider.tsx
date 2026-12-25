@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { startTransition, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import GlobalStyles from '@mui/material/GlobalStyles'
 import {
   StyledEngineProvider,
@@ -17,14 +17,17 @@ import type { MuiTheme } from './shape.ts'
 export type { MuiTheme } from './shape.ts'
 export type FuseOptions = ThemeOptions
 
+// what the server renders with: hydration has to start from the same
+const SERVER_MODE: Mode = 'light'
+// tw-fuse writes data-mode, not MUI. An object: MUI types the prop only for apps that opt in to CSS variables
+const NO_ATTRIBUTE = { colorSchemeNode: null }
+
 // observes data-mode directly: a hydration snapshot made MUI and the attribute flip (React #185)
 function ModeSync() {
   const { mode, setMode } = useColorScheme()
-  const latest = useRef({ mode, setMode })
   // the mode tw-fuse last handed MUI: any other one came from MUI's own setMode
-  const handed = useRef<string | undefined>(readMode())
+  const handed = useRef<string | undefined>(SERVER_MODE)
 
-  latest.current = { mode, setMode }
   useEffect(() => {
     if (mode && mode !== handed.current) {
       handed.current = mode
@@ -34,19 +37,18 @@ function ModeSync() {
   useEffect(() => {
     const sync = () => {
       const current = readMode()
-      if (latest.current.mode !== current) {
-        handed.current = current
-        latest.current.setMode(current)
-      }
+      handed.current = current
+      setMode(current)
     }
 
-    sync()
+    // a transition: see useProviderMode
+    startTransition(sync)
 
     const observer = new MutationObserver(sync)
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] })
 
     return () => observer.disconnect()
-  }, [])
+  }, [setMode])
 
   return null
 }
@@ -93,7 +95,15 @@ export function MuiThemeLayer({
   return (
     <>
       <GlobalStyles styles={layers} />
-      <ThemeProvider theme={muiTheme} storageManager={null} defaultMode={readMode()}>
+      {/* noSsr: without it MUI renders once more right after hydration, which remounts the page the same way.
+          ModeSync gives it the real mode */}
+      <ThemeProvider
+        theme={muiTheme}
+        storageManager={null}
+        defaultMode={SERVER_MODE}
+        noSsr
+        {...NO_ATTRIBUTE}
+      >
         <ModeSync />
         <TokenProvider tokens={tokens}>{children}</TokenProvider>
       </ThemeProvider>

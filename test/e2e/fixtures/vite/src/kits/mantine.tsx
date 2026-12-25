@@ -1,4 +1,4 @@
-import { Button, Card, Checkbox, Collapse, Modal, Select, Table, TextInput, useMantineTheme } from '@mantine/core'
+import { Button, Card, Checkbox, Collapse, Modal, Select, Table, TextInput, useMantineColorScheme, useMantineTheme } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { OPTIONS, ROWS, type Kit } from './types'
 
@@ -10,6 +10,9 @@ export const kit: Kit = {
     const { breakpoints } = useMantineTheme()
     const reached = NAMES.map(name => useMediaQuery(`(min-width: ${breakpoints[name]})`))
     return <output id={id}>{NAMES.filter((_, i) => reached[i]).join(' ')}</output>
+  },
+  ModeValue: function ModeValue({ id }) {
+    return <output id={id} data-value={useMantineColorScheme().colorScheme} />
   },
   TextButton: ({ id, children }) => <Button id={id} variant="subtle">{children}</Button>,
   Card: ({ id, children }) => <Card id={id} withBorder>{children}</Card>,

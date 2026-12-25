@@ -15,6 +15,9 @@ export const kit: Kit = {
     const { setMode } = useColorScheme()
     return <button id={id} onClick={() => setMode(mode)}>MUI {mode}</button>
   },
+  ModeValue: function ModeValue({ id }) {
+    return <output id={id} data-value={useColorScheme().mode} />
+  },
   TextButton: ({ id, children }) => <Button id={id} variant="text">{children}</Button>,
   Card: ({ id, children }) => <Paper id={id} sx={{ p: 2 }}>{children}</Paper>,
   Button: ({ id, variant = 'primary', className, children }) => (

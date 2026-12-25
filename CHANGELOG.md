@@ -2,8 +2,16 @@
 
 ## Unreleased
 
+Run `npx tw-fuse generate` after updating: antd in dark mode needs the new `tw-fuse.css`.
+
+### Changed: look at these in your app
+
+- MUI: until hydration is done, `useColorScheme().mode` is `'light'`, as on the server. It was `undefined`.
+
 ### Fixed
 
+- Next.js: antd and Mantine in dark mode, and MUI in both modes, could mount the whole page again right after hydration.
+  Text typed early, focus and component state were lost.
 - antd: with reduced motion on, the whole page was mounted again right after hydration, and also when the setting changed
   while the page was open. Text typed early, focus and component state were lost
   ([#6](https://github.com/ngtrthvu3007/tw-fuse/issues/6)). `theme.useToken().token.motion` is now `undefined` instead

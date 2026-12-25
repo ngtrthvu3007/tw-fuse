@@ -52,6 +52,15 @@ test('dark component variables, outside every layer, for the fixed css-var key',
   assert.doesNotMatch(components, /\.ant-menu-css-var \{[^}]*--ant-menu-dark-item-color:/)
 })
 
+test('the dark variables also hold while antd hydrates with its light ones, outside every layer', () => {
+  const selector = ':root[data-mode=dark][data-antd-hydrating] .fuse {'
+  assert.ok(css.indexOf(selector) > css.lastIndexOf('}\n}'), 'after the @layer block')
+  const declared = (text: string) => text.match(/--ant-[\w-]+: [^;]+;/g)
+  const dark = between(css, ':root[data-mode=dark] {', '/* antd hydrates')
+  const hydrating = between(css, selector, "/* antd's component variables")
+  assert.deepEqual(declared(hydrating), declared(dark))
+})
+
 test('extensions reach the prebuilt CSS, with the same precedence as the provider', async () => {
   const withLink = await antdSsrCss(theme, root, { token: { colorLink: '#ff00ff' } })
   assert.match(withLink, /--ant-color-link: #ff00ff;/)

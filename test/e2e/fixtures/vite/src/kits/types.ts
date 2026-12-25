@@ -13,6 +13,8 @@ export type Kit = {
   Card(p: { id: string; children: ReactNode }): ReactElement
   // a button that calls the library's own mode setter, for the libraries that have one (MUI)
   LibraryMode?(p: { id: string; mode: 'dark' | 'system' }): ReactElement
+  // the mode as the library's own hook gives it to JavaScript, in data-value (Chakra has no such hook)
+  ModeValue?(p: { id: string }): ReactElement
   // a transition component (MUI Fade, antd / Mantine Collapse, Chakra Collapsible)
   Motion(p: { id: string; open: boolean }): ReactElement
   // the breakpoints the library's own hook says are reached, smallest first, space-separated
