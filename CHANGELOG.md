@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 (2026-12-25)
 
 Run `npx tw-fuse generate` after updating: antd in dark mode needs the new `tw-fuse.css`.
 

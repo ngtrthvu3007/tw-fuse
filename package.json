@@ -1,6 +1,6 @@
 {
   "name": "tw-fuse",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "One config for Tailwind v4 and antd / MUI / Mantine / Chakra UI: matched tokens, layer order, dark mode, useTheme / useToken",
   "license": "MIT",
   "author": "ngtrthvu3007",
