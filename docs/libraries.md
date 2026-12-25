@@ -104,6 +104,8 @@ changes the library and Tailwind together. Settings for a single component alway
 
 - Don't nest a second MUI provider inside `FuseProvider`. It replaces tw-fuse's fixes.
 - `secondary` stays MUI's purple. Set it in `extensions.mui.colorSchemes`.
+- MUI's buttons are in capitals. For normal case, set
+  `extensions.mui.typography: { button: { textTransform: 'none' } }`.
 - In dark mode, raised surfaces keep the surface colour, without MUI's white overlay.
 - MUI's `useColorScheme().setMode` and tw-fuse's `setMode` do the same thing: the mode is stored, shown and kept on
   reload. Two catches:
@@ -116,6 +118,8 @@ changes the library and Tailwind together. Settings for a single component alway
   `useToken()`.
 - `useMediaQuery` and `useColorScheme` return server defaults until hydration, so layout that depends on them flashes
   once. Prefer `md:` and `dark:` classes.
+- Server-rendered pages: a `TextField` with a `value` drops what was typed before hydration. MUI does this without
+  tw-fuse too. Where that matters, use `defaultValue` and read the field with a ref or `FormData`.
 - `theme.breakpoints.up('md')` matches Tailwind's `md:` only with
   [`breakpoints: 'library'`](theme.md#breakpoints).
 
@@ -130,6 +134,8 @@ changes the library and Tailwind together. Settings for a single component alway
 - tw-fuse sets the colour scheme. `useMantineColorScheme().colorScheme` is never `'auto'`, and `setColorScheme` does
   nothing. Change the mode with tw-fuse's `setMode`.
 - Mantine's breakpoint names are one step off Tailwind's. Mantine's `sm` is 768px, which is Tailwind's `md`.
+- Server-rendered pages: a `TextInput` with a `value` drops what was typed before hydration. Mantine does this without
+  tw-fuse too. Where that matters, use `defaultValue` and read the field with a ref or `FormData`.
 - `hidden-from` and `visible-from` sit outside every layer.
 
 ## Chakra
