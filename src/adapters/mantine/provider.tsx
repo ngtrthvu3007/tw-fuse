@@ -1,5 +1,5 @@
 // Mantine's CSS is in tw-fuse.css, after the layer statement, whatever the app's import order
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, type ReactNode } from 'react'
 import {
   MantineProvider,
   Modal,
@@ -16,7 +16,8 @@ import {
   type VariantColorsResolver,
 } from '@mantine/core'
 
-import { TokenProvider, useResolvedMode } from '../../runtime/index.ts'
+import { TokenProvider, readMode } from '../../runtime/index.ts'
+import { useProviderMode } from '../../runtime/provider-mode.ts'
 import type { Mode, Tokens } from '../../types.ts'
 import type { MantineTheme } from './shape.ts'
 import { filledText, filledTextVars, tokenName, variantVars } from './variant-vars.ts'
@@ -105,6 +106,10 @@ function buildTheme(
   return mergeThemeOverrides(defaults, theme.defaults, userTheme ?? {}, extensions ?? {}, ours)
 }
 
+// Mantine writes the mode it renders with, which is the server's light while hydrating
+const keepPageMode = () =>
+  document.documentElement.setAttribute('data-mantine-color-scheme', readMode())
+
 export function FuseProvider({
   theme,
   extensions,
@@ -119,25 +124,33 @@ export function FuseProvider({
   options?: FuseOptions
   children: ReactNode
 }) {
-  const resolvedMode = useResolvedMode()
-  const { theme: userTheme, ...providerProps } = options ?? {}
+  const resolvedMode = useProviderMode()
   const cssVariablesResolver = useMemo(
     () => tokenVariables(Object.keys(theme.colors)),
     [theme.colors],
   )
   const mantineTheme = useMemo(
-    () => buildTheme(theme, extensions, userTheme),
-    [theme, extensions, userTheme],
+    () => buildTheme(theme, extensions, options?.theme),
+    [theme, extensions, options?.theme],
   )
 
-  return (
-    <MantineProvider
-      {...providerProps}
-      theme={mantineTheme}
-      forceColorScheme={resolvedMode}
-      cssVariablesResolver={cssVariablesResolver}
-    >
-      <TokenProvider tokens={tokens}>{children}</TokenProvider>
-    </MantineProvider>
+  // after Mantine's own effects, which run first: its layout effect, and the one that follows the mode
+  useLayoutEffect(keepPageMode, [resolvedMode])
+  useEffect(keepPageMode, [resolvedMode])
+
+  // the same element while the mode is: each render of MantineProvider makes a new context value, and one
+  // right after hydration remounts the page (see useProviderMode)
+  return useMemo(
+    () => (
+      <MantineProvider
+        {...options}
+        theme={mantineTheme}
+        forceColorScheme={resolvedMode}
+        cssVariablesResolver={cssVariablesResolver}
+      >
+        <TokenProvider tokens={tokens}>{children}</TokenProvider>
+      </MantineProvider>
+    ),
+    [options, mantineTheme, resolvedMode, cssVariablesResolver, tokens, children],
   )
 }

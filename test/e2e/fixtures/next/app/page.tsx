@@ -15,6 +15,7 @@ export default function Page() {
       <kit.Button id="btn-primary">Save</kit.Button>
       <kit.Input id="input" />
       <kit.Table id="table" />
+      {kit.ModeValue && <kit.ModeValue id="mode-value" />}
     </main>
   )
 }

@@ -1,4 +1,4 @@
-import { Button, Card, Checkbox, Collapse, Grid, Input, Modal, Select, Table } from 'antd'
+import { Button, Card, Checkbox, Collapse, Grid, Input, Modal, Select, Table, theme } from 'antd'
 import { OPTIONS, ROWS, type Kit } from './types'
 
 export const kit: Kit = {
@@ -8,6 +8,9 @@ export const kit: Kit = {
     // xs is antd's "below sm"
     const names = ['sm', 'md', 'lg', 'xl', 'xxl', 'xxxl'] as const
     return <output id={id}>{names.filter(name => screens[name]).join(' ')}</output>
+  },
+  ModeValue: function ModeValue({ id }) {
+    return <output id={id} data-value={theme.useToken().token.colorBgBase === '#000' ? 'dark' : 'light'} />
   },
   TextButton: ({ id, children }) => <Button id={id} color="primary" variant="text">{children}</Button>,
   Card: ({ id, children }) => <Card id={id}>{children}</Card>,

@@ -124,6 +124,7 @@ function renderMode(
   const styles = extractStyle(cache, { plain: true })
 
   return {
+    key: config.cssVar?.key,
     global: globalVars(config, modules),
     components: parseRules(extractStyle(cache, { plain: true, types: ['cssVar'] })),
     referenced: new Set([...styles.matchAll(VAR_REFERENCE)].map(([, name]) => name)),
@@ -156,6 +157,7 @@ export async function antdSsrCss(
   const dark = renderMode(theme, 'dark', extensions, modules)
   // only what antd's styles read: about a third of its tokens are never used as variables
   const used = ([name]: [string, string]) => light.referenced.has(name) || dark.referenced.has(name)
+  const darkGlobals = changed(light.global, dark.global).filter(used)
 
   return `
 /* antd ${modules.version}: its token variables, prebuilt for server rendering (antd's server output leaves them out) */
@@ -164,8 +166,13 @@ export async function antdSsrCss(
 ${declarations([...light.global].filter(used), '    ')}
   }
   :root[data-mode=dark] {
-${declarations(changed(light.global, dark.global).filter(used), '    ')}
+${declarations(darkGlobals, '    ')}
   }
+}
+
+/* antd hydrates with its light variables, outside every layer: the dark ones hold until it has corrected them */
+:root[data-mode=dark][data-antd-hydrating] .${dark.key} {
+${declarations(darkGlobals, '  ')}
 }
 
 /* antd's component variables in dark mode (its server output has light ones); outside every layer, like antd's own */
