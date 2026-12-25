@@ -13,6 +13,7 @@ declare global {
   interface Window {
     __modeLog: (string | null)[]
     __frames: string[]
+    __mains: Set<Element>
   }
 }
 
@@ -177,6 +178,33 @@ for (const c of CASES) {
     expect(problems).toEqual([])
   })
 }
+
+// React has put its props on the node
+const hydrated = () => /__reactProps/.test(Object.keys(document.querySelector('main') ?? {}).join())
+
+test('antd: reduced motion keeps the server-rendered page', async ({ browser, baseURL }) => {
+  test.skip(LIB !== 'antd', 'only antd learns of the setting in JavaScript')
+  // whether the page has hydrated when the setting arrives varies from load to load
+  for (let load = 0; load < 5; load++) {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL })
+    await ctx.addInitScript(() => {
+      window.__mains = new Set()
+      // streaming moves <main>; only a remount makes a new one
+      new MutationObserver(() => {
+        const main = document.querySelector('main')
+        if (main) {
+          window.__mains.add(main)
+        }
+      }).observe(document, { subtree: true, childList: true })
+    })
+    const page = await ctx.newPage()
+    await page.goto('/')
+    await page.waitForFunction(hydrated)
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => window.__mains.size), `load ${load}`).toBe(1)
+    await ctx.close()
+  }
+})
 
 test('prerendered at build time', async ({ request }) => {
   const headers = (await request.get('/')).headers()

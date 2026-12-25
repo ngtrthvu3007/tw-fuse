@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { useDeferredValue, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { StyleProvider } from '@ant-design/cssinjs'
 import {
   ConfigProvider,
@@ -48,14 +48,18 @@ export type FuseProviderProps = {
 export function AntdTheme({ theme, extensions, tokens, options, children }: FuseProviderProps) {
   // the resolved mode only: switching light ↔ system with the same colours re-renders nothing
   const resolvedMode = useResolvedMode()
-  const reduced = useReducedMotion()
+  // deferred: an update right after hydration makes React drop the server HTML of a <Suspense> that has
+  // not hydrated yet, and render it again; a deferred one hydrates it first
+  const reduced = useDeferredValue(useReducedMotion())
   const { algorithm: extra, ...configProps } = options ?? {}
   // antd compares the theme by reference: a new object would re-render every component
   const config = useMemo(() => {
-    const ours = theme[resolvedMode]
-    // under the user's extensions.token.motion
-    const token = reduced ? { ...ours.token, motion: false } : ours.token
-    return antdThemeConfig({ ...ours, token }, extensions, {
+    // undefined animates like antd's default, true. But antd adds its motion providers once the token
+    // is not true: they have to be there from the first render, or adding them remounts the page
+    const motion = reduced ? false : undefined
+    // the user's extensions.token.motion wins
+    const theirs = { ...extensions, token: { motion, ...extensions?.token } }
+    return antdThemeConfig(theme[resolvedMode], theirs, {
       base: resolvedMode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
       extra,
       ...DERIVED,
