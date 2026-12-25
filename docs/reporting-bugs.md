@@ -15,15 +15,13 @@ things count too: if it looks wrong to you, open an issue.
 
 ## Open an issue
 
-[Open an issue on GitHub](https://github.com/ngtrthvu3007/tw-fuse/issues/new/choose). The form asks for:
+[Open an issue on GitHub](https://github.com/ngtrthvu3007/tw-fuse/issues/new/choose). It has three fields:
 
-- **Which library**: antd, MUI, Mantine or Chakra UI.
-- **What happened and what you expected**, with a screenshot (light or dark mode, as it happens).
-- **Your `tw-fuse.config.ts`.**
-- **What `init` or `generate` printed**, if it's about them.
-- **Versions**: tw-fuse, the library, React, Next.js if you use it, Node.
+- **What's wrong**: one sentence is fine. A screenshot or the error helps most.
+- **Library**: antd, MUI, Mantine or Chakra UI.
+- **Versions**, if you have them handy.
 
-A short report with a screenshot is plenty. Have an idea instead? There's a form for those too.
+If more is needed, like your `tw-fuse.config.ts`, I'll ask in the issue. Have an idea instead? There's a form for those too.
 
 ## A security problem?
 
