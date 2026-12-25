@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- antd: with reduced motion on, the whole page was mounted again right after hydration, and also when the setting changed
+  while the page was open. Text typed early, focus and component state were lost
+  ([#6](https://github.com/ngtrthvu3007/tw-fuse/issues/6)). `theme.useToken().token.motion` is now `undefined` instead
+  of `true` while motion is on.
+
 ## 0.4.1 (2026-12-20)
 
 ### Added
