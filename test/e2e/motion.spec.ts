@@ -6,6 +6,7 @@ const TAILWIND = '#tw-motion'
 const LIBRARY = '#lib-motion'
 const MOTION = { duration: 400, easing: 'cubic-bezier(0.1, 0.2, 0.3, 0.4)' }
 const SAMPLE_MS = 600
+const SETTLE_MS = 100
 
 // Presses the motion toggle, then records each element's animations until they settle
 function animations(page: Page): Promise<Record<string, Timing[]>> {
@@ -107,5 +108,24 @@ test('reduced motion: neither Tailwind nor the library animates', async ({ page 
     if (LIB !== 'chakra') {
       await (hidden ? expect(content).toBeHidden() : expect(content).toBeVisible())
     }
+  }
+})
+
+test('turning reduced motion on and off stops the animations and keeps the page mounted', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(page.locator(LIBRARY)).toBeAttached()
+  const main = await page.locator('main').elementHandle()
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    // the provider renders again after the media query's change event
+    await page.waitForTimeout(SETTLE_MS)
+    expect(await main!.evaluate(node => node.isConnected), reducedMotion).toBe(true)
+    const run = await animations(page)
+    const moving = run[LIBRARY].filter(timing => timing.duration > 0)
+    expect(moving.length > 0, `${reducedMotion}: the library animates`).toBe(
+      reducedMotion === 'no-preference',
+    )
   }
 })
