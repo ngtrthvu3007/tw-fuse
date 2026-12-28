@@ -13,7 +13,7 @@ export const theme = {
       "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
       "zIndexPopupBase": 1400,
       "colorPrimaryBg": "#eff6ff",
-      "colorPrimaryBgHover": "#e5f0ff",
+      "colorPrimaryBgHover": "#e6f0ff",
       "colorPrimaryBorder": "#155dfc",
       "colorPrimaryBorderHover": "#8ec5ff",
       "colorPrimaryHover": "#1447e6",
@@ -38,16 +38,16 @@ export const theme = {
       "colorErrorHover": "#9f0712",
       "colorErrorActive": "#82181a",
       "colorErrorBg": "#fef2f2",
-      "colorErrorBgHover": "#ffe2e2",
+      "colorErrorBgHover": "#f8dadb",
       "colorErrorBorderHover": "#9f0712",
       "colorInfo": "#155dfc",
       "colorInfoHover": "#1447e6",
       "colorInfoActive": "#193cb8",
       "colorInfoBg": "#eff6ff",
-      "colorInfoBgHover": "#e5f0ff",
+      "colorInfoBgHover": "#e6f0ff",
       "colorInfoBorderHover": "#1447e6",
-      "colorErrorBgFilledHover": "#ffe2e2",
-      "colorErrorBgActive": "#ffe2e2",
+      "colorErrorBgFilledHover": "#f8dadb",
+      "colorErrorBgActive": "#f8dadb",
       "colorLink": "#155dfc",
       "colorLinkHover": "#1447e6",
       "colorLinkActive": "#193cb8",
@@ -109,7 +109,7 @@ export const theme = {
         "primaryShadow": "none",
         "dangerShadow": "none",
         "dangerColor": "#ffffff",
-        "colorPrimaryBorder": "#e5f0ff"
+        "colorPrimaryBorder": "#e6f0ff"
       },
       "Segmented": {
         "trackBg": "#f5f5f4"
@@ -140,7 +140,7 @@ export const theme = {
       "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
       "zIndexPopupBase": 1400,
       "colorPrimaryBg": "#162456",
-      "colorPrimaryBgHover": "#192f72",
+      "colorPrimaryBgHover": "#1c3167",
       "colorPrimaryBorder": "#51a2ff",
       "colorPrimaryBorderHover": "#1447e6",
       "colorPrimaryHover": "#8ec5ff",
@@ -165,16 +165,16 @@ export const theme = {
       "colorErrorHover": "#ffa2a2",
       "colorErrorActive": "#ffc9c9",
       "colorErrorBg": "#460809",
-      "colorErrorBgHover": "#460809",
+      "colorErrorBgHover": "#591112",
       "colorErrorBorderHover": "#ffa2a2",
       "colorInfo": "#51a2ff",
       "colorInfoHover": "#8ec5ff",
       "colorInfoActive": "#bedbff",
       "colorInfoBg": "#162456",
-      "colorInfoBgHover": "#192f72",
+      "colorInfoBgHover": "#1c3167",
       "colorInfoBorderHover": "#8ec5ff",
-      "colorErrorBgFilledHover": "#460809",
-      "colorErrorBgActive": "#460809",
+      "colorErrorBgFilledHover": "#591112",
+      "colorErrorBgActive": "#591112",
       "colorLink": "#51a2ff",
       "colorLinkHover": "#8ec5ff",
       "colorLinkActive": "#bedbff",
@@ -236,7 +236,7 @@ export const theme = {
         "primaryShadow": "none",
         "dangerShadow": "none",
         "dangerColor": "#460809",
-        "colorPrimaryBorder": "#192f72"
+        "colorPrimaryBorder": "#1c3167"
       },
       "Segmented": {
         "trackBg": "#292524"
@@ -391,4 +391,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse e86f5c8b0fc6
+// tw-fuse 2770e1abd42e

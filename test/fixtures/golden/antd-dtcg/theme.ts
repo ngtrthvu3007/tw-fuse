@@ -15,7 +15,7 @@ export const theme = {
       "motionDurationMid": "300ms",
       "motionEaseInOut": "cubic-bezier(0.2, 0, 0, 1)",
       "colorPrimaryBg": "#eff6ff",
-      "colorPrimaryBgHover": "#e5f0ff",
+      "colorPrimaryBgHover": "#e6f0ff",
       "colorPrimaryBorder": "#155dfc",
       "colorPrimaryBorderHover": "#8ec5ff",
       "colorPrimaryHover": "#1447e6",
@@ -40,22 +40,22 @@ export const theme = {
       "colorErrorHover": "#a50036",
       "colorErrorActive": "#8b0836",
       "colorErrorBg": "#fff1f2",
-      "colorErrorBgHover": "#ffe4e6",
+      "colorErrorBgHover": "#f9d9df",
       "colorErrorBorderHover": "#a50036",
       "colorSuccess": "#007a55",
       "colorSuccessHover": "#006045",
       "colorSuccessActive": "#004f3b",
       "colorSuccessBg": "#ecfdf5",
-      "colorSuccessBgHover": "#d0fae5",
+      "colorSuccessBgHover": "#d7f1e7",
       "colorSuccessBorderHover": "#006045",
       "colorInfo": "#155dfc",
       "colorInfoHover": "#1447e6",
       "colorInfoActive": "#193cb8",
       "colorInfoBg": "#eff6ff",
-      "colorInfoBgHover": "#e5f0ff",
+      "colorInfoBgHover": "#e6f0ff",
       "colorInfoBorderHover": "#1447e6",
-      "colorErrorBgFilledHover": "#ffe4e6",
-      "colorErrorBgActive": "#ffe4e6",
+      "colorErrorBgFilledHover": "#f9d9df",
+      "colorErrorBgActive": "#f9d9df",
       "colorLink": "#155dfc",
       "colorLinkHover": "#1447e6",
       "colorLinkActive": "#193cb8",
@@ -117,7 +117,7 @@ export const theme = {
         "primaryShadow": "none",
         "dangerShadow": "none",
         "dangerColor": "#ffffff",
-        "colorPrimaryBorder": "#e5f0ff"
+        "colorPrimaryBorder": "#e6f0ff"
       },
       "Segmented": {
         "trackBg": "#f5f5f4"
@@ -150,7 +150,7 @@ export const theme = {
       "motionDurationMid": "300ms",
       "motionEaseInOut": "cubic-bezier(0.2, 0, 0, 1)",
       "colorPrimaryBg": "#162456",
-      "colorPrimaryBgHover": "#192f72",
+      "colorPrimaryBgHover": "#1c3167",
       "colorPrimaryBorder": "#51a2ff",
       "colorPrimaryBorderHover": "#1447e6",
       "colorPrimaryHover": "#8ec5ff",
@@ -175,22 +175,22 @@ export const theme = {
       "colorErrorHover": "#ffa1ad",
       "colorErrorActive": "#ffccd3",
       "colorErrorBg": "#4d0218",
-      "colorErrorBgHover": "#4d0218",
+      "colorErrorBgHover": "#5f0c22",
       "colorErrorBorderHover": "#ffa1ad",
       "colorSuccess": "#00bc7d",
       "colorSuccessHover": "#00d492",
       "colorSuccessActive": "#5ee9b5",
       "colorSuccessBg": "#002c22",
-      "colorSuccessBgHover": "#003e2f",
+      "colorSuccessBgHover": "#003a2b",
       "colorSuccessBorderHover": "#00d492",
       "colorInfo": "#51a2ff",
       "colorInfoHover": "#8ec5ff",
       "colorInfoActive": "#bedbff",
       "colorInfoBg": "#162456",
-      "colorInfoBgHover": "#192f72",
+      "colorInfoBgHover": "#1c3167",
       "colorInfoBorderHover": "#8ec5ff",
-      "colorErrorBgFilledHover": "#4d0218",
-      "colorErrorBgActive": "#4d0218",
+      "colorErrorBgFilledHover": "#5f0c22",
+      "colorErrorBgActive": "#5f0c22",
       "colorLink": "#51a2ff",
       "colorLinkHover": "#8ec5ff",
       "colorLinkActive": "#bedbff",
@@ -252,7 +252,7 @@ export const theme = {
         "primaryShadow": "none",
         "dangerShadow": "none",
         "dangerColor": "#4d0218",
-        "colorPrimaryBorder": "#192f72"
+        "colorPrimaryBorder": "#1c3167"
       },
       "Segmented": {
         "trackBg": "#292524"
@@ -421,4 +421,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 4f57a0aa0c9d
+// tw-fuse 1d18b2e44332

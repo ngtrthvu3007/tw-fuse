@@ -183,3 +183,37 @@ test('theme.motion sets motionDurationMid and motionEaseInOut; without it antd k
   assert.equal(token.motionDurationMid, '300ms')
   assert.equal(token.motionEaseInOut, 'linear')
 })
+
+test('the hover tints follow subtle, overridden or not, and differ from it in both modes', () => {
+  const subtle = '#e8e8e6'
+  const override = { light: { primary: { subtle }, danger: { subtle } } }
+  const custom = antdOf({ primary: '#55657a', override }).light.token
+  const darker = (one: unknown, other: unknown) =>
+    contrast(one as string, '#ffffff') > contrast(other as string, '#ffffff')
+  for (const slot of ['colorPrimaryBg', 'colorErrorBg']) {
+    assert.equal(custom[slot], subtle)
+    assert.ok(darker(custom[`${slot}Hover`], subtle), slot)
+  }
+
+  // #55657a is 4.502:1 on it: no room for a stronger tint, so hover stays on subtle
+  const tight = antdOf({
+    primary: '#55657a',
+    override: { light: { primary: { subtle: '#e0e0de' } } },
+  }).light.token
+  assert.equal(tight.colorPrimaryBgHover, '#e0e0de')
+
+  for (const primary of Object.keys(tailwind.palettes)) {
+    for (const { token } of Object.values(antdOf({ primary }))) {
+      assert.notEqual(token.colorPrimaryBgHover, token.colorPrimaryBg, primary)
+      for (const tint of ['colorErrorBgHover', 'colorErrorBgFilledHover', 'colorErrorBgActive']) {
+        assert.notEqual(token[tint], token.colorErrorBg, tint)
+      }
+    }
+  }
+})
+
+test('an extension on a hover tint is told which theme name changes it', () => {
+  const { tokens } = readTokens({ theme: { primary: '#55657a' }, tailwind })
+  const issues = checkAntdExtensions(tokens!, { token: { colorPrimaryBgHover: '#d0d0ce' } })
+  assert.match(issues[0].message, /theme\.override\.<mode>\.primary\.subtle changes both/)
+})

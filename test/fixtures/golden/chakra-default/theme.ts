@@ -185,8 +185,8 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#ffc9c9",
-            "_dark": "#82181a"
+            "_light": "#f2c2c3",
+            "_dark": "#6b1a1c"
           }
         },
         "focusRing": {
@@ -247,8 +247,8 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#bedbff",
-            "_dark": "#1c398e"
+            "_light": "#c3d7fe",
+            "_dark": "#223d78"
           }
         },
         "focusRing": {
@@ -309,8 +309,8 @@ export const theme = {
         },
         "emphasized": {
           "value": {
-            "_light": "#ffc9c9",
-            "_dark": "#82181a"
+            "_light": "#f2c2c3",
+            "_dark": "#6b1a1c"
           }
         },
         "focusRing": {
@@ -576,4 +576,4 @@ import type {} from 'tw-fuse/react'
 declare module 'tw-fuse/react' {
   interface Register { tokens: typeof tokens.light }
 }
-// tw-fuse 1bffcadad80f
+// tw-fuse ea74a950f9ba
