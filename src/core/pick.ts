@@ -24,6 +24,7 @@ const DARK_TEXT_STEP: Step = '950'
 const RATIO_DECIMALS = 2
 // just under Tailwind's palest 50 on white (yellow, 1.034:1)
 const MIN_TINT_CONTRAST = 1.03
+const SUBTLE_PERCENT = 10
 
 const NEUTRAL_STEPS: Record<Mode, Record<string, Step>> = {
   light: {
@@ -103,7 +104,11 @@ export function pickColorSet(
     )
 
     // coloured text also sits on its own tint (text-danger on bg-danger-subtle, antd's Tag)
-    const subtle = scale[NEUTRAL_STEPS[mode].subtle]
+    const palest = scale[NEUTRAL_STEPS[mode].subtle]
+    // a gray 950 is darker than the dark surface
+    const subtle = showsOnSurface(palest, page.surface, mode)
+      ? palest
+      : mix(page.surface, base, SUBTLE_PERCENT)
     if (!foreground || contrast(base, subtle) < MIN_CONTRAST.text) {
       continue
     }
