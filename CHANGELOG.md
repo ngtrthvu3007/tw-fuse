@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Run `npx tw-fuse generate` after updating.
+
+### Changed: look at these in your app
+
+- antd and Chakra UI: the hover and stronger tints (antd's `*BgHover`, Chakra's `emphasized`) are now mixed from
+  `subtle` and the colour, so the default ones move a little.
+- Dark mode, all libraries: `subtle` of a gray or grayish colour is now lighter than the surface. It was nearly black.
+
+### Fixed
+
+- antd and Chakra UI: the hover and stronger tints ignored an overridden `subtle`
+  ([#12](https://github.com/ngtrthvu3007/tw-fuse/issues/12)).
+- antd in dark mode: a `filled` danger Button had no visible hover or pressed background.
+- `generate` warns when `muted` or a `subtle` does not show on the surface, for example after overriding `surface`.
+
 ## 0.4.2 (2026-12-25)
 
 Run `npx tw-fuse generate` after updating: antd in dark mode needs the new `tw-fuse.css`.

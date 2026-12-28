@@ -37,6 +37,8 @@ Every field of `theme` is optional. A palette is 11 shades, 50 to 950, like Tail
 
 - **Set every status colour you use.** A name missing from `colors` keeps the library's own colour, which nobody
   checked. antd's default warning text is 1.8:1 on white. `init` writes `success`, `warning` and `info` for you.
+- **Changing `surface`? Check `muted` and `subtle` too.** They keep the values picked for the default surface, so on a
+  darker one they can look white. `generate` lists the ones to change; hover tints follow `subtle` on their own.
 - **Don't set `--fuse-*` variables in your own CSS.** Tailwind follows them, the library does not.
 - **Prefer a design-token file?** See [Token files](token-file.md).
 
