@@ -583,6 +583,19 @@ test('an override below WCAG replaces the WCAG line with the failing pairs', asy
   assert.match(r.text(), /light foreground #eeeeee on background #fafaf9: 1\.\d+:1 < 4\.5:1/)
 })
 
+test('a surface override that hides a tint is a warning, and the WCAG line stays', async () => {
+  const p = project({
+    config: { library: 'antd', theme: { override: { light: { surface: '#efeee9' } } } },
+  })
+  const r = session(p)
+  assert.equal(await generate(p.dir, r.ctx), 0)
+  assert.match(r.text(), /WCAG: text ≥ 4\.5:1/)
+  assert.match(
+    r.text(),
+    /override: light danger\.subtle #fef2f2 on surface #efeee9: it must be darker than the surface to show: change it/,
+  )
+})
+
 test("an own palette's fill that is not its 500 is noted with the override that forces it", async () => {
   const p = project({
     config: { library: 'antd', theme: { palettes: { brand: '#7c63ff' }, primary: 'brand' } },

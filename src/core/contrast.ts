@@ -51,7 +51,7 @@ export const linearRgb = (hex: string): Rgb => ({
   blue: linearChannel(hex, CHANNEL_OFFSETS.blue),
 })
 
-function luminance(hex: string): number {
+export function luminance(hex: string): number {
   const { red, green, blue } = linearRgb(hex)
   return (
     LUMINANCE_WEIGHTS.red * red + LUMINANCE_WEIGHTS.green * green + LUMINANCE_WEIGHTS.blue * blue
