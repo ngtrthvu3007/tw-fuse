@@ -93,3 +93,12 @@ test("theme.motion sets durations.moderate and the easing of Chakra's parts; non
     "[class*='chakra-']": { transitionTimingFunction: 'linear', animationTimingFunction: 'linear' },
   })
 })
+
+test('emphasized follows an overridden subtle', () => {
+  const emphasized = (subtle: string) => {
+    const theme = { override: { light: { primary: { subtle } } } }
+    const { colors } = translateChakra(readTokens({ theme, tailwind }).tokens!).semanticTokens
+    return colors.primary.emphasized.value._light
+  }
+  assert.notEqual(emphasized('#e0e0de'), emphasized('#eff6ff'))
+})

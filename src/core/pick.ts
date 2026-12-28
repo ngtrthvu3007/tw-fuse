@@ -193,10 +193,19 @@ export function contrastFailures(tokens: ResolvedTokens): string[] {
   })
 }
 
-const HALFWAY_PERCENT = 50
+/** Subtle with up to `percent` of the colour mixed in: less where the colour gets hard to read. */
+// ponytail: a subtle already at the minimum has no stronger tint; move the text colour too if that matters
+export function strongTint(
+  { DEFAULT, subtle }: ColorSet,
+  percent: number,
+  minimum: number,
+): string {
+  for (let share = percent; share > 0; share--) {
+    const tint = mix(subtle, DEFAULT, share)
+    if (contrast(DEFAULT, tint) >= minimum) {
+      return tint
+    }
+  }
 
-/** A tint stronger than subtle: the step, or halfway to it where the colour is hard to read. */
-export function strongTint({ DEFAULT, subtle }: ColorSet, step: string, minimum: number): string {
-  const candidates = [step, mix(step, subtle, HALFWAY_PERCENT)]
-  return candidates.find(tint => contrast(DEFAULT, tint) >= minimum) ?? subtle
+  return subtle
 }

@@ -35,9 +35,10 @@ function rawTokens(tokens: ResolvedTokens, names: string[]): ChakraTheme['tokens
   }
 }
 
-// one step from Chakra's tint, and from bg.muted: the chosen segment lies on that
 const MIN_TICK_CONTRAST = 3
-const TINT_STEPS = { light: '200', dark: '900' } as const
+// about one Tailwind step from subtle
+const EMPHASIZED_PERCENT = 20
+// one step from bg.muted: the chosen segment lies on that
 const NEUTRAL_STEPS = { light: '200', dark: '700' } as const
 
 const colorReader = (tokens: ResolvedTokens) => ({
@@ -58,11 +59,7 @@ function palettes(tokens: ResolvedTokens, names: string[]) {
     subtle: set(name, 'subtle'),
     // a stronger tint, under text in the colour itself
     emphasized: both(mode =>
-      strongTint(
-        tokens.color[mode].sets[name],
-        tokens.palettes[tokens.palette[name]][TINT_STEPS[mode]],
-        MIN_TICK_CONTRAST,
-      ),
+      strongTint(tokens.color[mode].sets[name], EMPHASIZED_PERCENT, MIN_TICK_CONTRAST),
     ),
     focusRing: neutral('ring'),
     border: set(name, 'DEFAULT'),

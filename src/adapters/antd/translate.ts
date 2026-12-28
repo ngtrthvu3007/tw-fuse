@@ -19,10 +19,9 @@ const ALWAYS_DARK_SURFACES = ['Tooltip', 'Layout', 'Image', 'Upload', 'Spin', 'B
 const CHECKBOX_OWNERS = ['Checkbox', 'Tree', 'TreeSelect', 'Cascader']
 const NONE = 'none'
 
-const HOVER_STEPS = {
-  light: { background: '100', border: '300' },
-  dark: { background: '900', border: '700' },
-} as const
+const BORDER_HOVER_STEPS = { light: '300', dark: '700' } as const
+// as Mantine's light-hover in this package
+const HOVER_TINT_PERCENT = 10
 
 type ModeColors = ResolvedTokens['color'][Mode]
 
@@ -50,9 +49,9 @@ function primarySlots(tokens: ResolvedTokens, mode: Mode) {
 
   return {
     colorPrimaryBg: primary.subtle,
-    colorPrimaryBgHover: hoverTint(tokens, mode, 'primary'),
+    colorPrimaryBgHover: hoverTint(primary),
     colorPrimaryBorder: neutral.ring,
-    colorPrimaryBorderHover: scale[HOVER_STEPS[mode].border],
+    colorPrimaryBorderHover: scale[BORDER_HOVER_STEPS[mode]],
     colorPrimaryHover: primary.hover,
     colorPrimary: primary.DEFAULT,
     colorPrimaryActive: primary.active,
@@ -80,21 +79,16 @@ function neutralSlots(neutral: ModeColors['neutral']) {
   }
 }
 
-const statusSlot = (slot: string, set: ColorSet, tint: string) => ({
+const statusSlot = (slot: string, set: ColorSet) => ({
   [slot]: set.DEFAULT,
   [`${slot}Hover`]: set.hover,
   [`${slot}Active`]: set.active,
   [`${slot}Bg`]: set.subtle,
-  [`${slot}BgHover`]: tint,
+  [`${slot}BgHover`]: hoverTint(set),
   [`${slot}BorderHover`]: set.hover,
 })
 
-const hoverTint = (tokens: ResolvedTokens, mode: Mode, name: string) =>
-  strongTint(
-    tokens.color[mode].sets[name],
-    tokens.palettes[tokens.palette[name]][HOVER_STEPS[mode].background],
-    MIN_TEXT_CONTRAST,
-  )
+const hoverTint = (set: ColorSet) => strongTint(set, HOVER_TINT_PERCENT, MIN_TEXT_CONTRAST)
 
 // antd's info is its primary blue; without one it follows primary
 const statusSlots = (tokens: ResolvedTokens, mode: Mode) => {
@@ -105,7 +99,7 @@ const statusSlots = (tokens: ResolvedTokens, mode: Mode) => {
     ...Object.entries(STATUS_SLOTS)
       .map(([name, slot]) => [source(name), slot])
       .filter(([name]) => sets[name])
-      .map(([name, slot]) => statusSlot(slot, sets[name], hoverTint(tokens, mode, name))),
+      .map(([name, slot]) => statusSlot(slot, sets[name])),
   )
 }
 
@@ -145,7 +139,7 @@ function primaryAsInfo(tokens: ResolvedTokens, mode: Mode) {
     Tag: {
       colorInfo: primary.DEFAULT,
       colorInfoBg: primary.subtle,
-      colorInfoBorder: scale[HOVER_STEPS[mode].border],
+      colorInfoBorder: scale[BORDER_HOVER_STEPS[mode]],
     },
     Badge: { colorInfo: primary.DEFAULT, colorInfoTextHover: primary.hover },
   }
@@ -183,7 +177,7 @@ function componentTokens(tokens: ResolvedTokens, mode: Mode) {
       dangerShadow: NONE,
       dangerColor: sets.danger.foreground,
       // a pressed text or filled button lies on it; its focus ring comes from the bridge CSS
-      colorPrimaryBorder: hoverTint(tokens, mode, 'primary'),
+      colorPrimaryBorder: hoverTint(sets.primary),
     },
     // the track is drawn on the page: colorBgLayout would make it invisible
     Segmented: { trackBg: neutral.muted },
@@ -197,7 +191,7 @@ function componentTokens(tokens: ResolvedTokens, mode: Mode) {
 export function translateAntd(tokens: ResolvedTokens): AntdTheme {
   const modeTheme = (mode: Mode) => {
     const colors = tokens.color[mode]
-    const dangerTint = hoverTint(tokens, mode, 'danger')
+    const dangerTint = hoverTint(colors.sets.danger)
     return {
       token: {
         ...sharedTokens(tokens),

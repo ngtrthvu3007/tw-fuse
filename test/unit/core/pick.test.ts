@@ -198,9 +198,11 @@ test('contrastFailures: an override that makes text unreadable is named with its
   )
 })
 
-test('strongTint takes the step while the colour is readable on it, else halfway, else subtle', () => {
+test('strongTint mixes the colour into subtle, as far as it stays readable, else keeps subtle', () => {
   const set = { DEFAULT: '#155dfc', foreground: '', hover: '', active: '', subtle: '#eff6ff' }
-  assert.equal(strongTint(set, '#dbeafe', 4), '#dbeafe')
-  assert.equal(strongTint(set, '#dbeafe', 4.5), '#e5f0ff')
-  assert.equal(strongTint(set, '#155dfc', 4.5), '#eff6ff')
+  assert.equal(strongTint(set, 10, 3), '#d9e7ff')
+  const readable = strongTint(set, 10, 4.5)
+  assert.notEqual(readable, set.subtle)
+  assert.ok(contrast(set.DEFAULT, readable) >= 4.5)
+  assert.equal(strongTint({ ...set, subtle: '#155dfc' }, 10, 4.5), '#155dfc')
 })
