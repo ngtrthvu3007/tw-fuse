@@ -1,4 +1,4 @@
-import { contrast, mix } from './contrast.ts'
+import { contrast, luminance, mix } from './contrast.ts'
 import {
   MODES,
   STEPS,
@@ -22,6 +22,8 @@ export const WHITE = '#ffffff'
 const MIDDLE_STEP: Step = '500'
 const DARK_TEXT_STEP: Step = '950'
 const RATIO_DECIMALS = 2
+// just under Tailwind's palest 50 on white (yellow, 1.034:1)
+const MIN_TINT_CONTRAST = 1.03
 
 const NEUTRAL_STEPS: Record<Mode, Record<string, Step>> = {
   light: {
@@ -52,6 +54,12 @@ const shiftStep = (step: Step, by: number): Step =>
 
 const contrastOnPage = (color: string, page: Page) =>
   Math.min(contrast(color, page.background), contrast(color, page.surface))
+
+// Only a tint that is darker (light mode) or lighter (dark mode) than the surface reads as one
+function showsOnSurface(tint: string, surface: string, mode: Mode): boolean {
+  const [paler, deeper] = mode === 'light' ? [surface, tint] : [tint, surface]
+  return luminance(paler) > luminance(deeper) && contrast(tint, surface) >= MIN_TINT_CONTRAST
+}
 
 /** Steps by distance from 500; a tie goes to the step away from the surface. */
 export function stepOrder(mode: Mode): Step[] {
@@ -189,6 +197,26 @@ export function contrastFailures(tokens: ResolvedTokens): string[] {
         ({ text, on, minimum, ratio }) =>
           `${mode} ${text} ${valueOf(text)} on ${on} ${valueOf(on)}: ` +
           `${ratio.toFixed(RATIO_DECIMALS)}:1 < ${minimum}:1`,
+      )
+  })
+}
+
+/** The muted and subtle tints that an overridden surface (or tint) leaves invisible or inverted. */
+export function hiddenTints(tokens: ResolvedTokens): string[] {
+  return MODES.flatMap(mode => {
+    const { neutral, sets } = tokens.color[mode]
+    const tints = [
+      ['muted', neutral.muted],
+      ...Object.entries(sets).map(([name, set]) => [`${name}.subtle`, set.subtle]),
+    ]
+    const side = mode === 'light' ? 'darker' : 'lighter'
+
+    return tints
+      .filter(([, tint]) => !showsOnSurface(tint, neutral.surface, mode))
+      .map(
+        ([name, tint]) =>
+          `${mode} ${name} ${tint} on surface ${neutral.surface}: ` +
+          `it must be ${side} than the surface to show`,
       )
   })
 }

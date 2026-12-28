@@ -4,6 +4,7 @@ import {
   DEFAULT_SPACING,
   dtcgPath,
   emitCss,
+  hiddenTints,
   layerStatement,
   parseTailwindTheme,
   readDtcg,
@@ -486,7 +487,9 @@ function reportTheme(generation: Generation, warnings: string[]) {
   const { ctx, tokens } = generation
   const failures = contrastFailures(tokens)
   warnings.push(
-    ...failures.map(failure => `${themeFile(generation)}  override: ${failure}: change it`),
+    ...[...failures, ...hiddenTints(tokens)].map(
+      failure => `${themeFile(generation)}  override: ${failure}: change it`,
+    ),
   )
   printSection(ctx.io, 'Theme', [
     ...table(themeRows(tokens)),
