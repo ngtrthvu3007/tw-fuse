@@ -5,6 +5,7 @@ import { contrast } from '../../../src/core/contrast.ts'
 import { parseTailwindTheme } from '../../../src/core/palettes.ts'
 import {
   contrastFailures,
+  hiddenTints,
   pageColors,
   pickColorSet,
   pickNeutral,
@@ -205,4 +206,32 @@ test('strongTint mixes the colour into subtle, as far as it stays readable, else
   assert.notEqual(readable, set.subtle)
   assert.ok(contrast(set.DEFAULT, readable) >= 4.5)
   assert.equal(strongTint({ ...set, subtle: '#155dfc' }, 10, 4.5), '#155dfc')
+})
+
+test('subtle in dark is lighter than the surface, for a gray palette or a grayish hex too', () => {
+  const primaries = [...Object.keys(palettes), '#55657a', '#1a1a2e', '#000000', '#ffffff']
+  for (const primary of primaries) {
+    const { tokens } = readTokens({ theme: { primary }, tailwind: { palettes, fontSans: '' } })
+    assert.ok(tokens, primary)
+    const { DEFAULT, subtle } = tokens.color.dark.sets.primary
+    assert.ok(contrast(DEFAULT, subtle) >= 4.5, primary)
+    assert.deepEqual(hiddenTints(tokens), [], primary)
+  }
+})
+
+test('hiddenTints names each subtle and muted that a new surface hides, in its mode only', () => {
+  const read = (light: Record<string, string | object>) =>
+    hiddenTints(
+      readTokens({
+        theme: { primary: '#55657a', override: { light } },
+        tailwind: { palettes, fontSans: '' },
+      }).tokens!,
+    )
+  assert.deepEqual(read({ surface: '#efeee9' }), [
+    'light muted #f5f5f4 on surface #efeee9: it must be darker than the surface to show',
+    'light primary.subtle #f8f9fb on surface #efeee9: it must be darker than the surface to show',
+    'light danger.subtle #fef2f2 on surface #efeee9: it must be darker than the surface to show',
+  ])
+  const fixed = { primary: { subtle: '#e0e0de' }, danger: { subtle: '#f3dcdc' }, muted: '#e4e3de' }
+  assert.deepEqual(read({ surface: '#efeee9', ...fixed }), [])
 })
