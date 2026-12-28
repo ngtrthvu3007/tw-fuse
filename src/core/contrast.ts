@@ -21,6 +21,7 @@ export const SRGB = {
 
 const LUMINANCE_WEIGHTS = { red: 0.2126, green: 0.7152, blue: 0.0722 }
 const FLARE = 0.05
+export const PERCENT = 100
 
 export function normalizeHex(value: string): string | null {
   const trimmed = value.trim()
@@ -65,12 +66,13 @@ export function contrast(first: string, second: string): number {
   return (lighter + FLARE) / (darker + FLARE)
 }
 
-export function halfway(first: string, second: string): string {
+/** The first colour with `percent` of the second mixed in, like color-mix(in srgb). */
+export function mix(first: string, second: string, percent: number): string {
   const channels = Object.values(CHANNEL_OFFSETS).map(offset => {
     const [one, other] = [first, second].map(hex =>
       parseInt(hex.slice(offset, offset + HEX_DIGITS), HEX_RADIX),
     )
-    return toHexByte((one + other) / 2)
+    return toHexByte(one + ((other - one) * percent) / PERCENT)
   })
 
   return `#${channels.join('')}`
