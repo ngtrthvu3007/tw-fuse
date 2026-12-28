@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { contrast, normalizeHex, halfway } from '../../../src/core/contrast.ts'
+import { contrast, mix, normalizeHex } from '../../../src/core/contrast.ts'
 
 test('contrast of white on black is 21', () => {
   assert.equal(contrast('#ffffff', '#000000'), 21)
@@ -22,7 +22,8 @@ test('normalizeHex rejects a missing # and an alpha channel', () => {
   assert.equal(normalizeHex('blue'), null)
 })
 
-test('halfway mixes two colours channel by channel', () => {
-  assert.equal(halfway('#000000', '#ffffff'), '#808080')
-  assert.equal(halfway('#0a0000', '#000000'), '#050000')
+test('mix moves a share of the way to the second colour, channel by channel', () => {
+  assert.equal(mix('#000000', '#ffffff', 50), '#808080')
+  assert.equal(mix('#0a0000', '#000000', 50), '#050000')
+  assert.equal(mix('#ffffff', '#000000', 10), '#e6e6e6')
 })

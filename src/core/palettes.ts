@@ -1,13 +1,20 @@
 // Reads the project's own tailwindcss/theme.css, so palettes match its Tailwind version
 import { STEPS, type Scale, type Step } from '../types.ts'
-import { CHANNEL_MAX, linearRgb, normalizeHex, SRGB, toHexByte, type Rgb } from './contrast.ts'
+import {
+  CHANNEL_MAX,
+  linearRgb,
+  normalizeHex,
+  PERCENT,
+  SRGB,
+  toHexByte,
+  type Rgb,
+} from './contrast.ts'
 import { PX_PER_REM } from './css.ts'
 
 const COLOR_VAR = /--color-([a-z]+)-(\d+):\s*oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+|none)\)/g
 const FONT_SANS = /--font-sans:\s*([^;]+);/
 const BREAKPOINT = /--breakpoint-([\w-]+):\s*([\d.]+)rem;/g
 const WHITESPACE_RUN = /\s+/g
-const PERCENT = 100
 const HALF_TURN_DEGREES = 180
 const CUBE = 3
 const FULL_TURN_DEGREES = 360

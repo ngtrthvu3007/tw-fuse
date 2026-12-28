@@ -1,4 +1,4 @@
-import { contrast, halfway } from './contrast.ts'
+import { contrast, mix } from './contrast.ts'
 import {
   MODES,
   STEPS,
@@ -193,8 +193,10 @@ export function contrastFailures(tokens: ResolvedTokens): string[] {
   })
 }
 
+const HALFWAY_PERCENT = 50
+
 /** A tint stronger than subtle: the step, or halfway to it where the colour is hard to read. */
 export function strongTint({ DEFAULT, subtle }: ColorSet, step: string, minimum: number): string {
-  const candidates = [step, halfway(step, subtle)]
+  const candidates = [step, mix(step, subtle, HALFWAY_PERCENT)]
   return candidates.find(tint => contrast(DEFAULT, tint) >= minimum) ?? subtle
 }
